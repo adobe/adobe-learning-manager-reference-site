@@ -125,6 +125,20 @@ describe('ALMCustomContentBox', () => {
       expect(container.querySelector('section')?.className).toContain('hasImage');
     });
 
+    it.each([[undefined], [null], ['']])(
+      'backgroundImage_altTranslationIs_%s_rendersExplicitEmptyAltAttribute',
+      translation => {
+        const { GetTranslation } = require('@utils/translationService');
+        GetTranslation.mockImplementation((key: string) =>
+          key === 'widget-1.backgroundAltText' ? translation : ''
+        );
+
+        const { container } = renderComponent();
+
+        expect(container.querySelector('img')?.getAttribute('alt')).toBe('');
+      }
+    );
+
     it('backgroundImage_absent_imgHiddenAndHasImageClassAbsent', () => {
       const { container } = renderComponent({ assets: {} });
       expect(container.querySelector('img')).toBeNull();

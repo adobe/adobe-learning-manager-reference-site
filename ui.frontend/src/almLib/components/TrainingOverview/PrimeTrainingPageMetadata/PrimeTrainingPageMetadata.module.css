@@ -194,13 +194,34 @@ governing permissions and limitations under the License.
   padding-left: 8px;
 }
 .authorNames {
+  /* Reset the native <button> chrome so the semantic button renders like the
+     former inline author link (transparent, no border, inherited font metrics). */
+  appearance: none;
+  -webkit-appearance: none;
+  background: none;
+  border: none;
+  font-family: inherit;
+  line-height: inherit;
+  text-align: left;
   color: var(--prime-color-link);
   font-weight: var(--prime-font-weight-400);
   font-size: var(--prime-font-size-14);
-  padding-left: 8px;
+  padding: 0 0 0 8px;
   cursor: pointer;
   text-transform: capitalize;
   text-decoration: none;
+  /* Plain block so the inner clamp span is not a flex child of .authorHeader;
+     min-width:0 lets this flex item shrink so the name wraps within the row. */
+  display: block;
+  min-width: 0;
+  overflow: hidden;
+}
+.authorNameClamp {
+  /* Cap the author name at two lines with an ellipsis; height stays content-driven up to that cap */
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
   word-break: break-word;
 }
 .externalAuthor {
@@ -213,6 +234,7 @@ governing permissions and limitations under the License.
 }
 .authorHeader {
   display: flex;
+  align-items: flex-start;
   padding-left: 28px;
   padding-top: 4px;
 }
@@ -225,6 +247,14 @@ governing permissions and limitations under the License.
   color: var(--prime-color-neutral-1);
   font-weight: var(--prime-font-weight-400);
   padding-left: 28px;
+  padding-top: 8px;
+}
+/* Pairs with .centerAlign, matching the other action-card messages (no icon offset,
+   no line-clamp — this message needs to wrap fully). */
+.teamInstanceSwitchBlockedText {
+  font-size: var(--prime-font-size-14);
+  color: var(--prime-color-neutral-1);
+  font-weight: var(--prime-font-weight-400);
   padding-top: 8px;
 }
 .bodyText {
@@ -536,6 +566,27 @@ governing permissions and limitations under the License.
   fill: var(--prime-success-color);
 }
 
+.mobileActionContainer {
+  min-width: 0;
+  margin-bottom: 0;
+}
+.mobileActionContainer .backgroundButton {
+  width: 32px;
+}
+.mobileActionContainer .actionContainer {
+  min-width: 0;
+  margin-bottom: 0;
+}
+.mobileActionContainer .bookmarkButton,
+.mobileActionContainer .previewButton,
+.mobileActionContainer .shareButton {
+  width: 32px;
+  min-width: 32px;
+  height: 32px;
+  padding: 0;
+  border-radius: 50%;
+}
+
 @media screen and (max-width: 450px) {
   .container .commonContainer {
     padding-bottom: 10px;
@@ -599,6 +650,16 @@ governing permissions and limitations under the License.
   }
   .backgroundButton {
     width: 32px;
+    flex-shrink: 0;
+  }
+  .bookmarkButton,
+  .previewButton,
+  .shareButton {
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0;
   }
   .almEnrollPopupText {
     overflow: hidden;

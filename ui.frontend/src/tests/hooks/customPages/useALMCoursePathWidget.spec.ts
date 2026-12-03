@@ -26,6 +26,7 @@ governing permissions and limitations under the License.
 // Mock dependencies BEFORE imports
 jest.mock('../../../almLib/utils/global', () => ({
   getALMConfig: jest.fn(),
+  getALMAccount: jest.fn(),
 }));
 
 jest.mock('../../../almLib/utils/restAdapter', () => ({
@@ -62,13 +63,14 @@ jest.mock('../../../almLib/common/APIService', () => ({
 
 jest.mock('../../../almLib/utils/widgets/utils', () => ({
   calculatePaginationState: jest.fn(),
+  isPrimeLearningObject: jest.fn((object: any) => !!(object && object.id)),
 }));
 
 import { act } from '@testing-library/react';
 import React from 'react';
 import ReactDOM from 'react-dom';
 import { useCoursePathWidget } from '../../../almLib/hooks/customPages/useALMCoursePathWidget';
-import { getALMConfig } from '../../../almLib/utils/global';
+import { getALMConfig, getALMAccount } from '../../../almLib/utils/global';
 import { RestAdapter } from '../../../almLib/utils/restAdapter';
 import { enrollTraining, getTraining } from '../../../almLib/utils/lo-utils';
 import { GetTranslation } from '../../../almLib/utils/translationService';
@@ -79,7 +81,8 @@ import {
   updateLOBookmark,
 } from '../../../almLib/components/Widgets/ALMPrimeStrip/ALMPrimeStrip.helper';
 import APIServiceInstance from '../../../almLib/common/APIService';
-import { calculatePaginationState } from '../../../almLib/utils/widgets/utils';
+import { calculatePaginationState, isPrimeLearningObject } from '../../../almLib/utils/widgets/utils';
+import { PrimeEvent, WidgetType } from '../../../almLib/utils/widgets/common';
 
 // Custom renderHook implementation for React Testing Library v9
 function renderHook<T>(hookCallback: () => T) {
@@ -135,6 +138,9 @@ describe('useCoursePathWidget', () => {
   const mockCalculatePaginationState = calculatePaginationState as jest.MockedFunction<
     typeof calculatePaginationState
   >;
+  const mockIsPrimeLearningObject = isPrimeLearningObject as jest.MockedFunction<
+    typeof isPrimeLearningObject
+  >;
 
   const mockConfig = {
     primeApiURL: 'https://learningmanager.adobe.com/primeapi/v2',
@@ -189,6 +195,7 @@ describe('useCoursePathWidget', () => {
         item.id === loId ? { ...item, attributes: { ...item.attributes, isBookmarked } } : item
       );
     });
+    mockIsPrimeLearningObject.mockImplementation((object: any) => !!(object && object.id));
     mockGetItemIndexFromList.mockImplementation((list: any[], loId: string) => {
       return list.findIndex(item => item.id === loId);
     });
@@ -333,7 +340,92 @@ describe('useCoursePathWidget', () => {
       expect(callArgs[0]).toHaveProperty('sort', '-recommendationScore');
     });
 
-    it('should pass SKILLS source and sourceDetails through to getCoursePathWidgetTrainings', async () => {
+    it('should pass loTypes through to getCoursePathWidgetTrainings when configured', async () => {
+      const loTypesWidget = {
+        ...mockWidget,
+        attributes: {
+          ...mockWidget.attributes,
+          loTypes: ['course', 'learningProgram'],
+        },
+      };
+
+      mockGetCoursePathWidgetTrainings.mockResolvedValue({
+        trainings: mockTrainings,
+        next: '',
+        meta: {},
+      });
+
+      const { result } = renderHook(() => useCoursePathWidget(loTypesWidget as any));
+
+      await act(async () => {
+        await result.current.fetchMore();
+      });
+
+      const callArgs = mockGetCoursePathWidgetTrainings.mock.calls[0];
+      expect(callArgs[0]).toHaveProperty('loTypes', ['course', 'learningProgram']);
+    });
+
+    it('should omit loTypes from getCoursePathWidgetTrainings filters when not configured', async () => {
+      mockGetCoursePathWidgetTrainings.mockResolvedValue({
+        trainings: mockTrainings,
+        next: '',
+        meta: {},
+      });
+
+      const { result } = renderHook(() => useCoursePathWidget(mockWidget as any));
+
+      await act(async () => {
+        await result.current.fetchMore();
+      });
+
+      const callArgs = mockGetCoursePathWidgetTrainings.mock.calls[0];
+      expect(callArgs[0]).toHaveProperty('loTypes', undefined);
+    });
+
+    it('should omit loTypes from getCoursePathWidgetTrainings filters when configured as an empty array', async () => {
+      const emptyLoTypesWidget = {
+        ...mockWidget,
+        attributes: {
+          ...mockWidget.attributes,
+          loTypes: [],
+        },
+      };
+
+      mockGetCoursePathWidgetTrainings.mockResolvedValue({
+        trainings: mockTrainings,
+        next: '',
+        meta: {},
+      });
+
+      const { result } = renderHook(() => useCoursePathWidget(emptyLoTypesWidget as any));
+
+      await act(async () => {
+        await result.current.fetchMore();
+      });
+
+      const callArgs = mockGetCoursePathWidgetTrainings.mock.calls[0];
+      expect(callArgs[0]).toHaveProperty('loTypes', undefined);
+    });
+
+    it('should pass a multi-select source list through unchanged', async () => {
+      const sourceDetails = ['Sales', { name: 'Ops' }];
+      const widget = {
+        ...mockWidget,
+        attributes: { title: 'Role courses', source: 'ROLES', sourceDetails },
+      };
+      mockGetCoursePathWidgetTrainings.mockResolvedValue({
+        trainings: [],
+        next: '',
+        meta: {},
+      });
+      const { result } = renderHook(() => useCoursePathWidget(widget as any));
+      await act(async () => {
+        await result.current.fetchMore();
+      });
+      expect(mockGetCoursePathWidgetTrainings.mock.calls[0][0].sourceDetails).toBe(sourceDetails);
+    });
+
+    it('should pass an authored skill string through unchanged', async () => {
       const skillsWidget = {
         ...mockWidget,
         attributes: {
@@ -360,6 +452,126 @@ describe('useCoursePathWidget', () => {
       expect(callArgs[0]).toHaveProperty('sourceDetails', 'Sales');
     });
 
+    it('should pass an authored catalog string through unchanged', async () => {
+      const catalogWidget = {
+        widgetRef: mockWidget.widgetRef,
+        attributes: {
+          title: 'Catalog courses',
+          source: 'CATALOGS',
+          sourceDetails: '53227',
+        },
+      };
+      mockGetCoursePathWidgetTrainings.mockResolvedValue({
+        trainings: [],
+        next: '',
+        meta: {},
+      });
+      const { result } = renderHook(() => useCoursePathWidget(catalogWidget));
+
+      await act(async () => {
+        await result.current.fetchMore();
+      });
+
+      expect(mockGetCoursePathWidgetTrainings.mock.calls[0][0]).toMatchObject({
+        source: 'CATALOGS',
+        sourceDetails: '53227',
+      });
+    });
+
+    it('should pass a list of sourceDetails through unchanged', async () => {
+      const multiWidget = {
+        ...mockWidget,
+        attributes: {
+          source: 'SKILLS',
+          sourceDetails: ['Sales', 'Ops'],
+          loIds: null,
+        },
+      };
+
+      mockGetCoursePathWidgetTrainings.mockResolvedValue({
+        trainings: mockTrainings,
+        next: '',
+        meta: {},
+      });
+
+      const { result } = renderHook(() => useCoursePathWidget(multiWidget as any));
+
+      await act(async () => {
+        await result.current.fetchMore();
+      });
+
+      const callArgs = mockGetCoursePathWidgetTrainings.mock.calls[0];
+      expect(callArgs[0]).toHaveProperty('sourceDetails', ['Sales', 'Ops']);
+    });
+
+    describe('authored Courses and Paths filters', () => {
+      const cpWidget = (attributes: any) => ({
+        ...mockWidget,
+        widgetRef: WidgetType.COURSES_AND_PATHS,
+        attributes: { source: 'CATALOGS', sourceDetails: ['catalog:1'], loIds: null, ...attributes },
+      });
+
+      const fetchFilters = async (widget: any) => {
+        mockGetCoursePathWidgetTrainings.mockResolvedValue({
+          trainings: mockTrainings,
+          next: '',
+          meta: {},
+        });
+        const { result } = renderHook(() => useCoursePathWidget(widget as any));
+        await act(async () => {
+          await result.current.fetchMore();
+        });
+        return mockGetCoursePathWidgetTrainings.mock.calls[0][0] as any;
+      };
+
+      it('passes authored sort, learnerState, tagName and partition order', async () => {
+        const filters = await fetchFilters(
+          cpWidget({
+            sort: 'progress',
+            learnerState: ['enrolled'],
+            tagName: ['t1'],
+            preferredSortPartitionOrder: ['enrolled', 'started'],
+          })
+        );
+
+        expect(filters.sort).toBe('progress');
+        expect(filters.learnerState).toEqual(['enrolled']);
+        expect(filters.tagName).toEqual(['t1']);
+        expect(filters.preferredSortPartitionOrder).toEqual(['enrolled', 'started']);
+      });
+
+      it('keeps the legacy defaults when no filters are authored', async () => {
+        const filters = await fetchFilters(cpWidget({}));
+
+        expect(filters.sort).toBe('-recommendationScore');
+        expect(filters.learnerState).toBeUndefined();
+        expect(filters).not.toHaveProperty('tagName');
+        expect(filters).not.toHaveProperty('preferredSortPartitionOrder');
+      });
+
+      it('ignores the authored filters when loIds are selected', async () => {
+        const filters = await fetchFilters(
+          cpWidget({ loIds: ['course:1'], sort: 'name', learnerState: ['enrolled'], tagName: ['t'] })
+        );
+
+        expect(filters.sort).toBe('-recommendationScore');
+        expect(filters.learnerState).toBeUndefined();
+        expect(filters).not.toHaveProperty('tagName');
+      });
+
+      it('does not apply the authored filters to other widgets', async () => {
+        const filters = await fetchFilters({
+          ...mockWidget,
+          widgetRef: WidgetType.MYLEARNING,
+          attributes: { sort: 'name', learnerState: ['completed'], tagName: ['t'] },
+        });
+
+        expect(filters.sort).toBe('-dateEnrolled');
+        expect(filters.learnerState).toEqual(['enrolled', 'started']);
+        expect(filters).not.toHaveProperty('tagName');
+      });
+    });
+
     it('should call getCoursePathWidgetTrainings with correct filters for MYLEARNING', async () => {
       const myLearningWidget = {
         ...mockWidget,
@@ -381,6 +593,36 @@ describe('useCoursePathWidget', () => {
       const callArgs = mockGetCoursePathWidgetTrainings.mock.calls[0];
       expect(callArgs[0]).toHaveProperty('learnerState', ['enrolled', 'started']);
       expect(callArgs[0]).toHaveProperty('sort', '-dateEnrolled');
+    });
+
+    it('should request enrolled child LOs only for the Courses & Paths widget', async () => {
+      mockGetCoursePathWidgetTrainings.mockResolvedValue({
+        trainings: mockTrainings,
+        next: '',
+        meta: {},
+      });
+
+      (getALMAccount as jest.Mock).mockResolvedValue({});
+
+      const refs: [string, boolean][] = [
+        ['com.adobe.captivateprime.courses.and.paths', true],
+        ['com.adobe.captivateprime.lostrip.mylearning', false],
+        ['com.adobe.captivateprime.lostrip.discovery', false],
+        ['com.adobe.captivateprime.lostrip.mybookmarks', false],
+      ];
+
+      for (const [widgetRef, expected] of refs) {
+        mockGetCoursePathWidgetTrainings.mockClear();
+        const widget = { ...mockWidget, widgetRef };
+        const { result } = renderHook(() => useCoursePathWidget(widget as any));
+
+        await act(async () => {
+          await result.current.fetchMore();
+        });
+
+        const filters = mockGetCoursePathWidgetTrainings.mock.calls[0][0];
+        expect(filters.includeEnrolledChildLOs).toBe(expected ? true : undefined);
+      }
     });
 
     it('should call getCoursePathWidgetTrainings with correct pagination', async () => {
@@ -427,6 +669,78 @@ describe('useCoursePathWidget', () => {
 
       const callArgs = mockGetCoursePathWidgetTrainings.mock.calls[0];
       expect(callArgs[0].loIds).toEqual(['course:1', 'course:2']);
+    });
+
+    it.each([
+      [['course:1', 'course:2', 'course:3'], true],
+      [['course:1', 'course:2'], false],
+      [null, false],
+    ])(
+      'should tell calculatePaginationState whether selected loIds %j remain (%s)',
+      async (loIds, expected) => {
+        const widget = { ...mockWidget, attributes: { ...mockWidget.attributes, loIds } };
+
+        mockGetPageLimitForWidget.mockReturnValue(2);
+        mockGetCoursePathWidgetTrainings.mockResolvedValue({
+          trainings: mockTrainings,
+          next: '',
+          meta: {},
+        });
+
+        const { result } = renderHook(() => useCoursePathWidget(widget as any));
+
+        await act(async () => {
+          await result.current.fetchMore();
+        });
+
+        expect(mockCalculatePaginationState.mock.calls[0][1]).toBe(expected);
+      }
+    );
+
+    it('should fetch the next loIds slice when pageLimit is below 10', async () => {
+      const loIds = Array.from({ length: 8 }, (_, i) => `course:${i + 1}`);
+      const widget = { ...mockWidget, attributes: { ...mockWidget.attributes, loIds } };
+
+      mockGetPageLimitForWidget.mockReturnValue(5);
+      mockGetCoursePathWidgetTrainings.mockResolvedValue({
+        trainings: mockTrainings,
+        next: '',
+        meta: {},
+      });
+
+      const { result } = renderHook(() => useCoursePathWidget(widget as any));
+
+      await act(async () => {
+        await result.current.fetchMore();
+      });
+      await act(async () => {
+        await result.current.fetchMore();
+      });
+
+      expect(mockGetCoursePathWidgetTrainings).toHaveBeenCalledTimes(2);
+      expect(mockGetCoursePathWidgetTrainings.mock.calls[1][0].loIds).toEqual(loIds.slice(5));
+    });
+
+    it('should not fetch an empty loIds slice once all selected ids are consumed', async () => {
+      const loIds = ['course:1', 'course:2', 'course:3', 'course:4'];
+      const widget = { ...mockWidget, attributes: { ...mockWidget.attributes, loIds } };
+
+      mockGetPageLimitForWidget.mockReturnValue(2);
+      mockGetCoursePathWidgetTrainings.mockResolvedValue({
+        trainings: mockTrainings,
+        next: '',
+        meta: {},
+      });
+
+      const { result } = renderHook(() => useCoursePathWidget(widget as any));
+
+      for (let i = 0; i < 3; i++) {
+        await act(async () => {
+          await result.current.fetchMore();
+        });
+      }
+
+      expect(mockGetCoursePathWidgetTrainings).toHaveBeenCalledTimes(2);
     });
 
     it('should set fetchingData to true while fetching', async () => {
@@ -690,21 +1004,43 @@ describe('useCoursePathWidget', () => {
     it('should add bookmark successfully', async () => {
       mockRestAdapter.post.mockResolvedValue({} as any);
 
-      const { result } = renderHook(() => useCoursePathWidget(mockWidget as any));
+      const primeLOItem = { id: 'course:add-success', loType: 'course', isBookmarked: false };
+      const { result, unmount } = renderHook(() => useCoursePathWidget(mockWidget as any));
 
       act(() => {
-        result.current.updateState({ items: [mockTraining as any] });
+        result.current.updateState({ items: [primeLOItem as any] });
       });
 
       await act(async () => {
-        await result.current.addBookmarkHandler('course:123');
+        await result.current.addBookmarkHandler('course:add-success');
       });
 
       expect(mockRestAdapter.post).toHaveBeenCalledWith({
-        url: 'https://learningmanager.adobe.com/primeapi/v2/learningObjects/course:123/bookmark',
+        url: 'https://learningmanager.adobe.com/primeapi/v2/learningObjects/course:add-success/bookmark',
         method: 'POST',
       });
       expect(mockUpdateLOBookmark).toHaveBeenCalled();
+
+      unmount();
+    });
+
+    it('should skip the redundant local state update for the BOOKMARKS widget', async () => {
+      mockRestAdapter.post.mockResolvedValue({} as any);
+
+      const bookmarksWidget = { ...mockWidget, widgetRef: WidgetType.BOOKMARKS };
+      const { result, unmount } = renderHook(() => useCoursePathWidget(bookmarksWidget as any));
+
+      act(() => {
+        result.current.updateState({ items: [{ id: 'course:bookmarks-skip-add', loType: 'course' } as any] });
+      });
+
+      await act(async () => {
+        await result.current.addBookmarkHandler('course:bookmarks-skip-add');
+      });
+
+      expect(mockUpdateLOBookmark).not.toHaveBeenCalled();
+
+      unmount();
     });
 
     it('should throw error on bookmark add failure', async () => {
@@ -722,17 +1058,20 @@ describe('useCoursePathWidget', () => {
     it('should update items state after adding bookmark', async () => {
       mockRestAdapter.post.mockResolvedValue({} as any);
 
-      const { result } = renderHook(() => useCoursePathWidget(mockWidget as any));
+      const primeLOItem = { id: 'course:add-update', loType: 'course', isBookmarked: false };
+      const { result, unmount } = renderHook(() => useCoursePathWidget(mockWidget as any));
 
       act(() => {
-        result.current.updateState({ items: [mockTraining as any] });
+        result.current.updateState({ items: [primeLOItem as any] });
       });
 
       await act(async () => {
-        await result.current.addBookmarkHandler('course:123');
+        await result.current.addBookmarkHandler('course:add-update');
       });
 
       expect(result.current.items[0].attributes.isBookmarked).toBe(true);
+
+      unmount();
     });
   });
 
@@ -740,26 +1079,45 @@ describe('useCoursePathWidget', () => {
     it('should remove bookmark successfully', async () => {
       mockRestAdapter.delete.mockResolvedValue({} as any);
 
-      const bookmarkedTraining = {
-        ...mockTraining,
-        attributes: { ...mockTraining.attributes, isBookmarked: true },
-      };
-
-      const { result } = renderHook(() => useCoursePathWidget(mockWidget as any));
+      const bookmarkedItem = { id: 'course:remove-success', loType: 'course', isBookmarked: true };
+      const { result, unmount } = renderHook(() => useCoursePathWidget(mockWidget as any));
 
       act(() => {
-        result.current.updateState({ items: [bookmarkedTraining as any] });
+        result.current.updateState({ items: [bookmarkedItem as any] });
       });
 
       await act(async () => {
-        await result.current.removeBookmarkHandler('course:123');
+        await result.current.removeBookmarkHandler('course:remove-success');
       });
 
       expect(mockRestAdapter.delete).toHaveBeenCalledWith({
-        url: 'https://learningmanager.adobe.com/primeapi/v2/learningObjects/course:123/bookmark',
+        url: 'https://learningmanager.adobe.com/primeapi/v2/learningObjects/course:remove-success/bookmark',
         method: 'DELETE',
       });
       expect(mockUpdateLOBookmark).toHaveBeenCalled();
+
+      unmount();
+    });
+
+    it('should skip the redundant local state update for the BOOKMARKS widget', async () => {
+      mockRestAdapter.delete.mockResolvedValue({} as any);
+
+      const bookmarksWidget = { ...mockWidget, widgetRef: WidgetType.BOOKMARKS };
+      const { result, unmount } = renderHook(() => useCoursePathWidget(bookmarksWidget as any));
+
+      act(() => {
+        result.current.updateState({
+          items: [{ id: 'course:bookmarks-skip-remove', loType: 'course' } as any],
+        });
+      });
+
+      await act(async () => {
+        await result.current.removeBookmarkHandler('course:bookmarks-skip-remove');
+      });
+
+      expect(mockUpdateLOBookmark).not.toHaveBeenCalled();
+
+      unmount();
     });
 
     it('should throw error on bookmark remove failure', async () => {
@@ -777,22 +1135,134 @@ describe('useCoursePathWidget', () => {
     it('should update items state after removing bookmark', async () => {
       mockRestAdapter.delete.mockResolvedValue({} as any);
 
-      const bookmarkedTraining = {
-        ...mockTraining,
-        attributes: { ...mockTraining.attributes, isBookmarked: true },
-      };
-
-      const { result } = renderHook(() => useCoursePathWidget(mockWidget as any));
+      const bookmarkedItem = { id: 'course:remove-update', loType: 'course', isBookmarked: true };
+      const { result, unmount } = renderHook(() => useCoursePathWidget(mockWidget as any));
 
       act(() => {
-        result.current.updateState({ items: [bookmarkedTraining as any] });
+        result.current.updateState({ items: [bookmarkedItem as any] });
       });
 
       await act(async () => {
-        await result.current.removeBookmarkHandler('course:123');
+        await result.current.removeBookmarkHandler('course:remove-update');
       });
 
       expect(result.current.items[0].attributes.isBookmarked).toBe(false);
+
+      unmount();
+    });
+  });
+
+  describe('bookmark changed event listener', () => {
+    it('should reset items and pagination state for the BOOKMARKS widget on a bookmark change', () => {
+      const bookmarksWidget = { ...mockWidget, widgetRef: WidgetType.BOOKMARKS };
+      const { result, unmount } = renderHook(() => useCoursePathWidget(bookmarksWidget as any));
+
+      act(() => {
+        result.current.updateState({
+          items: [mockTraining as any],
+          currentOffset: 'offset-1',
+          currentCursor: 'cursor-1',
+          fetchedAll: true,
+          totalFetched: 5,
+          callNumber: 2,
+          hideList: true,
+        });
+      });
+
+      act(() => {
+        document.dispatchEvent(
+          new CustomEvent(PrimeEvent.ALM_EB_BOOKMARK_CHANGED, {
+            detail: { loId: 'course:123', isBookmarked: false },
+          })
+        );
+      });
+
+      expect(result.current.items).toEqual([]);
+      expect(result.current.currentOffset).toBeNull();
+      expect(result.current.currentCursor).toBeNull();
+      expect(result.current.fetchedAll).toBe(false);
+      expect(result.current.totalFetched).toBe(0);
+      expect(result.current.callNumber).toBe(0);
+      expect(result.current.hideList).toBe(false);
+
+      unmount();
+    });
+
+    it('should update the matching item bookmark flag in place for a non-BOOKMARKS widget', () => {
+      const primeLOItem = { id: 'course:icon-update-existing', loType: 'course', isBookmarked: false };
+      const { result, unmount } = renderHook(() => useCoursePathWidget(mockWidget as any));
+
+      act(() => {
+        result.current.updateState({ items: [primeLOItem as any] });
+      });
+
+      act(() => {
+        document.dispatchEvent(
+          new CustomEvent(PrimeEvent.ALM_EB_BOOKMARK_CHANGED, {
+            detail: { loId: 'course:icon-update-existing', isBookmarked: true },
+          })
+        );
+      });
+
+      expect(mockUpdateLOBookmark).toHaveBeenCalledWith(
+        [primeLOItem],
+        'course:icon-update-existing',
+        true,
+        true
+      );
+
+      unmount();
+    });
+
+    it('should ignore the event for a non-BOOKMARKS widget when the loId is not in items', () => {
+      const primeLOItem = { id: 'course:icon-update-missing', loType: 'course', isBookmarked: false };
+      const { result, unmount } = renderHook(() => useCoursePathWidget(mockWidget as any));
+
+      act(() => {
+        result.current.updateState({ items: [primeLOItem as any] });
+      });
+
+      act(() => {
+        document.dispatchEvent(
+          new CustomEvent(PrimeEvent.ALM_EB_BOOKMARK_CHANGED, {
+            detail: { loId: 'course:not-in-this-widget', isBookmarked: true },
+          })
+        );
+      });
+
+      expect(mockUpdateLOBookmark).not.toHaveBeenCalled();
+      expect(result.current.items).toEqual([primeLOItem]);
+
+      unmount();
+    });
+
+    it('should match against the nested learningObject id for a recommendation-shaped list', () => {
+      const recommendationItem = {
+        id: 'rec:1',
+        learningObject: { id: 'course:recommendation-existing' },
+      };
+      const { result, unmount } = renderHook(() => useCoursePathWidget(mockWidget as any));
+
+      act(() => {
+        result.current.updateState({ items: [recommendationItem as any] });
+      });
+
+      act(() => {
+        document.dispatchEvent(
+          new CustomEvent(PrimeEvent.ALM_EB_BOOKMARK_CHANGED, {
+            detail: { loId: 'course:recommendation-existing', isBookmarked: true },
+          })
+        );
+      });
+
+      expect(mockUpdateLOBookmark).toHaveBeenCalledWith(
+        [recommendationItem],
+        'course:recommendation-existing',
+        true,
+        false
+      );
+
+      unmount();
     });
   });
 

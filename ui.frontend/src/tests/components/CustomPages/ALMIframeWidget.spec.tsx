@@ -89,6 +89,19 @@ describe('ALMIframeWidget', () => {
       expect(src).toContain('locale=en-US');
     });
 
+    it('loggedInButIdsAndTokenMissing_appendsEmptyStringsNotUndefinedText', () => {
+      mockUseUserContext.mockReturnValue({ user: { account: {} } } as any);
+      mockGetTokenForNativeExtensions.mockReturnValue(undefined as any);
+      mockGetALMConfig.mockReturnValue({ almBaseURL: 'https://test.adobe.com' } as any);
+      const { container } = renderWidget();
+      const params = new URL(container.querySelector('iframe')!.src).searchParams;
+
+      expect(params.get('userId')).toBe('');
+      expect(params.get('authToken')).toBe('');
+      expect(params.get('accountId')).toBe('');
+      expect(params.get('locale')).toBe('');
+    });
+
     it('preserves existing query params already in the URL', () => {
       const widget = { ...mockWidget, attributes: { url: 'https://example.com/embed?foo=bar', height: 600 } };
       const { container } = render(<ALMIframeWidget widget={widget as any} />);

@@ -23,6 +23,8 @@ const ALMLoader: React.FC<{ classes?: string }> = ({ classes = '' }) => {
     <section className={loadingContainerClass}>
       <img
         src={customLoaderImage || loadingImage}
+        width="32"
+        height="32"
         className={styles.loaderImage}
         alt={formatMessage({
           id: 'alm.loading.label',

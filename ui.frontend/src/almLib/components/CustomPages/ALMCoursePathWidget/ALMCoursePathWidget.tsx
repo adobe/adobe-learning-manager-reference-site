@@ -41,8 +41,14 @@ import { GetTranslation } from '../../../utils/translationService';
 import { useUserContext } from '../../../contextProviders/userContextProvider';
 import ALMNoAccessContainer from '../ALMNoAccessContainer/ALMNoAccessContainer';
 import ALMWidgetInspectMode from '../ALMWidgetInspectMode/ALMWidgetInspectMode';
+import { getALMObject } from '../../../utils/global';
+import { WidgetType } from '../../../utils/widgets/common';
+import { BOOKMARK_ICON } from '../../../utils/inline_svg';
 import { ALMWidgetLoader } from '../ALMWidgetLoader';
 import { isPrimeLearningObject } from '../../../utils/widgets/utils';
+import { ALMWidgetEmptyState } from '../ALMWidgetEmptyState';
+
+const BookmarkIcon = () => BOOKMARK_ICON();
 
 const ALMCoursePathWidget: React.FC<{
   widget: any;
@@ -69,6 +75,8 @@ const ALMCoursePathWidget: React.FC<{
     enrollmentHandler,
     updateLearningObject,
     hideList,
+    firstFetchDone,
+    fetchedAll,
   } = useCoursePathWidget(widget);
 
   const {
@@ -209,11 +217,22 @@ const ALMCoursePathWidget: React.FC<{
     if (hasWidgetItems) {
       return rowTemplate(items);
     }
-    if (fetchingData) {
+    if (fetchingData || !firstFetchDone || !fetchedAll) {
       return (
         <div className={styles.loadingContainerSection}>
           <ALMWidgetLoader />
         </div>
+      );
+    }
+    if (widget.widgetRef === WidgetType.BOOKMARKS) {
+      return (
+        <ALMWidgetEmptyState
+          icon={<BookmarkIcon />}
+          title={GetTranslation('alm.widget.bookmarks.empty.title')}
+          description={GetTranslation('alm.widget.bookmarks.empty.description', true)}
+          actionLabel={GetTranslation('alm.widget.bookmarks.empty.browseCatalog', true)}
+          onAction={() => getALMObject().navigateToCatalogPage()}
+        />
       );
     }
     return <ALMNoAccessContainer />;

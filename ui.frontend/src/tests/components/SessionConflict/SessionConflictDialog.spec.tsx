@@ -70,8 +70,18 @@ describe('SessionConflictDialog', () => {
       expect.anything(),
       'alm.overview.button.enroll',
       'alm.overview.cancel',
-      expect.any(Function)
+      expect.any(Function),
+      undefined
     );
+  });
+
+  it('passes cancellation through without submitting enrollment', async () => {
+    const handleCancel = jest.fn();
+    await SessionConflictDialog({ ...defaultProps, handleCancel });
+    mockConfirmationDialog.mock.calls[0][5]();
+    expect(handleCancel).toHaveBeenCalledTimes(1);
+    jest.runAllTimers();
+    expect(mockHandleEnrollment).not.toHaveBeenCalled();
   });
 
   it('sessionContent_rendersSessionDataAndConflictMessages', async () => {
@@ -84,6 +94,18 @@ describe('SessionConflictDialog', () => {
     expect(screen.getByText(/Session 1: Introduction/)).toBeInTheDocument();
     expect(screen.getByText('alm.conflicting.sessions.message1')).toBeInTheDocument();
     expect(screen.getByText('alm.conflicting.sessions.message2')).toBeInTheDocument();
+  });
+
+  it('renders enrollment information together with the conflict details in one dialog', async () => {
+    await SessionConflictDialog({
+      ...defaultProps,
+      enrollmentInfo: <p>Seats available to you: 3</p>,
+    });
+    render(mockConfirmationDialog.mock.calls[0][1]);
+    expect(screen.getByText('Seats available to you: 3')).toBeInTheDocument();
+    expect(screen.getByText('JavaScript Fundamentals')).toBeInTheDocument();
+    expect(mockConfirmationDialog).toHaveBeenCalledTimes(1);
+    expect(mockHandleEnrollment).not.toHaveBeenCalled();
   });
 
   it('sessionSpan_onClick_navigatesToTrainingOverviewPageWithCorrectIds', async () => {

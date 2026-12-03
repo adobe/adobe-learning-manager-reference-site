@@ -9,7 +9,8 @@ the License is distributed on an "AS IS" BASIS, WITHOUT WARRANTIES OR REPRESENTA
 OF ANY KIND, either express or implied. See the License for the specific language
 governing permissions and limitations under the License.
 */
-import { RangeSlider, NumberField } from '@adobe/react-spectrum';
+import { RangeSlider } from '@react-spectrum/slider';
+import { NumberField } from '@react-spectrum/numberfield';
 import { useEffect, useState } from 'react';
 import {
   FilterType,
@@ -25,7 +26,8 @@ import styles from './PrimeCatalogFilters.module.css';
 import { clearLevelsFilter, updateShowFilterLists } from '../../../store';
 import { useDispatch } from 'react-redux';
 import { FILTER, LEVELS, SEARCHED_FILTER_TYPES } from '../../../utils/constants';
-import { CATALOG_FILTERS_LOADER } from '../../../utils/inline_svg';
+
+import { CATALOG_FILTERS_LOADER } from '../../../utils/icons/CatalogFiltersLoader';
 import store from '../../../../store/APIStore';
 import PrimeCatalogFilterListItem from './PrimeCatalogFilterListItem';
 import React from 'react';
@@ -155,10 +157,10 @@ const PrimeCatalogFilters: React.FC<any> = (props: any) => {
       <>
         <div className={styles.primeFilterContainer}>
           <div className={styles.filterHeader}>
-            <h3 className={styles.filtersLabel}>{GetTranslation('alm.catalog.filters')}</h3>
+            <h2 className={styles.filtersLabel}>{GetTranslation('alm.catalog.filters')}</h2>
             {showClearFiltersButton()}
           </div>
-          {CATALOG_FILTERS_LOADER()}
+          {<CATALOG_FILTERS_LOADER />}
         </div>
       </>
     );
@@ -360,9 +362,9 @@ const PrimeCatalogFilters: React.FC<any> = (props: any) => {
       ) : (
         <>
           <div className={styles.filterHeader}>
-            <h3 className={styles.filtersLabel} id="filterText">
+            <h2 className={styles.filtersLabel} id="filterText">
               {GetTranslation('alm.catalog.filters')}
-            </h3>
+            </h2>
             {showClearFiltersButton()}
           </div>
           {renderAllFilters()}

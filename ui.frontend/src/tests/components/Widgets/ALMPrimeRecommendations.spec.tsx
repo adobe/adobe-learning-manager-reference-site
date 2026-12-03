@@ -37,9 +37,7 @@ jest.mock('@utils/jsonAPIAdapter', () => ({
   JsonApiParse: jest.fn(),
 }));
 
-jest.mock('@utils/inline_svg', () => ({
-  DOWN_ARROW_FILLED: jest.fn(() => null),
-}));
+jest.mock('../../../almLib/utils/icons/DownArrowFilled', () => ({ DOWN_ARROW_FILLED: () => null }));
 
 jest.mock('@utils/widgets/base/EventHandlingBase', () => ({
   GetSkillsPageLink: jest.fn(() => '/skills'),

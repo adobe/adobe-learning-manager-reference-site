@@ -11,7 +11,9 @@ governing permissions and limitations under the License.
 */
 import { EXTERNAL_FONT_FACE, STYLE_SHEET } from './constants';
 import { PrimeThemeData, PrimeTheme, PrimeThemeColors, getALMConfig } from './global';
-import { CARD_LOADING_SVG, CUSTOM_CARD_LOADING_SVG } from './inline_svg';
+
+import { CARD_LOADING_SVG } from './icons/CardLoadingSvg';
+import { CUSTOM_CARD_LOADING_SVG } from './icons/CustomCardLoadingSvg';
 import {
   CARD_HEIGHT,
   CARD_WIDTH,

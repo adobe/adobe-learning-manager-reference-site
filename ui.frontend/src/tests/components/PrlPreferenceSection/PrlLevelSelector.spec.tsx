@@ -58,6 +58,45 @@ describe('PrlLevelSelector', () => {
     });
   });
 
+  describe('Level label text', () => {
+    const messages = {
+      'alm.catalog.filter.beginner': 'MSG Beginner',
+      'alm.catalog.filter.intermediate': 'MSG Intermediate',
+      'alm.catalog.filter.advanced': 'MSG Advanced',
+    };
+    const labelFor = (container: HTMLElement, inputId: string) =>
+      container.querySelector(`input[id="${inputId}"]`)?.parentElement?.textContent;
+
+    const renderWithMessages = (levels: string[], msgs: Record<string, string> = messages) =>
+      render(
+        <IntlProvider locale="en" messages={msgs}>
+          <PrlLevelSelector options={[mockOptions[0]]} levels={levels} onChangeHandler={jest.fn()} />
+        </IntlProvider>
+      );
+
+    it('eachLevel_rendersItsOwnLocalizedMessage', () => {
+      const { container } = renderWithMessages(LEVELS);
+
+      expect(labelFor(container, 'skill-1beginner')).toBe('MSG Beginner');
+      expect(labelFor(container, `skill-1${INTERMEDIATE}`)).toBe('MSG Intermediate');
+      expect(labelFor(container, `skill-1${ADVANCED}`)).toBe('MSG Advanced');
+    });
+
+    it('unrecognizedLevel_fallsBackToBeginnerMessage', () => {
+      const { container } = renderWithMessages(['somethingElse']);
+
+      expect(labelFor(container, 'skill-1somethingElse')).toBe('MSG Beginner');
+    });
+
+    it('missingTranslations_useEnglishDefaultMessages', () => {
+      const { container } = renderWithMessages(LEVELS, {});
+
+      expect(labelFor(container, 'skill-1beginner')).toBe('Beginner');
+      expect(labelFor(container, `skill-1${INTERMEDIATE}`)).toBe('Intermediate');
+      expect(labelFor(container, `skill-1${ADVANCED}`)).toBe('Advanced');
+    });
+  });
+
   describe('Header', () => {
     it('header_withHeaderText_rendersH2WithTabIndexMinus1', () => {
       renderSelector({ headerText: 'Select Your Level' });

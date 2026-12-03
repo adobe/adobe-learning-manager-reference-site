@@ -35,10 +35,8 @@ jest.mock('@utils/global', () => ({
 jest.mock('@utils/translationService', () => ({ GetTranslation: jest.fn() }));
 jest.mock('@utils/catalog', () => ({ getInitialView: jest.fn() }));
 
-jest.mock('@utils/inline_svg', () => ({
-  DEFAULT_USER_SVG: jest.fn(),
-  BACK_BUTTON_ICON: jest.fn(),
-}));
+jest.mock('../../../almLib/utils/icons/DefaultUserSvg', () => ({ DEFAULT_USER_SVG: () => null }));
+jest.mock('../../../almLib/utils/icons/BackButtonIcon', () => ({ BACK_BUTTON_ICON: () => null }));
 
 jest.mock('@components/Catalog/PrimeTrainingList', () => ({
   PrimeTrainingList: ({ training }: any) => (

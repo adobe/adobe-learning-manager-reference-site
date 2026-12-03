@@ -41,7 +41,7 @@ jest.mock('@components/Catalog/PrimeTrainingsContainer', () => ({
 
 jest.mock('@components/Catalog/PrimeCatalogFilters/PrimeSelectedFiltersList', () => ({
   __esModule: true,
-  default: () => <div data-testid="selected-filters-list" />,
+  default: jest.fn(() => <div data-testid="selected-filters-list" />),
 }));
 
 jest.mock('@components/Common/ALMLoader', () => ({
@@ -85,8 +85,8 @@ jest.mock('@utils/global', () => ({
   canShowExternalLearning: jest.fn(() => false),
 }));
 
-jest.mock('@utils/inline_svg', () => ({
-  CLOSE_SVG: () => <svg data-testid="close-icon" />,
+jest.mock('../../../almLib/utils/icons/CloseSvg', () => ({ CLOSE_SVG: () => <svg data-testid="close-icon" /> }));
+jest.mock('../../../almLib/utils/icons/ExternalLearningIcon', () => ({
   EXTERNAL_LEARNING_ICON: () => <svg data-testid="external-learning-icon" />,
 }));
 
@@ -117,6 +117,7 @@ import { render, screen, fireEvent } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import '@testing-library/jest-dom';
 import PrimeCatalogContainer from '@components/Catalog/PrimeCatalogContainer/PrimeCatalogContainer';
+import PrimeSelectedFiltersList from '@components/Catalog/PrimeCatalogFilters/PrimeSelectedFiltersList';
 import { useUserContext } from '@contextProviders/userContextProvider';
 import { useCatalog } from '@hooks/catalog/useCatalog';
 import { useJobAids } from '@hooks/useJobAids';
@@ -218,6 +219,9 @@ describe('PrimeCatalogContainer', () => {
 
   beforeEach(() => {
     jest.clearAllMocks();
+    (PrimeSelectedFiltersList as jest.Mock).mockImplementation(() => (
+      <div data-testid="selected-filters-list" />
+    ));
     mockDispatch = jest.fn();
     jest.spyOn(require('react-redux'), 'useDispatch').mockReturnValue(mockDispatch);
 
@@ -257,6 +261,76 @@ describe('PrimeCatalogContainer', () => {
 
   afterEach(() => {
     jest.restoreAllMocks();
+  });
+
+  describe('Selected catalog chips', () => {
+    beforeEach(() => {
+      mockGetALMConfig.mockReturnValue({ usageType: 'aem-es' } as any);
+      mockGetQueryParamsFromUrl.mockReturnValue({ catalogs: 'catalog1' } as any);
+      mockUseCatalog.mockReturnValue({
+        ...baseCatalogReturn,
+        filterState: { catalogs: { type: 'catalogs', canSearch: true, list: [] } },
+      } as any);
+    });
+
+    const selectedFilters = () =>
+      (PrimeSelectedFiltersList as jest.Mock).mock.calls.slice(-1)[0][0].selectedFilters;
+
+    it('shows hydrated anonymous catalog names, including commas, while retaining IDs', () => {
+      mockGetQueryParamsFromUrl.mockReturnValue({ catalogs: '53227,53228' } as any);
+      jest.spyOn(store, 'getState').mockReturnValue({
+        catalog: {
+          sort: 'name',
+          filterState: { catalogs: '53227,53228' },
+          selectedCatalogs: {
+            '53227': { id: '53227', name: 'Sales, EMEA' },
+            '53228': { id: '53228', name: 'Another catalog' },
+          },
+        },
+      } as any);
+      renderCatalog();
+
+      expect(selectedFilters()).toEqual([
+        {
+          checked: true,
+          filterType: 'catalogs',
+          labelToShow: 'Sales, EMEA',
+          label: 'Sales, EMEA',
+          data: { id: '53227' },
+        },
+        {
+          checked: true,
+          filterType: 'catalogs',
+          labelToShow: 'Another catalog',
+          label: 'Another catalog',
+          data: { id: '53228' },
+        },
+      ]);
+    });
+
+    it('retains the persisted catalog name lookup for logged-in ES users', () => {
+      mockGetALMObject.mockReturnValue({ isPrimeUserLoggedIn: () => true } as any);
+      mockGetQueryParamsFromUrl.mockReturnValue({ catalogs: '53227' } as any);
+      jest.spyOn(store, 'getState').mockReturnValue({
+        catalog: {
+          sort: 'name',
+          filterState: { catalogs: '53227' },
+          selectedCatalogs: { '53227': { id: '53227', name: 'catalog1' } },
+        },
+      } as any);
+      renderCatalog();
+
+      expect(selectedFilters()).toEqual([
+        expect.objectContaining({ labelToShow: 'catalog1', data: { id: '53227' } }),
+      ]);
+    });
+
+    it('does not treat catalog IDs as names for other integrations', () => {
+      mockGetALMConfig.mockReturnValue({ usageType: 'aem-sites' } as any);
+      renderCatalog();
+
+      expect(selectedFilters()).toEqual([]);
+    });
   });
 
   describe('Page heading', () => {

@@ -49,6 +49,7 @@ jest.mock('@utils/translationService', () => ({
   getPreferredLocalizedMetadata: () => ({ name: 'Instance Name' }),
 }));
 jest.mock('@utils/instance', () => ({
+  getEnrollmentWindowState: jest.requireActual('@utils/instance').getEnrollmentWindowState,
   filterInstanceList: (list: any[]) => list,
   getLanguageDropdownObject: () => ({ all: 'All' }),
   getLoInstanceLocales: () => new Set([undefined]),
@@ -57,9 +58,7 @@ jest.mock('@utils/instance', () => ({
 jest.mock('@utils/breadcrumbUtils', () => ({
   getBreadcrumbPath: jest.fn(),
 }));
-jest.mock('@utils/inline_svg', () => ({
-  SORT_ORDER_SVG: () => null,
-}));
+jest.mock('../../../almLib/utils/icons/SortOrderSvg', () => ({ SORT_ORDER_SVG: () => null }));
 jest.mock('@utils/hooks', () => ({
   getEnrollment: () => null,
   getLoId: (v: string) => v,
@@ -82,7 +81,7 @@ jest.mock('@components/Catalog/PrimeTrainingCardV2/PrimeTrainingCardV2.helper', 
   canShowPrice: () => false,
 }));
 jest.mock('react-intl', () => ({
-  useIntl: () => ({ formatMessage: ({ defaultMessage }: any) => defaultMessage }),
+  useIntl: () => ({ formatMessage: ({ id, defaultMessage }: any) => defaultMessage || id }),
 }));
 jest.mock('@components/Common/ALMLoader', () => ({
   ALMLoader: () => <div data-testid="loader" />,
@@ -91,7 +90,9 @@ jest.mock('@components/Common/ALMBackButton', () => ({
   ALMBackButton: () => <button data-testid="back-button" />,
 }));
 jest.mock('@components/Instance/PrimeInstanceItem', () => ({
-  PrimeInstanceItem: ({ name }: any) => <div data-testid="instance-item" data-name={name} />,
+  PrimeInstanceItem: ({ name, enrollmentOpensOnText }: any) => (
+    <div data-testid="instance-item" data-name={name}>{enrollmentOpensOnText}</div>
+  ),
 }));
 jest.mock('@components/Instance/PrimeInstanceCard', () => ({
   PrimeInstanceCard: ({ name }: any) => <div data-testid="instance-card" data-name={name} />,
@@ -362,6 +363,58 @@ describe('PrimeInstancePage', () => {
       await wait(() => {
         expect(screen.getByTestId('instance-item').tagName.toLowerCase()).toBe('div');
       });
+    });
+
+    it('shows the future open-for-all message without fetching membership', async () => {
+      const getSummary = jest.fn();
+      mockUseInstancePage.mockReturnValue({
+        ...baseInstancePageReturn, getSummary,
+        activeInstances: [{ ...activeInstance, enrollmentOpenDateForAll: '2099-01-01T00:00:00Z' }],
+      } as any);
+      render(<PrimeInstancePage />);
+      await wait(() => expect(screen.getByTestId('instance-item').textContent).toBe(
+        'alm.training.overview.enrollmentOpensOn'
+      ));
+      expect(getSummary).not.toHaveBeenCalled();
+    });
+
+    it.each([true, false])('checks a later group date after open-for-all (member: %s)', async inReservedGroup => {
+      const getSummary = jest.fn().mockResolvedValue({ inReservedGroup });
+      mockUseInstancePage.mockReturnValue({
+        ...baseInstancePageReturn, getSummary,
+        activeInstances: [{
+          ...activeInstance,
+          enrollmentOpenDateForAll: '2000-01-01T00:00:00Z',
+          enrollmentOpenDateForGroups: '2099-01-01T00:00:00Z',
+        }],
+      } as any);
+      render(<PrimeInstancePage />);
+      await wait(() => expect(screen.getByTestId('instance-item').textContent).toBe(
+        inReservedGroup ? 'alm.training.overview.enrollmentOpensOn.reservedGroup' : ''
+      ));
+      expect(getSummary).toHaveBeenCalledTimes(1);
+    });
+
+    it('reuses the classroom seat summary to evaluate the group window', async () => {
+      const getSummary = jest.fn().mockResolvedValue({
+        seatLimit: 10, enrollmentCount: 2, inReservedGroup: true,
+      });
+      mockUseInstancePage.mockReturnValue({
+        ...baseInstancePageReturn, getSummary,
+        training: { ...baseCourseTraining, loFormat: 'Classroom' },
+        activeInstances: [{
+          ...activeInstance,
+          enrollmentOpenDateForAll: '2000-01-01T00:00:00Z',
+          enrollmentOpenDateForGroups: '2099-01-01T00:00:00Z',
+          loResources: [{ id: 'r1', resourceType: 'Classroom' }],
+        }],
+      } as any);
+      mockGetResourceBasedOnLocale.mockReturnValue({ contentType: 'Classroom' });
+      render(<PrimeInstancePage />);
+      await wait(() => expect(screen.getByTestId('instance-item').textContent).toBe(
+        'alm.training.overview.enrollmentOpensOn.reservedGroup'
+      ));
+      expect(getSummary).toHaveBeenCalledTimes(1);
     });
 
     it('renders PrimeInstanceCard tiles on desktop in grid view when instances exist', async () => {

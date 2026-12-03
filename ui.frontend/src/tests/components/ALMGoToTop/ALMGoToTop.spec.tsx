@@ -11,6 +11,7 @@ governing permissions and limitations under the License.
 */
 import { render, act } from '@testing-library/react';
 import ALMGoToTop from '@components/ALMGoToTop/ALMGoToTop';
+import { GetTranslation } from '@utils/translationService';
 
 const mockAddEventListener = jest.fn();
 const mockRemoveEventListener = jest.fn();
@@ -25,6 +26,10 @@ jest.mock('@utils/global', () => ({
   })),
 }));
 
+jest.mock('@utils/translationService', () => ({
+  GetTranslation: jest.fn((key: string) => key),
+}));
+
 jest.mock('@utils/catalog', () => ({
   debounce: jest.fn((fn) => {
     mockDebouncedFn.mockImplementation(fn);
@@ -32,9 +37,7 @@ jest.mock('@utils/catalog', () => ({
   }),
 }));
 
-jest.mock('@utils/inline_svg', () => ({
-  LEFT_ARROW_SVG: () => <svg data-testid="go-to-top-icon" />,
-}));
+jest.mock('../../../almLib/utils/icons/LeftArrowSvg', () => ({ LEFT_ARROW_SVG: () => <svg data-testid="go-to-top-icon" /> }));
 
 describe('ALMGoToTop', () => {
   beforeAll(() => {
@@ -59,6 +62,7 @@ describe('ALMGoToTop', () => {
       removeEventListener: mockRemoveEventListener,
       scrollTo: mockScrollTo,
     });
+    (GetTranslation as jest.Mock).mockImplementation((key: string) => key);
   });
 
   it('render_initial_buttonHidden', () => {
@@ -67,6 +71,13 @@ describe('ALMGoToTop', () => {
 
     expect(button?.className).toContain('goToTopButton');
     expect(button?.className).not.toContain('show');
+  });
+
+  it('render_hasAccessibleName', () => {
+    const { container } = render(<ALMGoToTop />);
+    const button = container.querySelector('button');
+
+    expect(button).toHaveAttribute('aria-label', 'alm.text.goToTop');
   });
 
   it('scroll_aboveThreshold_showsButton', () => {

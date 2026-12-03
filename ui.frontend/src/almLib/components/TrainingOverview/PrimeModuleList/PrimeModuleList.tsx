@@ -14,6 +14,9 @@ import {
   PrimeLearningObject,
   PrimeLearningObjectInstance,
   PrimeLearningObjectResource,
+  UpdateFileSubmissionUrlFn,
+  GetRubricAssessmentFn,
+  GetEvaluationResultFn,
 } from '../../../models/PrimeModels';
 import { ACTIVITY, CHECKLIST, CONTENT, PENDING } from '../../../utils/constants';
 import {
@@ -24,10 +27,12 @@ import {
   arePrerequisitesEnforcedAndCompleted,
   checkLoResourceForModuleLocking,
   isNonBlockingChecklistModule,
+  isNLModulePreviewable,
 } from '../../../utils/overview';
 import { PrimeModuleItem } from '../PrimeModuleItem';
 import styles from './PrimeModuleList.module.css';
 import { useUserContext } from '../../../contextProviders/userContextProvider';
+import { isUserLoggedIn } from '../../../utils/global';
 
 const PrimeModuleList: React.FC<{
   training: PrimeLearningObject;
@@ -44,7 +49,9 @@ const PrimeModuleList: React.FC<{
   parentHasSubLoOrderEnforced: boolean;
   isContent?: boolean;
   isPreviewEnabled: boolean;
-  updateFileSubmissionUrl: Function;
+  updateFileSubmissionUrl: UpdateFileSubmissionUrlFn;
+  getRubricAssessment?: GetRubricAssessmentFn;
+  getEvaluationResult?: GetEvaluationResultFn;
   lastPlayingLoResourceId: String;
   setTimeBetweenAttemptEnabled: Function;
   timeBetweenAttemptEnabled: boolean;
@@ -71,6 +78,8 @@ const PrimeModuleList: React.FC<{
     isContent,
     isPreviewEnabled,
     updateFileSubmissionUrl,
+    getRubricAssessment,
+    getEvaluationResult,
     lastPlayingLoResourceId,
     setTimeBetweenAttemptEnabled,
     timeBetweenAttemptEnabled,
@@ -92,12 +101,19 @@ const PrimeModuleList: React.FC<{
    */
   const hasSubLoOrderEnforced = training.isSubLoOrderEnforced || parentHasSubLoOrderEnforced;
 
+  const isNLPreviewable = (loResource: PrimeLearningObjectResource): boolean => {
+    return isNLModulePreviewable(training, loResource);
+  };
+
   const isModuleLocked = (
     loResource: PrimeLearningObjectResource,
     loResourceIndex: number
   ): boolean => {
     if (isLocked) {
       return true;
+    }
+    if (!isUserLoggedIn()) {
+      return !isNLPreviewable(loResource);
     }
     if (!hasSubLoOrderEnforced) {
       return false;
@@ -213,7 +229,10 @@ const PrimeModuleList: React.FC<{
             isContent={isContent}
             isPreviewEnabled={isPreviewEnabled}
             canPlay={!isModuleLocked(loResource, index)}
+            isNLModulePreviewable={isNLPreviewable(loResource)}
             updateFileSubmissionUrl={updateFileSubmissionUrl}
+            getRubricAssessment={getRubricAssessment}
+            getEvaluationResult={getEvaluationResult}
             isPartOfLP={isPartOfLP}
             isPartOfCertification={isPartOfCertification}
             isParentLOEnrolled={isParentLOEnrolled}

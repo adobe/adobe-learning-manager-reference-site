@@ -22,7 +22,8 @@ import styles from './ALMPrimeRecommendations.module.css';
 import { getALMConfig, getALMObject, getALMUser, getWidgetConfig } from '../../../utils/global';
 import { PrimeAccount, PrimeRecommendationCriteriaStrip, PrimeUser } from '../../../models';
 import { makeStripsConfig } from './recommendations.helper';
-import { DOWN_ARROW_FILLED } from '../../../utils/inline_svg';
+
+import { DOWN_ARROW_FILLED } from '../../../utils/icons/DownArrowFilled';
 import { ALMPrimeStrip } from '../ALMPrimeStrip';
 import { RestAdapter } from '../../../utils/restAdapter';
 import { CPENEW, update, VIEW } from '../../../utils/constants';
@@ -148,7 +149,7 @@ const ALMPrimeRecommendations: React.FC<{
     return (
       <button className={styles.loadMoreButton} onClick={handleLoadMore}>
         {GetTranslation('viewMore')}
-        {DOWN_ARROW_FILLED()}
+        {<DOWN_ARROW_FILLED />}
       </button>
     );
   }, [allRecommendationCriteriaStripList.length]);

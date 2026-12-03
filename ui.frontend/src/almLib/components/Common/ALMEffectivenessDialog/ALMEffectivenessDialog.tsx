@@ -9,14 +9,12 @@ the License is distributed on an "AS IS" BASIS, WITHOUT WARRANTIES OR REPRESENTA
 OF ANY KIND, either express or implied. See the License for the specific language
 governing permissions and limitations under the License.
 */
-import {
-  ActionButton,
-  Heading,
-  Divider,
-  Content,
-  Provider,
-  lightTheme,
-} from '@adobe/react-spectrum';
+import { ActionButton } from '@react-spectrum/button';
+import { Heading } from '@react-spectrum/text';
+import { Divider } from '@react-spectrum/divider';
+import { Content } from '@react-spectrum/view';
+import { Provider } from '@react-spectrum/provider';
+import { theme as lightTheme } from '@react-spectrum/theme-light';
 import { DialogContainer, Dialog } from '@react-spectrum/dialog';
 import styles from './ALMEffectivenessDialog.module.css';
 import ChevronDown from '@spectrum-icons/workflow/ChevronDown';

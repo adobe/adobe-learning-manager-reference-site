@@ -516,6 +516,22 @@ describe('hooks.tsx', () => {
 
       expect(result).toEqual({});
     });
+
+    it('should return enrolled instance instead of the single active instance', () => {
+      const training = {
+        instances: [
+          { id: 'instance:1', state: 'Retired' },
+          { id: 'instance:2', state: 'Active' },
+        ],
+        enrollment: { id: 'enrollment:1', loInstance: { id: 'instance:1' } },
+      } as any;
+
+      mockGetActiveInstances.mockReturnValue([{ id: 'instance:2' }] as any);
+
+      expect(filterTrainingInstance(training).id).toBe('instance:1');
+      expect(filterTrainingInstance(training, 'instance:1').id).toBe('instance:1');
+      expect(filterTrainingInstance(training, 'instance:2').id).toBe('instance:2');
+    });
   });
 
   describe('filterLoReourcesBasedOnResourceType', () => {
@@ -964,6 +980,16 @@ describe('hooks.tsx', () => {
       const result = getEnrollment(training, instance);
 
       expect(result.id).toBe('training-enroll');
+    });
+
+    it('should fall back to primary enrollment for the enrolled course instance', () => {
+      const training = {
+        loType: COURSE,
+        enrollment: { id: 'training-enroll', loInstance: { id: 'instance:1' } },
+      } as any;
+
+      expect(getEnrollment(training, { id: 'instance:1' } as any)?.id).toBe('training-enroll');
+      expect(getEnrollment(training, { id: 'instance:2' } as any)).toBeUndefined();
     });
   });
 

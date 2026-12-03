@@ -67,14 +67,12 @@ jest.mock('@utils/global', () => ({
   GetPrimeEmitEventLinks: () => mockGetPrimeEmitEventLinks(),
 }));
 
-jest.mock('@utils/inline_svg', () => ({
-  PRL_WIZARD_SVG: () =>
-    require('react').createElement('svg', { 'data-testid': 'wizard-svg' }),
-  PRL_WIZARD_SVG_SMALL: () =>
-    require('react').createElement('svg', { 'data-testid': 'wizard-svg-small' }),
-  PRL_WIZARD_ERROR_SVG: () =>
-    require('react').createElement('svg', { 'data-testid': 'error-svg' }),
-}));
+jest.mock('../../../almLib/utils/icons/PrlWizardSvg', () => ({ PRL_WIZARD_SVG: () =>
+    require('react').createElement('svg', { 'data-testid': 'wizard-svg' }) }));
+jest.mock('../../../almLib/utils/icons/PrlWizardSvgSmall', () => ({ PRL_WIZARD_SVG_SMALL: () =>
+    require('react').createElement('svg', { 'data-testid': 'wizard-svg-small' }) }));
+jest.mock('../../../almLib/utils/icons/PrlWizardErrorSvg', () => ({ PRL_WIZARD_ERROR_SVG: () =>
+    require('react').createElement('svg', { 'data-testid': 'error-svg' }) }));
 
 jest.mock('@components/PrlPreferenceSection/PrlChips/index', () => ({
   PrlChips: ({ onAdd, onRemove }: any) =>

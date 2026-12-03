@@ -11,10 +11,12 @@ governing permissions and limitations under the License.
 */
 
 import * as translationService from '../../almLib/utils/translationService';
+import * as globalUtils from '../../almLib/utils/global';
 import {
   formatAggregateScore,
   formatGradebookPercent,
   getGradeFormLoResource,
+  getGradebookLearnMoreUrl,
   getGradebookProgressMetrics,
   getGradebookPassingCriteriaText,
   getGradebookSummaryState,
@@ -66,6 +68,27 @@ const baseTraining = (overrides: Partial<PrimeLearningObject> = {}): PrimeLearni
   } as PrimeLearningObject);
 
 describe('gradebookUtils', () => {
+  describe('getGradebookLearnMoreUrl', () => {
+    afterEach(() => {
+      jest.restoreAllMocks();
+    });
+
+    // The full locale->code mapping and fallback behavior live in the shared getGoUrl (covered in
+    // translationService.spec.ts). Here we only confirm this wrapper wires the gradebook slug
+    // through it for a localized and the fallback case.
+    it('builds the localized gradebook goUrl for a supported locale', () => {
+      jest.spyOn(globalUtils, 'getALMConfig').mockReturnValue({ locale: 'ja-JP' } as any);
+      expect(getGradebookLearnMoreUrl()).toBe(
+        'https://www.adobe.com/go/alm_learner_gradebook_jp'
+      );
+    });
+
+    it('falls back to the English gradebook goUrl for an unsupported locale', () => {
+      jest.spyOn(globalUtils, 'getALMConfig').mockReturnValue({ locale: 'hi-IN' } as any);
+      expect(getGradebookLearnMoreUrl()).toBe('https://www.adobe.com/go/alm_learner_gradebook_en');
+    });
+  });
+
   describe('getGradeFormLoResource', () => {
     it('returns undefined for missing, empty, or non-matching grades', () => {
       expect(getGradeFormLoResource('res1', undefined)).toBeUndefined();

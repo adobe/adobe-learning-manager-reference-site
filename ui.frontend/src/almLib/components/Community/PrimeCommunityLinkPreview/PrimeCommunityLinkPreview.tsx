@@ -13,7 +13,8 @@ import styles from './PrimeCommunityLinkPreview.module.css';
 import { getALMConfig } from '../../../utils/global';
 import { RestAdapter } from '../../../utils/restAdapter';
 import { useEffect, useState } from 'react';
-import { SOCIAL_NO_PREVIEW } from '../../../utils/inline_svg';
+
+import { SOCIAL_NO_PREVIEW } from '../../../utils/icons/SocialNoPreview';
 import { GetTranslation } from '../../../utils/translationService';
 import { JsonApiParse } from '../../../utils/jsonAPIAdapter';
 import { themesMap } from '../../../utils/themes';
@@ -246,7 +247,7 @@ const PrimeCommunityLinkPreview = (props: any) => {
               <a href={postPreviewUrl} target="_blank" rel="noreferrer">
                 <div className={styles.primeCommunityThumbnailPreview}>
                   <div className={styles.primeCommunityThumbnailNoPreview}>
-                    {SOCIAL_NO_PREVIEW()}
+                    {<SOCIAL_NO_PREVIEW />}
                     <span className={styles.primeCommunityThumbnailDescription}>
                       {postPreviewTitle}
                       <br />

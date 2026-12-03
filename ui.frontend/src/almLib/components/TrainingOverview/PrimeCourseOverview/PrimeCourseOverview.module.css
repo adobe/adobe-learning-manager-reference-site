@@ -87,6 +87,7 @@ governing permissions and limitations under the License.
 /* CSS override for inside LP */
 .isPartOfParentLO {
   padding-left: 80px;
+  box-sizing: border-box;
 }
 .isPartOfParentLO .tablist {
   padding-left: 10px;

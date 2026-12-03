@@ -11,7 +11,8 @@ governing permissions and limitations under the License.
 */
 import { GetTranslation, GetTranslationReplaced } from '../../utils/translationService';
 import styles from './ALMLpLeaderBoard.module.css';
-import { DEFAULT_USER_AVATAR_SVG } from '../../utils/inline_svg';
+
+import { DEFAULT_USER_AVATAR_SVG } from '../../utils/icons/DefaultUserAvatarSvg';
 const ALMLeaderBoardItem: React.FC<{
   learnerName: string;
   learnerPoints: number;
@@ -40,7 +41,7 @@ const ALMLeaderBoardItem: React.FC<{
           src={learnerImageUrl}
           alt={GetTranslationReplaced('alm.lp.leaderboard.avatar', learnerName)}
         />
-      )) || <div className={avatarClass}>{DEFAULT_USER_AVATAR_SVG()}</div>
+      )) || <div className={avatarClass}>{<DEFAULT_USER_AVATAR_SVG />}</div>
     );
   };
   return (
@@ -57,7 +58,12 @@ const ALMLeaderBoardItem: React.FC<{
         {learnerAvatar(learnerImageUrl)}
 
         <div>
-          <div className={styles.leaderBoardUserDetails}>{learnerName}</div>
+          <div
+            className={`${styles.leaderBoardUserDetails} ${styles.leaderBoardUserName}`}
+            title={learnerName}
+          >
+            {learnerName}
+          </div>
           <div
             className={styles.leaderBoardUserDetails}
             data-automationid={`Points-earned-by-${learnerName}`}

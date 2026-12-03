@@ -240,4 +240,9 @@ governing permissions and limitations under the License.
 
 .mentionLink {
   text-decoration: none;
+  /* A mention sits inline mid-sentence, so wrap the name instead of truncating:
+     normal names break at spaces; a long space-less name breaks mid-word so it
+     can't overflow the post body. No ellipsis/title — the full name stays visible. */
+  overflow-wrap: break-word;
+  word-break: break-word;
 }

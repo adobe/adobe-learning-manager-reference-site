@@ -32,7 +32,7 @@ jest.mock('@spectrum-icons/workflow/InfoOutline', () => ({
   default: () => <span data-testid="info-icon" />,
 }));
 
-jest.mock('@adobe/react-spectrum', () => ({
+jest.mock('@react-spectrum/picker', () => ({
   Picker: ({ children, onSelectionChange, defaultSelectedKey, 'data-automationid': automationId }: any) => {
     const childArray = Array.isArray(children) ? children : [children];
     return (

@@ -28,7 +28,7 @@ import {
 } from '../../utils/translationService';
 import { ENGLISH_LOCALE, INSTANCE_CARD_BACKGROUND_SIZE, WAITING } from '../../utils/constants';
 import { useUserContext } from '../../contextProviders/userContextProvider';
-import { Text } from '@adobe/react-spectrum';
+import { Text } from '@react-spectrum/text';
 
 const DEFAULT_INCLUDE_LO_OVERVIEW =
   'enrollment,instances.enrollment, instances.loResources.resources,instances.loResources.checklistReviewedBy,subLOs.instances.loResources,skills.skillLevel.skill, instances.badge,supplementaryResources, skills.skillLevel.badge, instances.loResources.resources.room, enrollment.loInstance';
@@ -159,9 +159,16 @@ export const useInstancePage = (trainingId: string, params: QueryParams = {}) =>
     enrollment: any,
     waitlistPosition: any,
     hasCrVcModule: any,
-    styles: any
+    styles: any,
+    isPersonalSeatCount = false,
+    enrollmentOpensOnText = ''
   ) => {
-    return seatLimit ? (
+    if (enrollmentOpensOnText) {
+      return <span className={styles.seatNotAvailable}>{enrollmentOpensOnText}</span>;
+    }
+    // A personal (group-reconciled) seat limit of 0 means no eligible seats, not "no limit"
+    const hasSeatLimit = !!seatLimit || (isPersonalSeatCount && seatLimit === 0);
+    return hasSeatLimit ? (
       <>
         {seatsAvailable > 0 ? (
           <span className={styles.label}>
@@ -173,7 +180,12 @@ export const useInstancePage = (trainingId: string, params: QueryParams = {}) =>
           </span>
         ) : enrollment && enrollment.state === WAITING ? (
           <span>
-            {GetTranslation('alm.overview.waitlist.position', true)}
+            {GetTranslation(
+              isPersonalSeatCount
+                ? 'alm.overview.waitlist.position.enrollmentOrder'
+                : 'alm.overview.waitlist.position',
+              true
+            )}
             {waitlistPosition}
           </span>
         ) : (

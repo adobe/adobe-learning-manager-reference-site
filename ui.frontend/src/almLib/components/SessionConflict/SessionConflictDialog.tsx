@@ -12,6 +12,7 @@ governing permissions and limitations under the License.
 import styles from './SessionConflictDialog.module.css';
 import { getALMObject } from '../../utils/global';
 import { GetTranslation } from '../../utils/translationService';
+import type { ReactNode } from 'react';
 
 interface sessionData {
   conflictingSessionsList: any[];
@@ -19,13 +20,24 @@ interface sessionData {
   handleEnrollment: Function;
   confirmationDialog: Function;
   delay: number;
+  handleCancel?: () => void;
+  enrollmentInfo?: ReactNode;
 }
 
 const SessionConflictDialog = async (props: sessionData) => {
-  const { conflictingSessionsList, locale, handleEnrollment, confirmationDialog, delay } = props;
+  const {
+    conflictingSessionsList,
+    locale,
+    handleEnrollment,
+    confirmationDialog,
+    delay,
+    handleCancel,
+    enrollmentInfo,
+  } = props;
 
   const sessionInfo = (
     <>
+      {enrollmentInfo}
       <p className={styles.conflictDialogMessage}>
         {GetTranslation('alm.conflicting.sessions.message1', true)}
       </p>
@@ -77,7 +89,8 @@ const SessionConflictDialog = async (props: sessionData) => {
     sessionInfo,
     GetTranslation('alm.overview.button.enroll'),
     GetTranslation('alm.overview.cancel'),
-    () => setTimeout(handleEnrollment, delay)
+    () => setTimeout(handleEnrollment, delay),
+    handleCancel
   );
 };
 

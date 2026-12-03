@@ -62,6 +62,8 @@ governing permissions and limitations under the License.
   font-size: var(--prime-font-size-24);
   text-transform: capitalize;
   color: var(--prime-color-black);
+  display: block;
+  word-break: break-word;
 }
 
 .allLearningsHeader {

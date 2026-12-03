@@ -18,15 +18,23 @@ governing permissions and limitations under the License.
 // Provider is mocked to expose the locale prop it receives, so we can assert the
 // app locale is forwarded to React Spectrum (which drives DatePicker/DateRangePicker
 // localisation).
-jest.mock('@adobe/react-spectrum', () => ({
+jest.mock('@react-spectrum/provider', () => ({
   __esModule: true,
-  lightTheme: {},
   Provider: ({ children, locale }: any) => (
     <div data-testid="spectrum-provider" data-locale={locale}>
       {children}
     </div>
   ),
+}));
+
+jest.mock('@react-spectrum/text', () => ({
+  __esModule: true,
   Heading: ({ children }: any) => <h1>{children}</h1>,
+}));
+
+jest.mock('@react-spectrum/theme-light', () => ({
+  __esModule: true,
+  theme: {},
 }));
 
 jest.mock('@react-spectrum/toast', () => ({

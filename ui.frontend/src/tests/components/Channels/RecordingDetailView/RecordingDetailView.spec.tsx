@@ -119,7 +119,7 @@ function makeComment(over: Partial<any> = {}) {
 
 function renderDetailView(
   recordingOverrides?: Partial<EVCRecording>,
-  props?: { viewedAtMs?: number }
+  props?: { viewedAtMs?: number; patternUrl?: string }
 ) {
   return render(
     <RecordingDetailView
@@ -129,6 +129,7 @@ function renderDetailView(
       onBackToList={onBackToList}
       onLikeToggled={onLikeToggled}
       viewedAtMs={props?.viewedAtMs}
+      patternUrl={props?.patternUrl}
     />
   );
 }
@@ -216,12 +217,37 @@ describe('RecordingDetailView', () => {
     expect(getByText('evc.learner.recording.watchedAgo')).toBeTruthy();
   });
 
-  it('hides the hero thumbnail after an image load error', () => {
-    const { container } = renderDetailView({ thumbUrl: 'https://example.com/thumb.jpg' });
-    const img = container.querySelector('img[alt="Deep Dive into React"]') as HTMLImageElement;
+  it('renders no hero pattern image when neither patternUrl nor thumbUrl is set', () => {
+    // mockRecording.thumbUrl defaults to '' — the empty-string case must not render
+    // an <img src="">.
+    const { container } = renderDetailView();
+    expect(container.querySelector('.heroPattern')).toBeNull();
+  });
+
+  it('falls back to recording.thumbUrl as the hero pattern when patternUrl is absent', () => {
+    // thumbUrl is almLib's own self-computed data-URI pattern (computeThumbSvg /
+    // patternIndexForId) — the hero must still render it with zero app-side wiring.
+    const { container } = renderDetailView({ thumbUrl: 'data:image/svg+xml,<svg/>' });
+    const img = container.querySelector('.heroPattern') as HTMLImageElement;
     expect(img).toBeTruthy();
-    fireEvent.error(img);
-    expect(container.querySelector('img[alt="Deep Dive into React"]')).toBeNull();
+    expect(img.getAttribute('src')).toBe('data:image/svg+xml,<svg/>');
+    expect(img.getAttribute('alt')).toBe('');
+    expect(img.getAttribute('aria-hidden')).toBe('true');
+  });
+
+  it('prefers patternUrl over recording.thumbUrl when both are provided', () => {
+    const { container } = renderDetailView(
+      { thumbUrl: 'data:image/svg+xml,<svg/>' },
+      { patternUrl: 'https://cdn.example.com/pattern_3.svg' }
+    );
+    const img = container.querySelector('.heroPattern') as HTMLImageElement;
+    expect(img.getAttribute('src')).toBe('https://cdn.example.com/pattern_3.svg');
+  });
+
+  it('sets the hero accent colour from recording.titleBg', () => {
+    const { container } = renderDetailView({ titleBg: '#123abc' });
+    const hero = container.querySelector('.hero') as HTMLElement;
+    expect(hero.style.getPropertyValue('--evc-accent')).toBe('#123abc');
   });
 
   it('renders view and like counts from stats', () => {

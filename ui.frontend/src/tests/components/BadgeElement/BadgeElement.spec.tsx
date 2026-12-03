@@ -135,27 +135,23 @@ describe('BadgeElement', () => {
   describe('Download Links', () => {
     it('should call handleDownloadPdfClick when PDF link is clicked', () => {
       const { container } = renderWithProviders(defaultProps);
-      const pdfLink = Array.from(container.querySelectorAll('a')).find(
-        a => a.textContent === 'PDF'
-      );
-      if (pdfLink) {
-        fireEvent.click(pdfLink);
-        expect(mockHandleDownloadPdfClick).toHaveBeenCalledWith(expect.any(Object), 'badge-1');
-      }
+      const pdfLink = screen.getByText('alm.text.pdf');
+      fireEvent.click(pdfLink);
+      expect(mockHandleDownloadPdfClick).toHaveBeenCalledTimes(1);
+      expect(mockHandleDownloadPdfClick).toHaveBeenCalledWith(expect.any(Object), 'badge-1');
+      expect(mockHandleDownloadImgClick).not.toHaveBeenCalled();
     });
 
     it('should call handleDownloadImgClick when Badge link is clicked', () => {
       const { container } = renderWithProviders(defaultProps);
-      const badgeLink = Array.from(container.querySelectorAll('a')).find(
-        a => a.textContent === 'Badge'
+      const badgeLink = screen.getByText('alm.text.badge');
+      fireEvent.click(badgeLink);
+      expect(mockHandleDownloadImgClick).toHaveBeenCalledTimes(1);
+      expect(mockHandleDownloadImgClick).toHaveBeenCalledWith(
+        expect.any(Object),
+        'https://example.com/badge.png'
       );
-      if (badgeLink) {
-        fireEvent.click(badgeLink);
-        expect(mockHandleDownloadImgClick).toHaveBeenCalledWith(
-          expect.any(Object),
-          'https://example.com/badge.png'
-        );
-      }
+      expect(mockHandleDownloadPdfClick).not.toHaveBeenCalled();
     });
 
     it('should not call download handlers when badge is not achieved', () => {
@@ -163,14 +159,11 @@ describe('BadgeElement', () => {
         ...defaultProps,
         dateAchieved: null,
       };
-      const { container } = renderWithProviders(props);
-      const pdfLink = Array.from(container.querySelectorAll('a')).find(
-        a => a.textContent === 'PDF'
-      );
-      if (pdfLink) {
-        fireEvent.click(pdfLink);
-        expect(mockHandleDownloadPdfClick).not.toHaveBeenCalled();
-      }
+      renderWithProviders(props);
+      fireEvent.click(screen.getByText('alm.text.pdf'));
+      fireEvent.click(screen.getByText('alm.text.badge'));
+      expect(mockHandleDownloadPdfClick).not.toHaveBeenCalled();
+      expect(mockHandleDownloadImgClick).not.toHaveBeenCalled();
     });
 
     it('should have tabIndex 0 for achieved badges', () => {
@@ -214,25 +207,23 @@ describe('BadgeElement', () => {
     });
 
     it('should increment num when checkbox is selected', () => {
-      const { container } = renderWithProviders(defaultProps);
-      const checkbox = container.querySelector('[type="checkbox"]') as HTMLInputElement;
-      if (checkbox) {
-        fireEvent.click(checkbox);
-        expect(mockSetNum).toHaveBeenCalledWith(1);
-      }
+      renderWithProviders(defaultProps);
+      const checkbox = screen.getByRole('checkbox');
+      fireEvent.click(checkbox);
+      expect(mockSetNum).toHaveBeenCalledTimes(1);
+      expect(mockSetNum).toHaveBeenCalledWith(1);
     });
 
     it('should decrement num when checkbox is deselected', () => {
-      const { container } = renderWithProviders(defaultProps);
-      const checkbox = container.querySelector('[type="checkbox"]') as HTMLInputElement;
-      if (checkbox) {
-        // Select
-        fireEvent.click(checkbox);
-        expect(mockSetNum).toHaveBeenCalledWith(1);
-        // Deselect
-        fireEvent.click(checkbox);
-        expect(mockSetNum).toHaveBeenCalledWith(-1); // num is still 0, so 0-1 = -1
-      }
+      renderWithProviders(defaultProps);
+      const checkbox = screen.getByRole('checkbox');
+      // Select
+      fireEvent.click(checkbox);
+      expect(mockSetNum).toHaveBeenLastCalledWith(1);
+      // Deselect
+      fireEvent.click(checkbox);
+      expect(mockSetNum).toHaveBeenCalledTimes(2);
+      expect(mockSetNum).toHaveBeenLastCalledWith(-1); // num is still 0, so 0-1 = -1
     });
 
     it('should not render checkbox in mobile app', () => {
@@ -249,13 +240,11 @@ describe('BadgeElement', () => {
 
   describe('Badge Type Navigation', () => {
     it('should navigate to training overview for course loType', () => {
-      const { container } = renderWithProviders(defaultProps);
-      const links = container.querySelectorAll('a');
-      const badgeTypeLink = Array.from(links).find(link => link.textContent === 'Test Course');
-      if (badgeTypeLink) {
-        fireEvent.click(badgeTypeLink);
-        expect(mockNavigateToTrainingOverviewPage).toHaveBeenCalledWith('lo-1');
-      }
+      renderWithProviders(defaultProps);
+      fireEvent.click(screen.getByText('Test Course'));
+      expect(mockNavigateToTrainingOverviewPage).toHaveBeenCalledTimes(1);
+      expect(mockNavigateToTrainingOverviewPage).toHaveBeenCalledWith('lo-1');
+      expect(mockNavigateToMyLearningPage).not.toHaveBeenCalled();
     });
 
     it('should navigate to my learning for skill type', () => {
@@ -269,13 +258,11 @@ describe('BadgeElement', () => {
           },
         },
       };
-      const { container } = renderWithProviders(props);
-      const links = container.querySelectorAll('a');
-      const badgeTypeLink = Array.from(links).find(link => link.textContent === 'JavaScript');
-      if (badgeTypeLink) {
-        fireEvent.click(badgeTypeLink);
-        expect(mockNavigateToMyLearningPage).toHaveBeenCalledWith({ skillName: 'JavaScript' });
-      }
+      renderWithProviders(props);
+      fireEvent.click(screen.getByText('JavaScript'));
+      expect(mockNavigateToMyLearningPage).toHaveBeenCalledTimes(1);
+      expect(mockNavigateToMyLearningPage).toHaveBeenCalledWith({ skillName: 'JavaScript' });
+      expect(mockNavigateToTrainingOverviewPage).not.toHaveBeenCalled();
     });
 
     it('should render skill name for SKILL_LEVEL type', () => {

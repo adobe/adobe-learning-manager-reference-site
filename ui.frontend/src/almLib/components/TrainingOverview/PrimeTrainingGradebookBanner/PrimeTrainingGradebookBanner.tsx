@@ -9,7 +9,7 @@ the License is distributed on an "AS IS" BASIS, WITHOUT WARRANTIES OR REPRESENTA
 OF ANY KIND, either express or implied. See the License for the specific language
 governing permissions and limitations under the License.
 */
-import { Link } from '@adobe/react-spectrum';
+import { Link } from '@react-spectrum/link';
 import Info from '@spectrum-icons/workflow/Info';
 import React from 'react';
 import { GetTranslation } from '../../../utils/translationService';

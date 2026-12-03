@@ -160,7 +160,7 @@ governing permissions and limitations under the License.
   font-weight: var(--prime-font-weight-500);
 }
 
-.locked {
+.locked > :not(.prerequisiteMessage) {
   opacity: 0.5;
 }
 

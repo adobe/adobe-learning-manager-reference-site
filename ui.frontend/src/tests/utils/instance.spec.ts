@@ -21,6 +21,10 @@ import {
   filterInstanceList,
   getLoInstanceLocales,
   getLanguageDropdownObject,
+  getEnrollmentWindowState,
+  getEnrollmentErrorCode,
+  getEnrollmentErrorMessage,
+  hasTeamBasedActivity,
 } from '@almLib/utils/instance';
 import { GetTranslation } from '@almLib/utils/translationService';
 
@@ -84,5 +88,140 @@ describe('instance', () => {
     const result = getLanguageDropdownObject(contentLocales, loInstanceLocales);
     expect(typeof result).toBe('object');
     expect(result.all).toBe('alm.instance.all');
+  });
+
+  describe('hasTeamBasedActivity', () => {
+    it('hasTeamBasedActivity_anyLoResourceTeamBased_returnsTrue', () => {
+      const trainingInstance = {
+        loResources: [{ teamBasedActivity: false }, { teamBasedActivity: true }],
+      } as any;
+      expect(hasTeamBasedActivity(trainingInstance)).toBe(true);
+    });
+
+    it('hasTeamBasedActivity_noLoResourceTeamBased_returnsFalse', () => {
+      const trainingInstance = {
+        loResources: [{ teamBasedActivity: false }, { teamBasedActivity: undefined }],
+      } as any;
+      expect(hasTeamBasedActivity(trainingInstance)).toBe(false);
+    });
+
+    it('hasTeamBasedActivity_trainingInstanceOrLoResourcesAbsent_returnsFalse', () => {
+      expect(hasTeamBasedActivity(undefined)).toBe(false);
+      expect(hasTeamBasedActivity({} as any)).toBe(false);
+    });
+  });
+});
+
+describe('getEnrollmentWindowState', () => {
+  const now = new Date('2026-06-15T00:00:00Z');
+  const past = '2026-06-01T00:00:00Z';
+  const groupsDate = '2026-06-20T00:00:00Z';
+  const allDate = '2026-06-25T00:00:00Z';
+
+  it('is open when open-for-all date has passed or is not set', () => {
+    expect(getEnrollmentWindowState({ enrollmentOpenDateForAll: past }, {}, now).isOpen).toBe(true);
+    expect(getEnrollmentWindowState({}, { inReservedGroup: false }, now).isOpen).toBe(true);
+  });
+
+  it('uses open-for-all date for non-group learners', () => {
+    expect(
+      getEnrollmentWindowState(
+        { enrollmentOpenDateForAll: allDate, enrollmentOpenDateForGroups: groupsDate },
+        { inReservedGroup: false },
+        now
+      )
+    ).toEqual({ isOpen: false, opensOn: allDate, isGroupOpenDate: false });
+  });
+
+  it('gates reserved-group learners on the group date alone, even when it is after open-for-all', () => {
+    expect(
+      getEnrollmentWindowState(
+        { enrollmentOpenDateForAll: allDate, enrollmentOpenDateForGroups: groupsDate },
+        { inReservedGroup: true },
+        now
+      )
+    ).toEqual({ isOpen: false, opensOn: groupsDate, isGroupOpenDate: true });
+    expect(
+      getEnrollmentWindowState(
+        { enrollmentOpenDateForAll: past, enrollmentOpenDateForGroups: groupsDate },
+        { inReservedGroup: true },
+        now
+      )
+    ).toEqual({ isOpen: false, opensOn: groupsDate, isGroupOpenDate: true });
+    expect(
+      getEnrollmentWindowState(
+        { enrollmentOpenDateForAll: allDate, enrollmentOpenDateForGroups: past },
+        { inReservedGroup: true },
+        now
+      ).isOpen
+    ).toBe(true);
+  });
+
+  it('falls back to open-for-all for reserved-group learners when no group date is set', () => {
+    expect(
+      getEnrollmentWindowState({ enrollmentOpenDateForAll: allDate }, { inReservedGroup: true }, now)
+    ).toEqual({ isOpen: false, opensOn: allDate, isGroupOpenDate: false });
+  });
+});
+
+describe('getEnrollmentErrorCode / getEnrollmentErrorMessage', () => {
+  beforeEach(() => {
+    (GetTranslation as jest.Mock).mockImplementation((k: string) => k);
+  });
+
+  it('reads course errorId, instance-switch message and flex LP per-course codes (public-api shapes)', () => {
+    expect(
+      getEnrollmentErrorCode({
+        responseText: JSON.stringify({ errorId: 'ERROR_ENROLLMENT_WINDOW_NOT_OPEN' }),
+      })
+    ).toBe('ERROR_ENROLLMENT_WINDOW_NOT_OPEN');
+    expect(
+      getEnrollmentErrorCode({
+        responseText: JSON.stringify({
+          status: 'BAD_REQUEST',
+          title: 'BAD_REQUEST',
+          source: { info: 'Enrollment is not open yet for the instance' },
+        }),
+      })
+    ).toBe('ERROR_ENROLLMENT_WINDOW_NOT_OPEN');
+    expect(
+      getEnrollmentErrorCode({
+        responseText: JSON.stringify({
+          status: 'FAILED_DEPENDENCY',
+          title: 'CREATION_FAILED',
+          errors: {
+            enrollments: [
+              {
+                errorCode: 'ENROLLMENT_WINDOW_NOT_OPEN',
+                errorDetails: 'Enrollment is not open yet for the instance',
+                courseId: 'course:1',
+              },
+            ],
+          },
+        }),
+      })
+    ).toBe('ENROLLMENT_WINDOW_NOT_OPEN');
+  });
+
+  it('falls back to errorId for unknown codes and tolerates non-JSON responses', () => {
+    expect(getEnrollmentErrorCode({ responseText: '{"errorId":"SOMETHING_ELSE"}' })).toBe(
+      'SOMETHING_ELSE'
+    );
+    expect(getEnrollmentErrorCode({ responseText: '<html>502</html>' })).toBe('');
+    expect(getEnrollmentErrorCode(undefined)).toBe('');
+  });
+
+  it('maps window errors to specific messages and others to the generic one', () => {
+    expect(
+      getEnrollmentErrorMessage({ responseText: '{"errorId":"ERROR_ENROLLMENT_WINDOW_NOT_OPEN"}' })
+    ).toBe('alm.enrollment.error.windowNotOpen');
+    expect(
+      getEnrollmentErrorMessage({
+        responseText: '{"errors":{"enrollments":[{"errorCode":"ENROLLMENT_WINDOW_NOT_OPEN"}]}}',
+      })
+    ).toBe('alm.enrollment.error.flexLp.windowNotOpen');
+    expect(getEnrollmentErrorMessage({ responseText: '{"errorId":"OTHER"}' })).toBe(
+      'alm.enrollment.error'
+    );
   });
 });

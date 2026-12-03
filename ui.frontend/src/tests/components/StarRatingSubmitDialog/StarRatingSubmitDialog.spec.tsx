@@ -19,6 +19,7 @@ jest.mock('@components/ALMRatings', () => ({
   ALMStarRating: ({ ratingGiven, submitRating }: any) => (
     <div data-testid="star-rating">
       <span>Rating: {ratingGiven}</span>
+      <button onClick={() => submitRating(0)}>Set 0 stars</button>
       <button onClick={() => submitRating(4)}>Set 4 stars</button>
       <button onClick={() => submitRating(5)}>Set 5 stars</button>
     </div>
@@ -35,9 +36,7 @@ jest.mock('@utils/translationService', () => ({
   },
 }));
 
-jest.mock('@utils/inline_svg', () => ({
-  ADDED_TICK_SVG: jest.fn(() => <svg data-testid="tick-svg" />),
-}));
+jest.mock('../../../almLib/utils/icons/AddedTickSvg', () => ({ ADDED_TICK_SVG: () => <svg data-testid="tick-svg" /> }));
 
 const mockUpdateRating = jest.fn();
 
@@ -133,6 +132,20 @@ describe('StarRatingSubmitDialog', () => {
       });
 
       expect(mockUpdateRating).not.toHaveBeenCalled();
+    });
+
+    it('submit_ratingClearedToZero_doesNotCallUpdateRatingNorShowSuccess', async () => {
+      const { container } = renderComponent();
+
+      fireEvent.click(screen.getByText('Set 0 stars'));
+      fireEvent.click(container.querySelector('button[type="submit"]') as HTMLElement);
+
+      await act(async () => {
+        await Promise.resolve();
+      });
+
+      expect(mockUpdateRating).not.toHaveBeenCalled();
+      expect(screen.queryByText('Rating submitted successfully')).not.toBeInTheDocument();
     });
 
     it('submit_apiError_doesNotShowSuccessMessage', async () => {

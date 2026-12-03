@@ -81,7 +81,28 @@ jest.mock('@components/CustomPages/ALMWidgetLoader', () => ({
   ALMWidgetLoader: () => <div data-testid="widget-loader" />,
 }));
 
-import { render, screen } from '@testing-library/react';
+const mockNavigateToCatalogPage = jest.fn();
+jest.mock('@utils/global', () => ({
+  ...jest.requireActual('@utils/global'),
+  getALMObject: jest.fn(() => ({
+    navigateToCatalogPage: mockNavigateToCatalogPage,
+  })),
+}));
+
+jest.mock('@components/CustomPages/ALMWidgetEmptyState', () => ({
+  ALMWidgetEmptyState: ({ icon, title, description, actionLabel, onAction }: any) => (
+    <div data-testid="empty-state">
+      {icon}
+      <span data-testid="empty-title">{title}</span>
+      <span data-testid="empty-description">{description}</span>
+      <button data-testid="empty-action" onClick={onAction}>
+        {actionLabel}
+      </button>
+    </div>
+  ),
+}));
+
+import { fireEvent, render, screen } from '@testing-library/react';
 import '@testing-library/jest-dom';
 import ALMCoursePathWidget from '@components/CustomPages/ALMCoursePathWidget/ALMCoursePathWidget';
 import { useCoursePathWidget } from '@hooks/customPages/useALMCoursePathWidget';
@@ -90,7 +111,10 @@ import { useStripScroll } from '@hooks/customPages/useStripScroll';
 import { useWidgetInspectMode } from '@hooks/customPages/useALMInspectMode';
 import { useUserContext } from '@contextProviders/userContextProvider';
 import { GetTranslation } from '@utils/translationService';
+import { WidgetType } from '@utils/widgets/common';
+import { getALMObject } from '@utils/global';
 
+const mockGetALMObject = getALMObject as jest.MockedFunction<typeof getALMObject>;
 const mockUseCoursePathWidget = useCoursePathWidget as jest.MockedFunction<typeof useCoursePathWidget>;
 const mockUseFeedback = useFeedback as jest.MockedFunction<typeof useFeedback>;
 const mockUseStripScroll = useStripScroll as jest.MockedFunction<typeof useStripScroll>;
@@ -114,6 +138,8 @@ const baseCoursePathWidget = {
   removeBookmarkHandler: jest.fn(),
   enrollmentHandler: jest.fn(),
   updateLearningObject: jest.fn(),
+  firstFetchDone: true,
+  fetchedAll: true,
 };
 
 const baseFeedback = {
@@ -159,6 +185,9 @@ describe('ALMCoursePathWidget', () => {
     mockGetTranslation.mockImplementation((key: string) =>
       key.endsWith('.title') ? 'Widget Title' : 'Widget Desc'
     );
+    mockGetALMObject.mockReturnValue({
+      navigateToCatalogPage: mockNavigateToCatalogPage,
+    } as any);
   });
 
   describe('Content rendering', () => {
@@ -190,6 +219,46 @@ describe('ALMCoursePathWidget', () => {
       renderWidget();
       expect(screen.getByTestId('no-access').tagName.toLowerCase()).toBe('div');
       expect(screen.queryByTestId('widget-loader')).not.toBeInTheDocument();
+    });
+
+    it('renders the loader instead of NoAccessContainer before the first fetch completes', () => {
+      mockUseCoursePathWidget.mockReturnValue({
+        ...baseCoursePathWidget,
+        fetchingData: false,
+        items: [],
+        firstFetchDone: false,
+        fetchedAll: false,
+      } as any);
+      renderWidget();
+      expect(screen.getByTestId('widget-loader').tagName.toLowerCase()).toBe('div');
+      expect(screen.queryByTestId('no-access')).not.toBeInTheDocument();
+    });
+
+    it('renders the loader instead of NoAccessContainer while a post-reset refetch is pending', () => {
+      mockUseCoursePathWidget.mockReturnValue({
+        ...baseCoursePathWidget,
+        fetchingData: false,
+        items: [],
+        firstFetchDone: true,
+        fetchedAll: false,
+      } as any);
+      renderWidget();
+      expect(screen.getByTestId('widget-loader').tagName.toLowerCase()).toBe('div');
+      expect(screen.queryByTestId('no-access')).not.toBeInTheDocument();
+    });
+
+    it('renders the BOOKMARKS empty state and navigates to the catalog on action click', () => {
+      mockUseCoursePathWidget.mockReturnValue({
+        ...baseCoursePathWidget,
+        items: [],
+      } as any);
+      renderWidget({ widget: { ...baseWidget, widgetRef: WidgetType.BOOKMARKS } });
+
+      expect(screen.getByTestId('empty-state')).toBeInTheDocument();
+      expect(screen.queryByTestId('no-access')).not.toBeInTheDocument();
+
+      fireEvent.click(screen.getByTestId('empty-action'));
+      expect(mockNavigateToCatalogPage).toHaveBeenCalledTimes(1);
     });
   });
 

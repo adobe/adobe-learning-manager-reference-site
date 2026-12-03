@@ -83,6 +83,10 @@ governing permissions and limitations under the License.
   background: transparent;
   border-color: transparent;
 }
+.actionIcon:focus-visible {
+  outline: 2px solid var(--prime-color-primary);
+  outline-offset: 2px;
+}
 .actionIcon svg {
   width: 18px;
   height: 18px;
@@ -618,6 +622,9 @@ governing permissions and limitations under the License.
   top: 8px;
   right: 8px;
   z-index: 2;
+}
+.actionLoader {
+  box-sizing: border-box;
 }
 .smallLoader {
   width: 18px;

@@ -97,7 +97,8 @@
     "start": "node scripts/start.js",
     "build": "node scripts/test.js --watchAll=false && node scripts/build.js && clientlib && (cd alm-commerce && npm run build)",
     "build:skip-tests": "node scripts/build.js && clientlib && (cd alm-commerce && npm run build)",
-    "pr.build": "npm run prettier:check && npm run coverage:ci && CI=true npm run build:skip-tests",
+    "analyze": "node scripts/build.js && source-map-explorer 'build/*.js' --html build/bundle-report.html --no-border-checks",
+    "pr.build": "node scripts/pr-build.js",
     "sync": "aemsync -d -w ../ui.apps/src/main/content",
     "postinstall": "(cd alm-commerce && npm install)",
     "test": "node scripts/test.js --watchAll ",
@@ -126,7 +127,8 @@
     "aemsync": "4.0.3",
     "copy-webpack-plugin": "11.0.0",
     "prettier": "3.8.1",
-    "sinon": "7.5.0"
+    "sinon": "7.5.0",
+    "source-map-explorer": "2.5.3"
   },
   "proxy": "http://localhost:4502",
   "browserslist": [

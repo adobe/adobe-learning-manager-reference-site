@@ -24,6 +24,11 @@ governing permissions and limitations under the License.
 // Mock dependencies BEFORE imports
 jest.mock('../../../almLib/utils/global', () => ({
   getALMConfig: jest.fn(),
+  isUserLoggedIn: jest.fn(),
+  isAnonymousES: () => {
+    const global = jest.requireMock('../../../almLib/utils/global');
+    return global.getALMConfig()?.usageType === 'aem-es' && !global.isUserLoggedIn();
+  },
 }));
 
 jest.mock('../../../almLib/utils/restAdapter', () => ({
@@ -57,7 +62,8 @@ import { act } from '@testing-library/react';
 import React from 'react';
 import ReactDOM from 'react-dom';
 import { useALMCategoryWidget } from '../../../almLib/hooks/customPages/useALMCategoryWidget';
-import { getALMConfig } from '../../../almLib/utils/global';
+import { getALMConfig, isUserLoggedIn } from '../../../almLib/utils/global';
+import { WIDGET_SOURCE } from '@utils/constants';
 import { RestAdapter } from '../../../almLib/utils/restAdapter';
 import { JsonApiParse } from '../../../almLib/utils/jsonAPIAdapter';
 import {
@@ -156,6 +162,7 @@ describe('useALMCategoryWidget', () => {
   beforeEach(() => {
     jest.clearAllMocks();
     mockGetALMConfig.mockReturnValue(mockConfig as any);
+    (isUserLoggedIn as jest.Mock).mockReturnValue(true);
     mockJsonApiParse.mockImplementation((data: any) => data);
     mockGetPageLimitForWidget.mockReturnValue(10);
     mockGetMaxItemsToFetchForWidget.mockReturnValue(100);
@@ -166,6 +173,140 @@ describe('useALMCategoryWidget', () => {
       currentOffset: null,
       cursorBased: false,
     });
+  });
+
+  describe('anonymous public catalog batches', () => {
+    const sourceIds = Array.from({ length: 25 }, (_, index) => String(index + 1));
+    const widget = {
+      ...mockWidget,
+      attributes: {
+        ...mockWidget.attributes,
+        source: WIDGET_SOURCE.CATALOG_SOURCE,
+        sourceIds,
+      },
+    };
+
+    beforeEach(() => {
+      mockGetALMConfig.mockReturnValue({ ...mockConfig, usageType: 'aem-es' } as any);
+      (isUserLoggedIn as jest.Mock).mockReturnValue(false);
+      mockCalculatePaginationState.mockImplementation(
+        jest.requireActual('@utils/widgets/utils').calculatePaginationState
+      );
+    });
+
+    it('skips consecutive empty batches and appends later public catalogs', async () => {
+      mockGetCategoryWidgetData
+        .mockResolvedValueOnce({ categories: [], next: '', meta: {} })
+        .mockResolvedValueOnce({ categories: [], next: '', meta: {} })
+        .mockResolvedValueOnce({ categories: mockCategories, next: '', meta: {} });
+      const { result, unmount } = renderHook(() => useALMCategoryWidget(widget as any));
+
+      await act(async () => {
+        await result.current.fetchMore();
+      });
+
+      expect(mockGetCategoryWidgetData.mock.calls.map(([filters]) => filters.sourceIds)).toEqual([
+        sourceIds.slice(0, 10),
+        sourceIds.slice(10, 20),
+        sourceIds.slice(20),
+      ]);
+      expect(result.current.items).toEqual(mockCategories);
+      expect(result.current.callNumber).toBe(3);
+      expect(result.current.fetchedAll).toBe(true);
+      expect(result.current.callFailed).toBe(false);
+      unmount();
+    });
+
+    it('stops after the final empty batch without making an unfiltered request', async () => {
+      mockGetCategoryWidgetData.mockResolvedValue({ categories: [], next: '', meta: {} });
+      const { result, unmount } = renderHook(() => useALMCategoryWidget(widget as any));
+      await act(async () => {
+        await result.current.fetchMore();
+      });
+      await act(async () => {
+        await result.current.fetchMore();
+      });
+      expect(mockGetCategoryWidgetData).toHaveBeenCalledTimes(3);
+      expect(result.current.fetchedAll).toBe(true);
+      expect(result.current.items).toEqual([]);
+      expect(result.current.fetchingData).toBe(false);
+      unmount();
+    });
+
+    it('keeps partial results and advances past an empty batch on the next fetch', async () => {
+      mockGetCategoryWidgetData
+        .mockResolvedValueOnce({ categories: [mockCategories[0]], next: '', meta: {} })
+        .mockResolvedValueOnce({ categories: [], next: '', meta: {} })
+        .mockResolvedValueOnce({ categories: [mockCategories[1]], next: '', meta: {} });
+      const { result, unmount } = renderHook(() => useALMCategoryWidget(widget as any));
+      await act(async () => {
+        await result.current.fetchMore();
+      });
+      expect(mockGetCategoryWidgetData).toHaveBeenCalledTimes(1);
+      expect(result.current.fetchedAll).toBe(false);
+      await act(async () => {
+        await result.current.fetchMore();
+      });
+      expect(result.current.items).toEqual(mockCategories);
+      expect(result.current.fetchedAll).toBe(true);
+      unmount();
+    });
+
+    it('stops on an API failure instead of skipping failed IDs', async () => {
+      const error = new Error('Visibility request failed');
+      mockGetCategoryWidgetData
+        .mockResolvedValueOnce({ categories: [], next: '', meta: {} })
+        .mockRejectedValueOnce(error);
+      const log = jest.spyOn(console, 'log').mockImplementation();
+      const { result, unmount } = renderHook(() => useALMCategoryWidget(widget as any));
+      await act(async () => {
+        await result.current.fetchMore();
+      });
+      expect(mockGetCategoryWidgetData).toHaveBeenCalledTimes(2);
+      expect(result.current.callFailed).toBe(true);
+      expect(result.current.fetchedAll).toBe(true);
+      expect(log).toHaveBeenCalledWith('Result fetching failed', error);
+      unmount();
+      log.mockRestore();
+    });
+
+    it.each([
+      ['logged-in catalog', true, 'aem-es', WIDGET_SOURCE.CATALOG_SOURCE],
+      ['anonymous commerce', false, 'aem-commerce', WIDGET_SOURCE.CATALOG_SOURCE],
+    ])('retains empty-batch stopping for %s', async (_, loggedIn, usageType, source) => {
+      (isUserLoggedIn as jest.Mock).mockReturnValue(loggedIn);
+      mockGetALMConfig.mockReturnValue({ ...mockConfig, usageType } as any);
+      mockGetCategoryWidgetData.mockResolvedValue({ categories: [], next: '', meta: {} });
+      const { result, unmount } = renderHook(() =>
+        useALMCategoryWidget({
+          ...widget,
+          attributes: { ...widget.attributes, source },
+        } as any)
+      );
+      await act(async () => {
+        await result.current.fetchMore();
+      });
+      expect(mockGetCategoryWidgetData).toHaveBeenCalledTimes(1);
+      expect(result.current.fetchedAll).toBe(true);
+      unmount();
+    });
+
+    it.each([WIDGET_SOURCE.PRODUCT_SOURCE, WIDGET_SOURCE.ROLE_SOURCE])(
+        'skips empty anonymous %s selections without skipping failed requests',
+        async source => {
+          mockGetCategoryWidgetData
+            .mockResolvedValueOnce({ categories: [], next: '', meta: {} })
+            .mockResolvedValueOnce({ categories: mockCategories, next: '', meta: {} });
+          const { result, unmount } = renderHook(() => useALMCategoryWidget({
+            ...widget,
+            attributes: { ...widget.attributes, source },
+          } as any));
+          await act(async () => { await result.current.fetchMore(); });
+          expect(mockGetCategoryWidgetData).toHaveBeenCalledTimes(2);
+          expect(result.current.items).toEqual(mockCategories);
+          unmount();
+        }
+      );
   });
 
   describe('Hook Initialization', () => {
@@ -364,6 +505,79 @@ describe('useALMCategoryWidget', () => {
       expect(callArgs[0].sourceIds).toEqual(['cat:1', 'cat:2']);
     });
 
+    it.each([
+      [['cat:1', 'cat:2', 'cat:3'], true],
+      [['cat:1', 'cat:2'], false],
+      // Empty selection must still stop on the last page (CPRIME-110969)
+      [[], false],
+    ])(
+      'should tell calculatePaginationState whether selected sourceIds %j remain (%s)',
+      async (sourceIds, expected) => {
+        const widget = { ...mockWidget, attributes: { ...mockWidget.attributes, sourceIds } };
+
+        mockGetPageLimitForWidget.mockReturnValue(2);
+        mockGetCategoryWidgetData.mockResolvedValue({
+          categories: mockCategories,
+          next: '',
+          meta: {},
+        });
+
+        const { result } = renderHook(() => useALMCategoryWidget(widget as any));
+
+        await act(async () => {
+          await result.current.fetchMore();
+        });
+
+        expect(mockCalculatePaginationState.mock.calls[0][1]).toBe(expected);
+      }
+    );
+
+    it('should fetch the next sourceIds slice when pageLimit is below 10', async () => {
+      const sourceIds = Array.from({ length: 8 }, (_, i) => `cat:${i + 1}`);
+      const widget = { ...mockWidget, attributes: { ...mockWidget.attributes, sourceIds } };
+
+      mockGetPageLimitForWidget.mockReturnValue(5);
+      mockGetCategoryWidgetData.mockResolvedValue({
+        categories: mockCategories,
+        next: '',
+        meta: {},
+      });
+
+      const { result } = renderHook(() => useALMCategoryWidget(widget as any));
+
+      await act(async () => {
+        await result.current.fetchMore();
+      });
+      await act(async () => {
+        await result.current.fetchMore();
+      });
+
+      expect(mockGetCategoryWidgetData).toHaveBeenCalledTimes(2);
+      expect(mockGetCategoryWidgetData.mock.calls[1][0].sourceIds).toEqual(sourceIds.slice(5));
+    });
+
+    it('should not fetch an empty sourceIds slice once all selected ids are consumed', async () => {
+      const sourceIds = ['cat:1', 'cat:2', 'cat:3', 'cat:4'];
+      const widget = { ...mockWidget, attributes: { ...mockWidget.attributes, sourceIds } };
+
+      mockGetPageLimitForWidget.mockReturnValue(2);
+      mockGetCategoryWidgetData.mockResolvedValue({
+        categories: mockCategories,
+        next: '',
+        meta: {},
+      });
+
+      const { result } = renderHook(() => useALMCategoryWidget(widget as any));
+
+      for (let i = 0; i < 3; i++) {
+        await act(async () => {
+          await result.current.fetchMore();
+        });
+      }
+
+      expect(mockGetCategoryWidgetData).toHaveBeenCalledTimes(2);
+    });
+
     it('should set fetchingData to true while fetching', async () => {
       let resolveFetch: any;
       const fetchPromise = new Promise(resolve => {
@@ -435,7 +649,7 @@ describe('useALMCategoryWidget', () => {
         await result.current.fetchMore();
       });
 
-      // Should not call API when sourceIds.length < optionNumberLimit * callNumber
+      // Should not call API when sourceIds.length <= pageLimit * callNumber
       expect(mockGetCategoryWidgetData).not.toHaveBeenCalled();
     });
 
@@ -613,7 +827,7 @@ describe('useALMCategoryWidget', () => {
 
       expect(mockCalculatePaginationState).toHaveBeenCalledWith(
         'cursor-123',
-        false, // isSelectedSourceIds (false because mockWidget has sourceIds: null)
+        false, // hasMoreSelectedSourceIds (false because mockWidget has sourceIds: null)
         0, // totalFetched
         10, // pageLimit
         100, // maxItemToFetch

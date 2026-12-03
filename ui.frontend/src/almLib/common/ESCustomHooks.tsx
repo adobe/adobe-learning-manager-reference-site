@@ -20,6 +20,7 @@ import {
 } from '../utils/filters';
 import {
   getALMConfig,
+  getALMAccount,
   getALMUser,
   getQueryParamsFromUrl,
   isUserLoggedIn,
@@ -39,7 +40,6 @@ import {
   PaginationParams,
   WidgetTrainingFilters,
   CategoryWidgetFilters,
-  PrimeUser,
   WidgetRecommendationFilters,
 } from '../models';
 import { defaultCartValues } from '../utils/lo-utils';
@@ -52,12 +52,79 @@ class ESCustomHooks implements ICustomHooks {
   primeCdnTrainingBaseEndpoint = this.almConfig.primeCdnTrainingBaseEndpoint;
   esBaseUrl = this.almConfig.esBaseUrl;
   almCdnBaseUrl = this.almConfig.almCdnBaseUrl;
+  private publicCatalogCache = new Map<string, Promise<PrimeCatalog[]>>();
 
   setConfigUrls(): void {
+    this.publicCatalogCache.clear();
     this.almConfig = getALMConfig();
     this.primeCdnTrainingBaseEndpoint = this.almConfig.primeCdnTrainingBaseEndpoint;
     this.esBaseUrl = this.almConfig.esBaseUrl;
     this.almCdnBaseUrl = this.almConfig.almCdnBaseUrl;
+  }
+
+  private async getAnonymousAccount() {
+    return getALMConfig().useSyncedAccountData
+      ? getALMAccount()
+      : (await getALMUser())?.user?.account;
+  }
+
+  private async getPublicCatalogs(catalogIds?: string[]): Promise<PrimeCatalog[]> {
+    if (!this.esBaseUrl) {
+      this.setConfigUrls();
+    }
+    const ids = catalogIds?.map(id => id.replace(/^catalog:/, '').trim()).filter(Boolean);
+    if (catalogIds && !ids?.length) return [];
+    const key = JSON.stringify([this.esBaseUrl, getALMConfig().locale, ids?.slice().sort()]);
+    let request = this.publicCatalogCache.get(key);
+    if (!request) {
+      request = (async () => {
+        const catalogs: PrimeCatalog[] = [];
+        const pageLimit = 100;
+        const maxPages = 50;
+        for (let page = 0; page < maxPages; page++) {
+          const sourceIds = ids?.slice(page * pageLimit, (page + 1) * pageLimit);
+          const response = await this.getCategoryWidgetData(
+            { source: WIDGET_SOURCE.CATALOG_SOURCE, sourceIds },
+            { page, pageLimit }
+          );
+          catalogs.push(
+            ...response.categories
+              .map(item => ({ ...item, id: String(item.id).replace(/^catalog:/, '') }))
+              .filter(item => !ids || ids.includes(item.id))
+          );
+          if (ids ? (page + 1) * pageLimit >= ids.length : !response.next) return catalogs;
+        }
+        console.warn('Public catalog lookup truncated at', maxPages * pageLimit);
+        return catalogs;
+      })().catch(error => {
+        this.publicCatalogCache.delete(key);
+        throw error;
+      });
+      this.publicCatalogCache.set(key, request);
+    }
+    return request;
+  }
+
+  private async getSelectedPublicCatalogs(values: string | string[]): Promise<PrimeCatalog[]> {
+    if (!values.length) return [];
+    const ids = (typeof values === 'string' ? values.split(',') : values).map(value =>
+      value.trim()
+    );
+    if (getALMConfig().useSyncedAccountData && ids.every(id => /^(?:catalog:)?\d+$/.test(id))) {
+      return this.getPublicCatalogs(ids);
+    }
+    const catalogs = await this.getPublicCatalogs();
+    const selections =
+      typeof values === 'string'
+        ? catalogs.some(catalog => catalog.name === values.trim())
+          ? [values.trim()]
+          : ids
+        : ids;
+    return catalogs.filter(catalog =>
+      selections.some(
+        value => catalog.id === value.replace(/^catalog:/, '') || catalog.name === value
+      )
+    );
   }
 
   async getTrainings(
@@ -69,14 +136,19 @@ class ESCustomHooks implements ICustomHooks {
     if (isUserLoggedIn()) {
       return ALMCustomHooksInstance.getTrainings(filterState, sort, searchText, autoCorrectMode);
     }
-    const userResponse = await getALMUser();
-    const user = userResponse?.user || ({} as PrimeUser);
+    const account = await this.getAnonymousAccount();
     const requestObject = getRequestObjectForESApi(
       filterState,
       sort,
       searchText,
-      user?.account?.prlCriteria
+      account?.prlCriteria
     );
+    if (filterState.catalogs) {
+      const catalogs = await this.getSelectedPublicCatalogs(filterState.catalogs);
+      const names = catalogs.map(c => c.name).filter(name => name?.trim());
+      if (!names.length) return { trainings: [], next: '', meta: { formalCount: 0 } };
+      requestObject.filters.terms.catalogNames = names;
+    }
     //below if needed for alm-non-logged-in
     if (!this.esBaseUrl) {
       this.almConfig = getALMConfig();
@@ -118,14 +190,19 @@ class ESCustomHooks implements ICustomHooks {
         autoCorrectMode
       );
     }
-    const userResponse = await getALMUser();
-    const user = userResponse?.user || ({} as PrimeUser);
+    const account = await this.getAnonymousAccount();
     const requestObject = getRequestObjectForESApi(
       filterState,
       sort,
       searchText,
-      user?.account?.prlCriteria
+      account?.prlCriteria
     );
+    if (filterState.catalogs) {
+      const catalogs = await this.getSelectedPublicCatalogs(filterState.catalogs);
+      const names = catalogs.map(c => c.name).filter(name => name?.trim());
+      if (!names.length) return { learningObjectList: [], links: { next: '' } };
+      requestObject.filters.terms.catalogNames = names;
+    }
     let response: any = await RestAdapter.post({
       url,
       method: 'POST',
@@ -163,6 +240,18 @@ class ESCustomHooks implements ICustomHooks {
   async getTrainingInstanceSummary(trainingId: string, instanceId: string) {
     if (isUserLoggedIn()) {
       return ALMCustomHooksInstance.getTrainingInstanceSummary(trainingId, instanceId);
+    }
+    return null;
+  }
+  async getRubricAssessment(loId: string, loResourceId: string, locale?: string) {
+    if (isUserLoggedIn()) {
+      return ALMCustomHooksInstance.getRubricAssessment(loId, loResourceId, locale);
+    }
+    return null;
+  }
+  async getEvaluationResult(loResourceGradeId: string, locale?: string) {
+    if (isUserLoggedIn()) {
+      return ALMCustomHooksInstance.getEvaluationResult(loResourceGradeId, locale);
     }
     return null;
   }
@@ -236,14 +325,35 @@ class ESCustomHooks implements ICustomHooks {
       }));
       citiesList = updateFilterList(citiesList, queryParams, 'cities');
 
-      let catalogList: any[] = terms?.catalogNames?.map((item: string) => ({
-        value: item,
-        label: item,
-        id: item,
-        name: item,
-        checked: false,
-      }));
+      const availableCatalogNames = new Set<string>(terms?.catalogNames || []);
+      const catalogs = availableCatalogNames.size
+        ? await this.getPublicCatalogs().catch(error => {
+            console.error('Unable to load public catalogs for filters', error);
+            return [];
+          })
+        : [];
+      const useCatalogIds = getALMConfig().useSyncedAccountData;
+      let catalogList: any[] = catalogs
+        .filter(item => availableCatalogNames.has(item.name))
+        .map(item => ({
+          value: useCatalogIds ? item.id : item.name,
+          label: item.name,
+          id: item.id,
+          name: item.name,
+          checked: false,
+        }));
       catalogList = updateFilterList(catalogList, queryParams, 'catalogs');
+      if (queryParams.catalogs) {
+        const selected = catalogList.some(item => item.name === queryParams.catalogs.trim())
+          ? [queryParams.catalogs.trim()]
+          : queryParams.catalogs.split(',').map(value => value.trim());
+        catalogList = catalogList.map(item => ({
+          ...item,
+          checked: selected.some(
+            value => item.id === value.replace(/^catalog:/, '').trim() || item.name === value
+          ),
+        }));
+      }
 
       //generating the products list
       let productsList: any[] = terms.recommendationProductNames?.map((item: string) => ({
@@ -399,7 +509,13 @@ class ESCustomHooks implements ICustomHooks {
     if (isUserLoggedIn()) {
       return ALMCustomHooksInstance.getCatalogsByIds(catalogIds);
     }
-    return null;
+    const catalogs = await this.getSelectedPublicCatalogs(catalogIds);
+    return catalogIds.flatMap(id => {
+      const catalog = catalogs.find(
+        c => c.id === id.trim().replace(/^catalog:/, '') || c.name === id.trim()
+      );
+      return catalog ? [{ ...catalog, id }] : [];
+    });
   }
   async fetchCourseInstanceMapping(training: PrimeLearningObject, trainingInstanceId: string) {
     if (isUserLoggedIn()) {
@@ -413,7 +529,19 @@ class ESCustomHooks implements ICustomHooks {
       return ALMCustomHooksInstance.getCoursePathWidgetTrainings(filters, pagination);
     }
 
-    const { loIds, source, sourceDetails } = filters;
+    const { loIds, source, sourceDetails: configuredSourceDetails, loTypes } = filters;
+    const sourceItems = (
+      Array.isArray(configuredSourceDetails) ? configuredSourceDetails : [configuredSourceDetails]
+    )
+      .filter(Boolean)
+      .map(item =>
+        typeof item === 'string'
+          ? source === WIDGET_SOURCE.CATALOG_SOURCE
+            ? { id: item }
+            : { name: item }
+          : item
+      );
+    const sourceNames = sourceItems.map(item => item?.name).filter(name => name?.trim());
     const { page = 0, pageLimit } = pagination;
 
     if (!this.esBaseUrl) {
@@ -435,17 +563,49 @@ class ESCustomHooks implements ICustomHooks {
       requestObject.filters.terms.loId = loIds;
     } else {
       // Apply source-based filtering when loIds is not provided
-      if (source === WIDGET_SOURCE.PRODUCT_SOURCE && sourceDetails?.name) {
-        requestObject.filters.terms.recommendationProductNames = [sourceDetails.name];
-      } else if (source === WIDGET_SOURCE.ROLE_SOURCE && sourceDetails?.name) {
-        requestObject.filters.terms.recommendationRoleNames = [sourceDetails.name];
-      } else if (source === WIDGET_SOURCE.CATALOG_SOURCE && sourceDetails?.name) {
-        requestObject.filters.terms.catalogNames = [sourceDetails.name];
+      if (source === WIDGET_SOURCE.PRODUCT_SOURCE || source === WIDGET_SOURCE.ROLE_SOURCE) {
+        if (!sourceNames.length || sourceNames.length !== sourceItems.length) {
+          throw new Error('No product or role name configured for the courses and paths strip');
+        }
+        const key =
+          source === WIDGET_SOURCE.PRODUCT_SOURCE
+            ? 'recommendationProductNames'
+            : 'recommendationRoleNames';
+        requestObject.filters.terms[key] = sourceNames;
+      } else if (source === WIDGET_SOURCE.CATALOG_SOURCE) {
+        if (!sourceItems.length) {
+          throw new Error('No catalog name or ID configured for the courses and paths strip');
+        }
+        const ids: string[] = [];
+        for (const item of sourceItems) {
+          if (!item?.id && item?.name?.trim()) continue;
+          const itemIds = item?.id ? ([] as string[]).concat(item.id) : [];
+          if (!itemIds.length || itemIds.some(id => !id.replace(/^catalog:/, '').trim())) {
+            throw new Error('No catalog name or ID configured for the courses and paths strip');
+          }
+          ids.push(...itemIds);
+        }
+        const catalogs = ids.length ? await this.getPublicCatalogs(ids) : [];
+        const names = [
+          ...sourceItems.filter(item => !item?.id).map(item => item?.name),
+          ...catalogs.map(c => c.name),
+        ].filter(name => name?.trim());
+        if (!names.length) return { trainings: [], next: '', meta: {} };
+        requestObject.filters.terms.catalogNames = names;
+      } else if (source === WIDGET_SOURCE.SKILL_SOURCE) {
+        if (!sourceNames.length || sourceNames.length !== sourceItems.length) {
+          throw new Error('No skill name configured for the courses and paths strip');
+        }
+        requestObject.filters.terms.loSkillNames = sourceNames;
       }
     }
 
+    if (loTypes && loTypes.length > 0) {
+      requestObject.filters.terms.loType = loTypes;
+    }
+
     const response: any = await RestAdapter.post({
-      url: `${this.esBaseUrl}/search?page=${page}&size=${pageLimit}`,
+      url: `${this.esBaseUrl}/search?page=${loIds?.length ? 0 : page}&size=${pageLimit}`,
       method: 'POST',
       headers,
       body: JSON.stringify(requestObject),
@@ -488,7 +648,7 @@ class ESCustomHooks implements ICustomHooks {
       const requestBody: any = {
         lang: this.almConfig.locale || 'en-US',
         size: requestedSize,
-        page: page ?? 0,
+        page: sourceIds?.length ? 0 : (page ?? 0),
       };
 
       // Set the appropriate flag based on source
@@ -502,7 +662,9 @@ class ESCustomHooks implements ICustomHooks {
 
       if (sourceIds && sourceIds.length > 0) {
         if (source === WIDGET_SOURCE.CATALOG_SOURCE) {
-          requestBody.catalogIds = sourceIds.map((id: string) => `catalog:${id}`);
+          requestBody.catalogIds = sourceIds.map(
+            (id: string) => `catalog:${id.replace(/^catalog:/, '')}`
+          );
         } else if (source === WIDGET_SOURCE.PRODUCT_SOURCE) {
           requestBody.productIds = sourceIds.map((id: string) => `recommendationProduct:${id}`);
         } else if (source === WIDGET_SOURCE.ROLE_SOURCE) {
@@ -544,11 +706,7 @@ class ESCustomHooks implements ICustomHooks {
       };
     } catch (error) {
       console.error('Error fetching category data from ES:', error);
-      return {
-        categories: [],
-        next: '',
-        meta: {},
-      };
+      throw error;
     }
   }
 
@@ -559,6 +717,20 @@ class ESCustomHooks implements ICustomHooks {
   ): Promise<FilterListObject[]> {
     if (isUserLoggedIn()) {
       return ALMCustomHooksInstance.getSearchFilterList(query, type, selectedItemsFromStore);
+    }
+    if (type === FILTER.CATALOGS) {
+      const catalogs = await this.getPublicCatalogs().catch(error => {
+        console.error('Unable to search public catalogs', error);
+        return [];
+      });
+      const useCatalogIds = getALMConfig().useSyncedAccountData;
+      return catalogs
+        .filter(catalog => catalog.name?.toLowerCase().includes(query.toLowerCase()))
+        .map(catalog => ({
+          value: useCatalogIds ? catalog.id : catalog.name,
+          label: catalog.name,
+          checked: !!(selectedItemsFromStore[catalog.id] || selectedItemsFromStore[catalog.name]),
+        }));
     }
     return await getESSearchFilterList(query, type, selectedItemsFromStore);
   }

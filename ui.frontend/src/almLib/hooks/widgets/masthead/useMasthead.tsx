@@ -15,24 +15,24 @@ governing permissions and limitations under the License.
 import { getALMConfig } from '../../../utils/global';
 import { JsonApiParse } from '../../../utils/jsonAPIAdapter';
 import { RestAdapter } from '../../../utils/restAdapter';
-import banner_de from '../../../assets/images/masthead/banner_de.png';
-import banner_en from '../../../assets/images/masthead/banner_en.png';
-import banner_es from '../../../assets/images/masthead/banner_es.png';
-import banner_fr from '../../../assets/images/masthead/banner_fr.png';
-import banner_hi from '../../../assets/images/masthead/banner_hi.png';
-import banner_id from '../../../assets/images/masthead/banner_id.png';
-import banner_it from '../../../assets/images/masthead/banner_it.png';
-import banner_ja from '../../../assets/images/masthead/banner_ja.png';
-import banner_ko from '../../../assets/images/masthead/banner_ko.png';
-import banner_nb from '../../../assets/images/masthead/banner_nb.png';
-import banner_nl from '../../../assets/images/masthead/banner_nl.png';
-import banner_pl from '../../../assets/images/masthead/banner_pl.png';
-import banner_pt from '../../../assets/images/masthead/banner_pt.png';
-import banner_ru from '../../../assets/images/masthead/banner_ru.png';
-import banner_sv from '../../../assets/images/masthead/banner_sv.png';
-import banner_tr from '../../../assets/images/masthead/banner_tr.png';
-import banner_zh from '../../../assets/images/masthead/banner_zh.png';
-import banner_ca from '../../../assets/images/masthead/banner_ca.png';
+import banner_de from '../../../assets/images/masthead/banner_de.webp';
+import banner_en from '../../../assets/images/masthead/banner_en.webp';
+import banner_es from '../../../assets/images/masthead/banner_es.webp';
+import banner_fr from '../../../assets/images/masthead/banner_fr.webp';
+import banner_hi from '../../../assets/images/masthead/banner_hi.webp';
+import banner_id from '../../../assets/images/masthead/banner_id.webp';
+import banner_it from '../../../assets/images/masthead/banner_it.webp';
+import banner_ja from '../../../assets/images/masthead/banner_ja.webp';
+import banner_ko from '../../../assets/images/masthead/banner_ko.webp';
+import banner_nb from '../../../assets/images/masthead/banner_nb.webp';
+import banner_nl from '../../../assets/images/masthead/banner_nl.webp';
+import banner_pl from '../../../assets/images/masthead/banner_pl.webp';
+import banner_pt from '../../../assets/images/masthead/banner_pt.webp';
+import banner_ru from '../../../assets/images/masthead/banner_ru.webp';
+import banner_sv from '../../../assets/images/masthead/banner_sv.webp';
+import banner_tr from '../../../assets/images/masthead/banner_tr.webp';
+import banner_zh from '../../../assets/images/masthead/banner_zh.webp';
+import banner_ca from '../../../assets/images/masthead/banner_ca.webp';
 
 const mastheadImageMap = {
   'de-DE': banner_de,

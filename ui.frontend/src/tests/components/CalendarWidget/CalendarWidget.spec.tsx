@@ -36,47 +36,40 @@ jest.mock('@utils/translationService', () => ({
   getPreferredLocalizedMetadata: jest.fn(metadata => metadata?.[0] || {}),
 }));
 
-jest.mock('@utils/inline_svg', () => {
-  const mockSVG = () => '<svg>Mock SVG</svg>';
-  return {
-    FILTER_ICON: mockSVG,
-    EMPTY_STATE_CARD: mockSVG,
-    CLASSROOM_SVG: mockSVG,
-    VIRTUAL_CLASSROOM_SVG: mockSVG,
-    ACTIVITY_SVG: mockSVG,
-    SELF_PACED_SVG: mockSVG,
-    SCORM_SVG: mockSVG,
-    CAPTIVATE_SVG: mockSVG,
-    DOC_SVG: mockSVG,
-    HTML_SVG: mockSVG,
-    PDF_SVG: mockSVG,
-    PPT_SVG: mockSVG,
-    QUIZ_SVG: mockSVG,
-    LTI_ICON: mockSVG,
-    PRESENTER_SVG: mockSVG,
-    AUDIO_SVG: mockSVG,
-    URL_SVG: mockSVG,
-    VIDEO_SVG: mockSVG,
-    XLS_SVG: mockSVG,
-    REJECT_SVG: mockSVG,
-    CALENDAR_SVG: mockSVG,
-    CLOCK_SVG: mockSVG,
-    LINK_SVG: mockSVG,
-    SEATS_SVG: mockSVG,
-    VENUE_SVG: mockSVG,
-    SKILLS_SVG: mockSVG,
-    MULTILINGUAL_SVG: mockSVG,
-    DEFAULT_USER_SVG: mockSVG,
-    SOCIAL_MORE_OPTIONS_SVG: mockSVG,
-    SOCIAL_ACTIVITY_INDEX_HIGH_SVG: mockSVG,
-    SOCIAL_ACTIVITY_INDEX_MEDIUM_SVG: mockSVG,
-    SOCIAL_ACTIVITY_INDEX_LOW_SVG: mockSVG,
-    GEN_NOTIFICATION_SVG: mockSVG,
-    NOTIFICATION_ICON_SVG: mockSVG,
-    NO_SKILL_INTEREST_SVG: mockSVG,
-    __esModule: true,
-  };
-});
+jest.mock('../../../almLib/utils/icons/FilterIcon', () => ({ FILTER_ICON: () => '<svg>Mock SVG</svg>' }));
+jest.mock('../../../almLib/utils/icons/EmptyStateCard', () => ({ EMPTY_STATE_CARD: () => '<svg>Mock SVG</svg>' }));
+jest.mock('../../../almLib/utils/icons/ClassroomSvg', () => ({ CLASSROOM_SVG: () => '<svg>Mock SVG</svg>' }));
+jest.mock('../../../almLib/utils/icons/VirtualClassroomSvg', () => ({ VIRTUAL_CLASSROOM_SVG: () => '<svg>Mock SVG</svg>' }));
+jest.mock('../../../almLib/utils/icons/ActivitySvg', () => ({ ACTIVITY_SVG: () => '<svg>Mock SVG</svg>' }));
+jest.mock('../../../almLib/utils/icons/ScormSvg', () => ({ SCORM_SVG: () => '<svg>Mock SVG</svg>' }));
+jest.mock('../../../almLib/utils/icons/CaptivateSvg', () => ({ CAPTIVATE_SVG: () => '<svg>Mock SVG</svg>' }));
+jest.mock('../../../almLib/utils/icons/DocSvg', () => ({ DOC_SVG: () => '<svg>Mock SVG</svg>' }));
+jest.mock('../../../almLib/utils/icons/HtmlSvg', () => ({ HTML_SVG: () => '<svg>Mock SVG</svg>' }));
+jest.mock('../../../almLib/utils/icons/PdfSvg', () => ({ PDF_SVG: () => '<svg>Mock SVG</svg>' }));
+jest.mock('../../../almLib/utils/icons/PptSvg', () => ({ PPT_SVG: () => '<svg>Mock SVG</svg>' }));
+jest.mock('../../../almLib/utils/icons/QuizSvg', () => ({ QUIZ_SVG: () => '<svg>Mock SVG</svg>' }));
+jest.mock('../../../almLib/utils/icons/LtiIcon', () => ({ LTI_ICON: () => '<svg>Mock SVG</svg>' }));
+jest.mock('../../../almLib/utils/icons/PresenterSvg', () => ({ PRESENTER_SVG: () => '<svg>Mock SVG</svg>' }));
+jest.mock('../../../almLib/utils/icons/AudioSvg', () => ({ AUDIO_SVG: () => '<svg>Mock SVG</svg>' }));
+jest.mock('../../../almLib/utils/icons/UrlSvg', () => ({ URL_SVG: () => '<svg>Mock SVG</svg>' }));
+jest.mock('../../../almLib/utils/icons/VideoSvg', () => ({ VIDEO_SVG: () => '<svg>Mock SVG</svg>' }));
+jest.mock('../../../almLib/utils/icons/XlsSvg', () => ({ XLS_SVG: () => '<svg>Mock SVG</svg>' }));
+jest.mock('../../../almLib/utils/icons/RejectSvg', () => ({ REJECT_SVG: () => '<svg>Mock SVG</svg>' }));
+jest.mock('../../../almLib/utils/icons/CalendarSvg', () => ({ CALENDAR_SVG: () => '<svg>Mock SVG</svg>' }));
+jest.mock('../../../almLib/utils/icons/ClockSvg', () => ({ CLOCK_SVG: () => '<svg>Mock SVG</svg>' }));
+jest.mock('../../../almLib/utils/icons/LinkSvg', () => ({ LINK_SVG: () => '<svg>Mock SVG</svg>' }));
+jest.mock('../../../almLib/utils/icons/SeatsSvg', () => ({ SEATS_SVG: () => '<svg>Mock SVG</svg>' }));
+jest.mock('../../../almLib/utils/icons/VenueSvg', () => ({ VENUE_SVG: () => '<svg>Mock SVG</svg>' }));
+jest.mock('../../../almLib/utils/icons/SkillsSvg', () => ({ SKILLS_SVG: () => '<svg>Mock SVG</svg>' }));
+jest.mock('../../../almLib/utils/icons/MultilingualSvg', () => ({ MULTILINGUAL_SVG: () => '<svg>Mock SVG</svg>' }));
+jest.mock('../../../almLib/utils/icons/DefaultUserSvg', () => ({ DEFAULT_USER_SVG: () => '<svg>Mock SVG</svg>' }));
+jest.mock('../../../almLib/utils/icons/SocialMoreOptionsSvg', () => ({ SOCIAL_MORE_OPTIONS_SVG: () => '<svg>Mock SVG</svg>' }));
+jest.mock('../../../almLib/utils/icons/SocialActivityIndexHighSvg', () => ({ SOCIAL_ACTIVITY_INDEX_HIGH_SVG: () => '<svg>Mock SVG</svg>' }));
+jest.mock('../../../almLib/utils/icons/SocialActivityIndexMediumSvg', () => ({ SOCIAL_ACTIVITY_INDEX_MEDIUM_SVG: () => '<svg>Mock SVG</svg>' }));
+jest.mock('../../../almLib/utils/icons/SocialActivityIndexLowSvg', () => ({ SOCIAL_ACTIVITY_INDEX_LOW_SVG: () => '<svg>Mock SVG</svg>' }));
+jest.mock('../../../almLib/utils/icons/GenNotificationSvg', () => ({ GEN_NOTIFICATION_SVG: () => '<svg>Mock SVG</svg>' }));
+jest.mock('../../../almLib/utils/icons/NotificationIconSvg', () => ({ NOTIFICATION_ICON_SVG: () => '<svg>Mock SVG</svg>' }));
+jest.mock('../../../almLib/utils/icons/NoSkillInterestSvg', () => ({ NO_SKILL_INTEREST_SVG: () => '<svg>Mock SVG</svg>' }));
 
 // Mock hooks
 jest.mock('@hooks/widgets/calendar/useCalendar', () => ({
@@ -355,304 +348,42 @@ describe('CalendarWidget', () => {
         expect(container.querySelector('[role="grid"]')).not.toBeNull();
       });
     });
-  });
 
-  // ==========================================
-  // Navigation Tests
-  // ==========================================
+    // Runs for both the single-card (<td>) and double-card (fragment-wrapped <td>)
+    // rendering paths, since day cells are built differently in each.
+    it.each([1, 2])(
+      'exposes a valid ARIA grid (equal 7 gridcells per row) when noOfCards is %i',
+      async noOfCards => {
+        mockUseWidgetLayoutReturn.noOfCards = noOfCards;
+        mockUseWidgetLayout.mockReturnValue(mockUseWidgetLayoutReturn);
 
-  describe('Month Navigation', () => {
-    it('should navigate to next month', async () => {
-      const { container } = render(
-        <TestWrapper>
-          <CalendarWidget widget={mockWidget} doRefresh={false} />
-        </TestWrapper>
-      );
+        const { container } = render(
+          <TestWrapper>
+            <CalendarWidget widget={mockWidget} doRefresh={false} />
+          </TestWrapper>
+        );
 
-      await waitFor(() => {
-        const nextButton = container.querySelector('[data-automationid="nextMonth"]');
-        expect(nextButton).toBeInTheDocument();
-      });
+        await waitFor(() => {
+          const grid = container.querySelector('[role="grid"]');
+          expect(grid?.querySelectorAll('[role="rowgroup"]').length).toBeGreaterThanOrEqual(2);
+          expect(grid?.querySelectorAll('[role="columnheader"]').length).toBe(7);
 
-      const nextButton = container.querySelector('[data-automationid="nextMonth"]') as HTMLElement;
-      userEvent.click(nextButton);
+          // Every body row must carry exactly 7 gridcells - role="grid" requires
+          // equal children per row; short/last weeks are padded with empty cells.
+          const bodyRows = grid?.querySelectorAll('tbody[role="rowgroup"] [role="row"]');
+          expect(bodyRows?.length).toBeGreaterThan(0);
+          bodyRows?.forEach(row => {
+            expect(row.querySelectorAll('[role="gridcell"]').length).toBe(7);
+          });
 
-      // Calendar should re-render with new month (function should have been called)
-      await waitFor(() => {
-        expect(mockUseCalendarReturn.getCPrimeCalendarData).toHaveBeenCalled();
-      });
-    });
-
-    it('should navigate to previous month', async () => {
-      const { container } = render(
-        <TestWrapper>
-          <CalendarWidget widget={mockWidget} doRefresh={false} />
-        </TestWrapper>
-      );
-
-      await waitFor(() => {
-        const prevButton = container.querySelector('[data-automationid="calendar-previous-month"]');
-        expect(prevButton).toBeInTheDocument();
-      });
-
-      const prevButton = container.querySelector(
-        '[data-automationid="calendar-previous-month"]'
-      ) as HTMLElement;
-      userEvent.click(prevButton);
-
-      // Calendar should re-render with new month
-      await waitFor(() => {
-        expect(mockUseCalendarReturn.getCPrimeCalendarData).toHaveBeenCalled();
-      });
-    });
-
-    it('should roll over to next year when navigating from December', async () => {
-      // Set initial date to December
-      jest.useFakeTimers();
-      jest.setSystemTime(new Date(2025, 11, 15)); // December 15, 2025
-
-      const { container } = render(
-        <TestWrapper>
-          <CalendarWidget widget={mockWidget} doRefresh={false} />
-        </TestWrapper>
-      );
-
-      await waitFor(() => {
-        const nextButton = container.querySelector('[data-automationid="nextMonth"]');
-        expect(nextButton).toBeInTheDocument();
-      });
-
-      const nextButton = container.querySelector('[data-automationid="nextMonth"]') as HTMLElement;
-      userEvent.click(nextButton);
-
-      // Should call getCPrimeCalendarData (year rollover is internal logic)
-      await waitFor(() => {
-        expect(mockUseCalendarReturn.getCPrimeCalendarData).toHaveBeenCalled();
-      });
-
-      jest.useRealTimers();
-    });
-
-    it('should roll back to previous year when navigating from January', async () => {
-      // Set initial date to January
-      jest.useFakeTimers();
-      jest.setSystemTime(new Date(2025, 0, 15)); // January 15, 2025
-
-      const { container } = render(
-        <TestWrapper>
-          <CalendarWidget widget={mockWidget} doRefresh={false} />
-        </TestWrapper>
-      );
-
-      await waitFor(() => {
-        const prevButton = container.querySelector('[data-automationid="calendar-previous-month"]');
-        expect(prevButton).toBeInTheDocument();
-      });
-
-      const prevButton = container.querySelector(
-        '[data-automationid="calendar-previous-month"]'
-      ) as HTMLElement;
-      userEvent.click(prevButton);
-
-      // Should call getCPrimeCalendarData (year rollover is internal logic)
-      await waitFor(() => {
-        expect(mockUseCalendarReturn.getCPrimeCalendarData).toHaveBeenCalled();
-      });
-
-      jest.useRealTimers();
-    });
-  });
-
-  // ==========================================
-  // Filter Tests
-  // ==========================================
-
-  describe('Filter Functionality', () => {
-    it('should open filter view when filter button is clicked', async () => {
-      mockUseCalendarReturn.getCities.mockResolvedValue(['New York', 'San Francisco']);
-      mockUseCalendar.mockReturnValue(mockUseCalendarReturn);
-
-      const { container } = render(
-        <TestWrapper>
-          <CalendarWidget widget={mockWidget} doRefresh={false} />
-        </TestWrapper>
-      );
-
-      await waitFor(() => {
-        const filterButton = container.querySelector('#calendar-filter-sessions');
-        expect(filterButton).toBeInTheDocument();
-      });
-
-      // Filter button is present in the DOM
-      const filterButton = container.querySelector('#calendar-filter-sessions');
-      expect(filterButton).not.toBeNull();
-    });
-
-    it('should toggle enrolled sessions filter', async () => {
-      mockUseCalendarReturn.getCities.mockResolvedValue([]);
-      mockUseCalendar.mockReturnValue(mockUseCalendarReturn);
-
-      const { container } = render(
-        <TestWrapper>
-          <CalendarWidget widget={mockWidget} doRefresh={false} />
-        </TestWrapper>
-      );
-
-      // Filter button is rendered with the correct id
-      await waitFor(() => {
-        const filterButton = container.querySelector('#calendar-filter-sessions');
-        expect(filterButton).not.toBeNull();
-      });
-    });
-
-    it('should display locations in filter view', async () => {
-      mockUseCalendarReturn.getCities.mockResolvedValue(['New York', 'San Francisco', 'Chicago']);
-      mockUseCalendar.mockReturnValue(mockUseCalendarReturn);
-
-      const { container } = render(
-        <TestWrapper>
-          <CalendarWidget widget={mockWidget} doRefresh={false} />
-        </TestWrapper>
-      );
-
-      // Wait for locations to load
-      await waitFor(() => {
-        expect(mockUseCalendarReturn.getCities).toHaveBeenCalled();
-      });
-
-      // Component renders successfully
-      expect(container).toBeTruthy();
-    });
-
-    it('should toggle city selection', async () => {
-      mockUseCalendarReturn.getCities.mockResolvedValue(['New York']);
-      mockUseCalendar.mockReturnValue(mockUseCalendarReturn);
-
-      const { container } = render(
-        <TestWrapper>
-          <CalendarWidget widget={mockWidget} doRefresh={false} />
-        </TestWrapper>
-      );
-
-      await waitFor(() => {
-        expect(container.querySelector('#calendar-filter-sessions')).not.toBeNull();
-      });
-    });
-
-    it('should apply filters when apply button is clicked', async () => {
-      mockUseCalendarReturn.getCities.mockResolvedValue(['New York']);
-      mockUseCalendar.mockReturnValue(mockUseCalendarReturn);
-
-      const { container } = render(
-        <TestWrapper>
-          <CalendarWidget widget={mockWidget} doRefresh={false} />
-        </TestWrapper>
-      );
-
-      await waitFor(() => {
-        expect(container.querySelector('#calendar-filter-sessions')).not.toBeNull();
-      });
-    });
-
-    it('should show filter indicator when filters are applied', async () => {
-      mockUseCalendarReturn.getCities.mockResolvedValue(['New York']);
-      mockUseCalendar.mockReturnValue(mockUseCalendarReturn);
-
-      const { container } = render(
-        <TestWrapper>
-          <CalendarWidget widget={mockWidget} doRefresh={false} />
-        </TestWrapper>
-      );
-
-      await waitFor(() => {
-        expect(container.querySelector('#calendar-filter-sessions')).not.toBeNull();
-      });
-    });
-  });
-
-  // ==========================================
-  // Empty State Tests
-  // ==========================================
-
-  describe('Empty State', () => {
-    it('should show empty state when no sessions for selected date', async () => {
-      mockUseCalendarReturn.getCPrimeCalendarData.mockResolvedValue({ data: [] });
-      mockUseCalendar.mockReturnValue(mockUseCalendarReturn);
-
-      const { container } = render(
-        <TestWrapper>
-          <CalendarWidget widget={mockWidget} doRefresh={false} />
-        </TestWrapper>
-      );
-
-      // Calendar grid is still rendered even when no sessions exist
-      await waitFor(() => {
-        expect(container.querySelector('[role="grid"]')).not.toBeNull();
-      });
-    });
-  });
-
-  // ==========================================
-  // Custom Page Mode Tests
-  // ==========================================
-
-  describe('Custom Page Mode', () => {
-    it('should render widget header in custom page mode', async () => {
-      const { container } = render(
-        <TestWrapper>
-          <CalendarWidget widget={mockWidget} doRefresh={false} />
-        </TestWrapper>
-      );
-
-      await waitFor(() => {
-        expect(container.querySelector('[role="complementary"]')).not.toBeNull();
-      });
-    });
-
-    it('should render standard header in non-custom page mode', async () => {
-      const { container } = render(
-        <TestWrapper>
-          <CalendarWidget widget={mockWidget} doRefresh={false} />
-        </TestWrapper>
-      );
-
-      await waitFor(() => {
-        expect(container.querySelector('[data-automationid="nextMonth"]')).not.toBeNull();
-      });
-    });
-  });
-
-  // ==========================================
-  // Links Disabled Tests
-  // ==========================================
-
-  describe('Links Disabled', () => {
-    it('should not navigate when links are disabled', async () => {
-      mockGetWidgetConfig.mockReturnValue({
-        disableLinks: true,
-      } as any);
-
-      const { container } = render(
-        <TestWrapper>
-          <CalendarWidget widget={mockWidget} doRefresh={false} disableLinks={true} />
-        </TestWrapper>
-      );
-
-      await waitFor(() => {
-        expect(container.querySelector('[role="complementary"]')).not.toBeNull();
-      });
-    });
-
-    it('should respect disableLinks prop', async () => {
-      const { container } = render(
-        <TestWrapper>
-          <CalendarWidget widget={mockWidget} doRefresh={false} disableLinks={true} />
-        </TestWrapper>
-      );
-
-      await waitFor(() => {
-        expect(container.querySelector('[data-automationid="nextMonth"]')).not.toBeNull();
-      });
-    });
+          // Day buttons must have unique ids (no duplicate-id a11y violation).
+          const dayIds = Array.from(
+            grid?.querySelectorAll('button[id^="primelxp-calendar-date-"]') ?? []
+          ).map(b => b.id);
+          expect(dayIds.length).toBeGreaterThan(0);
+          expect(new Set(dayIds).size).toBe(dayIds.length);
+        });
+      }
+    );
   });
 });

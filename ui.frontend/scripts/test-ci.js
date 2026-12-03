@@ -35,6 +35,14 @@ governing permissions and limitations under the License.
  *   SOURCE_BRANCH        Source/head branch of the PR. Optional — defaults to
  *                        the current working tree (HEAD), which also picks up
  *                        uncommitted changes when running locally.
+ *
+ * Flags (npm run pr.build --skip-test-gate):
+ *   --skip-test-gate     Skips the unit test run entirely — neither coverage
+ *                        gate executes, so a failing/incomplete suite can't
+ *                        fail the build. npm exposes this as the
+ *                        npm_config_skip_test_gate env var, which also
+ *                        propagates through nested `npm run` calls (e.g. from
+ *                        pr.build → coverage:ci).
  */
 
 const { execSync, spawnSync } = require('child_process');
@@ -43,6 +51,7 @@ const fs = require('fs');
 
 const BASE_BRANCH = process.env.BASE_BRANCH; // destination; unset → gate skipped
 const SOURCE_BRANCH = process.env.SOURCE_BRANCH; // source; unset → working tree
+const SKIP_TEST_GATE = process.env.npm_config_skip_test_gate === 'true';
 const repoRoot = path.resolve(__dirname, '../..');
 const uiFrontendRoot = path.resolve(__dirname, '..');
 const COVERAGE_FILE = path.join(uiFrontendRoot, 'coverage', 'coverage-final.json');
@@ -332,5 +341,9 @@ function checkDiffCoverage() {
 
 // ─── Main ────────────────────────────────────────────────────────────────────
 
-runTests();
-checkDiffCoverage();
+if (SKIP_TEST_GATE) {
+  console.log('\n--skip-test-gate set — skipping unit test run and coverage gates.');
+} else {
+  runTests();
+  checkDiffCoverage();
+}

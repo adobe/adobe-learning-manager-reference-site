@@ -20,6 +20,7 @@ import {
   convertSecondsToHourAndMinsText,
   modifyTime,
   GetFormattedDate,
+  GetFormattedDateDayFirst,
   calculateSecondsToTime,
 } from '@almLib/utils/dateTime';
 
@@ -43,6 +44,22 @@ describe('dateTime', () => {
   it('GetFormattedDate', () => {
     expect(GetFormattedDate('2024-01-15', 'en-US')).toBeTruthy();
     expect(GetFormattedDate('invalid', 'en-US')).toBe('');
+  });
+
+  it('GetFormattedDateDayFirst', () => {
+    // Day-first order (e.g. "15 Jan, 2024") — distinct from GetFormattedDate's
+    // month-first order (e.g. "Jan 15, 2024") — used by PrimeEvaluationResultDialog's
+    // Submitted-on/Evaluated-on fields per Figma.
+    expect(GetFormattedDateDayFirst('2024-01-15', 'en-US')).toBe('15 Jan, 2024');
+    expect(GetFormattedDateDayFirst('invalid', 'en-US')).toBe('');
+    // zh-CN/ja-JP formatting is character-glyph based (no day/month "order" in the
+    // Western sense), so both functions must produce identical output for them.
+    expect(GetFormattedDateDayFirst('2024-01-15', 'zh-CN')).toBe(
+      GetFormattedDate('2024-01-15', 'zh-CN')
+    );
+    expect(GetFormattedDateDayFirst('2024-01-15', 'ja-JP')).toBe(
+      GetFormattedDate('2024-01-15', 'ja-JP')
+    );
   });
 
   it('calculateSecondsToTime', () => {

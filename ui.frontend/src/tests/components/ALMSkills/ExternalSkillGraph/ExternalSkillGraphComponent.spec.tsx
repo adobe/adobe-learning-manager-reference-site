@@ -57,9 +57,7 @@ jest.mock('@utils/global', () => ({
   getALMAccount: jest.fn(),
 }));
 
-jest.mock('@utils/inline_svg', () => ({
-  RESET_ICON_SVG: jest.fn(() => ''),
-}));
+jest.mock('../../../../almLib/utils/icons/ResetIconSvg', () => ({ RESET_ICON_SVG: () => '' }));
 
 jest.mock('@utils/constants', () => ({
   EXTERNAL_SKILL_IFRAME_ID: 'external-skill-iframe',

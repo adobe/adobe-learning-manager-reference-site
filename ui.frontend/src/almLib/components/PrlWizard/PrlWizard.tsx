@@ -16,7 +16,10 @@ import '../../components/PrlPreferenceSection/PrlLevelSelector/index';
 import { GetPrimeEmitEventLinks } from '../../utils/global';
 import { SendMessageToParent } from '../../utils/widgets/base/EventHandlingBase';
 import { GetTranslation, GetTranslationReplaced } from '../../utils/translationService';
-import { PRL_WIZARD_ERROR_SVG, PRL_WIZARD_SVG, PRL_WIZARD_SVG_SMALL } from '../../utils/inline_svg';
+
+import { PRL_WIZARD_ERROR_SVG } from '../../utils/icons/PrlWizardErrorSvg';
+import { PRL_WIZARD_SVG } from '../../utils/icons/PrlWizardSvg';
+import { PRL_WIZARD_SVG_SMALL } from '../../utils/icons/PrlWizardSvgSmall';
 import { useEffect, useState } from 'react';
 import styles from './PrlWizard.module.css';
 import { PrlChips } from '../../components/PrlPreferenceSection/PrlChips/index';
@@ -343,7 +346,7 @@ const PrlWizard = () => {
       <>
         <section className={styles.primePrlStartContainer}>
           <div className={styles.primePrlStartImage}>
-            {PRL_WIZARD_SVG(GetTranslation('prl.header.image.text'))}
+            {<PRL_WIZARD_SVG text={GetTranslation('prl.header.image.text')} />}
           </div>
           <div className={styles.primePrlStartLabel}>
             <h1 id="start-header">{GetTranslation('prl.start.heading')}</h1>
@@ -428,7 +431,7 @@ const PrlWizard = () => {
 
     const svgTemplate = (
       <div className={styles.primePrlSvg}>
-        {PRL_WIZARD_SVG_SMALL()}
+        {<PRL_WIZARD_SVG_SMALL />}
         <div></div>
       </div>
     );
@@ -491,7 +494,7 @@ const PrlWizard = () => {
     return (
       <section className={styles.primePrlErrorContainer}>
         <div className={styles.primePrlErrorMessageContainer}>
-          {PRL_WIZARD_ERROR_SVG()}
+          {<PRL_WIZARD_ERROR_SVG />}
           <h2>{GetTranslation('prl.error.text')}</h2>
           <p>{GetTranslation('prl.error.info')}</p>
         </div>

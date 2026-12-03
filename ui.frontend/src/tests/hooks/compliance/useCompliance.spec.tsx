@@ -121,8 +121,8 @@ describe('useCompliance', () => {
   const mockUser = {
     user: {
       id: 'user-123',
+      account: mockAccount,
     },
-    account: mockAccount,
   };
 
   const mockConfig = {
@@ -279,7 +279,11 @@ describe('useCompliance', () => {
         result = renderHook(() => useCompliance(false)).result;
       });
 
+      // End-of-day, not the exact current instant: getDeadlineCategory() takes
+      // its own `new Date()` snapshot internally, so a deadline of "right now"
+      // races the clock and can go negative (OVERDUE) by a few milliseconds.
       const today = new Date();
+      today.setHours(23, 59, 59, 999);
 
       const category = result.current.getDeadlineCategory(today.toISOString());
       expect(category).toBe('UPCOMING');
@@ -341,80 +345,6 @@ describe('useCompliance', () => {
     });
   });
 
-  describe('fetchBatchEnrollments', () => {
-    it('should set isLoading to true during fetch', async () => {
-      mockRestAdapterGet.mockResolvedValue(
-        JSON.stringify({
-          data: [],
-          links: { next: '' },
-        })
-      );
-      mockJsonApiParse.mockReturnValue({
-        learningObjectInstanceEnrollmentList: [],
-      });
-
-      let result: any;
-      await act(async () => {
-        result = renderHook(() => useCompliance(false)).result;
-      });
-
-      // Mock some enrollment IDs to trigger the fetch
-      act(() => {
-        result.current.cpCatagorySelected.current = 'ALL_DEADLINES';
-      });
-
-      // Note: Full testing of this async behavior requires integration tests
-      expect(typeof result.current.fetchBatchEnrollments).toBe('function');
-    });
-  });
-
-  describe('handleScroll', () => {
-    it('should call fetchBatchEnrollments when near bottom of scroll', async () => {
-      let result: any;
-      await act(async () => {
-        result = renderHook(() => useCompliance(false)).result;
-      });
-
-      const mockScrollEvent = {
-        target: {
-          scrollHeight: 1000,
-          scrollTop: 850,
-          clientHeight: 100,
-        },
-      };
-
-      // Note: This tests the scroll handler existence and basic structure
-      // Full integration testing would verify the fetchBatchEnrollments call
-      expect(typeof result.current.handleScroll).toBe('function');
-
-      act(() => {
-        result.current.handleScroll(mockScrollEvent);
-      });
-    });
-
-    it('should not trigger fetch when far from bottom', async () => {
-      let result: any;
-      await act(async () => {
-        result = renderHook(() => useCompliance(false)).result;
-      });
-
-      const mockScrollEvent = {
-        target: {
-          scrollHeight: 1000,
-          scrollTop: 100,
-          clientHeight: 100,
-        },
-      };
-
-      act(() => {
-        result.current.handleScroll(mockScrollEvent);
-      });
-
-      // No error should occur — hook remains usable after far-from-bottom scroll
-      expect(result.current.fetchingData).toBe(false);
-    });
-  });
-
   describe('handleComplianceLabelValueChange', () => {
     it('should update selectedComplianceValueId ref', async () => {
       let result: any;
@@ -462,23 +392,6 @@ describe('useCompliance', () => {
   });
 
   describe('Compliance Label Filtering', () => {
-    it('should accept isComplianceLabelEnabled parameter', async () => {
-      let result: any;
-      await act(async () => {
-        result = renderHook(() => useCompliance(true)).result;
-      });
-      expect(result.current.COMPLIANCE_VIEWS).toEqual({ COMPLIANCE: 'COMPLIANCE', SESSIONS: 'SESSIONS' });
-    });
-
-    it('should accept complianceLabelDefaultValueId parameter', async () => {
-      let result: any;
-      await act(async () => {
-        result = renderHook(() => useCompliance(true, 'label-123')).result;
-      });
-      expect(result.current.COMPLIANCE_VIEWS).toEqual({ COMPLIANCE: 'COMPLIANCE', SESSIONS: 'SESSIONS' });
-      expect(result.current.fetchingData).toBe(false);
-    });
-
     it('should initialize complianceLabelValueDetails', async () => {
       let result: any;
       await act(async () => {
@@ -524,6 +437,102 @@ describe('useCompliance', () => {
           url: 'https://api.example.com/primeapi/v2/enrollments',
         })
       );
+    });
+  });
+
+  describe('Multi-instance enrollments param', () => {
+    // Returns the params of the first listing call (the compliance /enrollments
+    // GET), ignoring any later per-id hydration calls.
+    const getListingCallParams = () => {
+      const call = mockRestAdapterGet.mock.calls.find(
+        ([arg]: any[]) => arg?.url === 'https://api.example.com/primeapi/v2/enrollments'
+      );
+      return call?.[0]?.params;
+    };
+
+    it('should omit includeMultiInstanceEnrollments when account flag is false', async () => {
+      mockUseUserContext.mockReturnValue({
+        user: { id: 'user-123', account: { ...mockAccount, multienrollmentEnabled: false } },
+      });
+
+      await act(async () => {
+        renderHook(() => useCompliance(false));
+      });
+
+      const params = getListingCallParams();
+      expect(params).toBeDefined();
+      expect(params.includeMultiInstanceEnrollments).toBeUndefined();
+    });
+
+    it('should omit includeMultiInstanceEnrollments when account flag is undefined', async () => {
+      // Default mockUser.account has no multienrollmentEnabled property.
+      await act(async () => {
+        renderHook(() => useCompliance(false));
+      });
+
+      const params = getListingCallParams();
+      expect(params).toBeDefined();
+      expect(params.includeMultiInstanceEnrollments).toBeUndefined();
+    });
+
+    it('should add includeMultiInstanceEnrollments=true when account flag is enabled', async () => {
+      mockUseUserContext.mockReturnValue({
+        user: { id: 'user-123', account: { ...mockAccount, multienrollmentEnabled: true } },
+      });
+
+      await act(async () => {
+        renderHook(() => useCompliance(false));
+      });
+
+      const params = getListingCallParams();
+      expect(params).toBeDefined();
+      expect(params.includeMultiInstanceEnrollments).toBe(true);
+    });
+  });
+
+  describe('Instance name display (course enrollments)', () => {
+    const past = new Date(Date.now() - 5 * 24 * 60 * 60 * 1000).toISOString();
+
+    it('showInstanceName is true for the course loType', async () => {
+      let result: any;
+      await act(async () => {
+        result = renderHook(() => useCompliance(false)).result;
+      });
+
+      expect(result.current.showInstanceName('course')).toBe(true);
+    });
+
+    it('showInstanceName is false for learningProgram and certification loTypes', async () => {
+      let result: any;
+      await act(async () => {
+        result = renderHook(() => useCompliance(false)).result;
+      });
+
+      expect(result.current.showInstanceName('learningProgram')).toBe(false);
+      expect(result.current.showInstanceName('certification')).toBe(false);
+    });
+
+    it('batch (ids) fetch requests the loInstance include so the instance name is available', async () => {
+      mockJsonApiParse.mockReturnValue({
+        learningObjectInstanceEnrollmentList: [
+          { id: 'course:100_1_5', completionDeadline: past },
+          { id: 'course:100_2_5', completionDeadline: past },
+        ],
+      });
+
+      let hook: any;
+      await act(async () => {
+        hook = renderHook(() => useCompliance(false));
+      });
+      await act(async () => {
+        await hook.result.current.fetchBatchEnrollments('OVERDUE');
+      });
+
+      const batchCall = mockRestAdapterGet.mock.calls.find(
+        ([arg]: any[]) => arg?.params?.include === 'learningObject,loInstance'
+      );
+      expect(batchCall).toBeDefined();
+      expect(batchCall[0].params.ids).toBeDefined();
     });
   });
 

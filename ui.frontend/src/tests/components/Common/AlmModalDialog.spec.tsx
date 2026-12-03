@@ -31,9 +31,7 @@ jest.mock('@utils/translationService', () => ({
   GetTranslation: (key: string) => mockGetTranslation(key),
 }));
 
-jest.mock('@utils/inline_svg', () => ({
-  CROSS_ICON: () => mockCrossIcon(),
-}));
+jest.mock('../../../almLib/utils/icons/CrossIcon', () => ({ CROSS_ICON: () => mockCrossIcon() }));
 
 jest.mock('@utils/widgets/common', () => ({
   PrimeEvent: {

@@ -76,12 +76,10 @@ jest.mock('@utils/widgets/base/EventHandlingBase', () => ({
     mockPrimeDispatchEvent(target, event, bubbles, detail),
 }));
 
-jest.mock('@utils/inline_svg', () => ({
-  LEFT_ARROW_SVG: () => <svg data-testid="left-arrow-svg" />,
-  DOWN_ARROW_FILLED: () => <svg data-testid="down-arrow-svg" />,
-  EMPTY_CARD_SVG: () => <svg data-testid="empty-card-svg" />,
-  SEARCH_ICON_SVG: () => <svg data-testid="search-icon-svg" />,
-}));
+jest.mock('../../../almLib/utils/icons/LeftArrowSvg', () => ({ LEFT_ARROW_SVG: () => <svg data-testid="left-arrow-svg" /> }));
+jest.mock('../../../almLib/utils/icons/DownArrowFilled', () => ({ DOWN_ARROW_FILLED: () => <svg data-testid="down-arrow-svg" /> }));
+jest.mock('../../../almLib/utils/icons/EmptyCardSvg', () => ({ EMPTY_CARD_SVG: () => <svg data-testid="empty-card-svg" /> }));
+jest.mock('../../../almLib/utils/icons/SearchIconSvg', () => ({ SEARCH_ICON_SVG: () => <svg data-testid="search-icon-svg" /> }));
 
 jest.mock('@components/Catalog/PrimeTrainingCardV2/PrimeTrainingCardV2', () => ({
   __esModule: true,
@@ -337,6 +335,36 @@ describe('ALMPrimeStrip', () => {
     });
   });
 
+  describe('Empty action card (second row)', () => {
+    // numStrips=2 forces numRows=2; itemsPerRow = cardsToShow(5); with only 3 items the second
+    // row is empty, so getRowArrsByPageArr injects an { actionElement: true } placeholder that
+    // renders getEmptyCardTemplate, exercising the showFullCard branch on the EMPTY_CARD_SVG.
+    const twoRowWidget = {
+      ...mockWidget,
+      attributes: { ...mockWidget.attributes, numStrips: 2 },
+    };
+
+    it('showFullCard_true_emptyCardImageRendered', () => {
+      mockShowActionElement.mockReturnValue(true);
+      mockUsePrimeStrip.mockReturnValue(makePrimeStripReturn({ fetchedAll: true }));
+      renderComponent({ widget: twoRowWidget });
+
+      expect(screen.getByTestId('empty-card-svg')).toBeInTheDocument();
+    });
+
+    it('showFullCard_false_emptyCardImageHidden', () => {
+      mockShowActionElement.mockReturnValue(true);
+      mockUsePrimeStrip.mockReturnValue(makePrimeStripReturn({ fetchedAll: true }));
+      const account = {
+        ...mockAccount,
+        templatesConfig: JSON.stringify({ loCardConfig: { showEnrollAction: false } }),
+      };
+      renderComponent({ widget: twoRowWidget, account });
+
+      expect(screen.queryByTestId('empty-card-svg')).not.toBeInTheDocument();
+    });
+  });
+
   describe('Navigation Arrows', () => {
     it('moreItemsThanPage_rightArrowPresent_leftArrowInitiallyDisabled', () => {
       mockUsePrimeStrip.mockReturnValue(
@@ -384,6 +412,18 @@ describe('ALMPrimeStrip', () => {
       expect(
         container.querySelector('[data-skip-link-target="my-learning-strip"]')
       ).not.toBeNull();
+    });
+
+    it('headingLink_hasNoRoleOverride_headingSemanticsComeFromWrappingH2', () => {
+      const { container } = renderComponent();
+      const h2 = container.querySelector('h2');
+      const link = h2?.querySelector('a[data-automationid="My Learning"]');
+
+      // role="heading" on an <a> is disallowed (an interactive element can't
+      // also expose a static ARIA role) - the h2 wrapper already provides
+      // heading semantics, so the anchor must keep its native link role.
+      expect(link).not.toHaveAttribute('role');
+      expect(h2).not.toBeNull();
     });
 
     it('seeAllLink_present_viewAllTextShown', () => {

@@ -27,9 +27,12 @@ jest.mock('@contextProviders/DeviceContextProvider', () => ({
   useDeviceTypeContext: () => ({ isMobile: false }),
 }));
 
-jest.mock('@adobe/react-spectrum', () => ({
+jest.mock('@react-spectrum/provider', () => ({
   useProvider: () => mockUseProvider(),
-  lightTheme: 'light-theme',
+}));
+
+jest.mock('@react-spectrum/theme-light', () => ({
+  theme: 'light-theme',
 }));
 
 jest.mock('@react-spectrum/layout', () => ({

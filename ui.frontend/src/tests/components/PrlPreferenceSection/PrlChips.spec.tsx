@@ -65,6 +65,16 @@ describe('PrlChips', () => {
       expect(container.querySelectorAll('[role="checkbox"]')).toHaveLength(0);
     });
 
+    it('rendering_emptyObjectOptions_rendersNoChipsAndDoesNotThrow', () => {
+      const { container } = renderChips({ options: {} });
+      expect(container.querySelectorAll('[role="checkbox"]')).toHaveLength(0);
+    });
+
+    it('rendering_noRadioGroupAriaLabel_fallsBackToEmptyAriaLabel', () => {
+      const { container } = renderChips({ radioGroupAriaLabel: undefined });
+      expect(container.querySelector('[role="radiogroup"]')).toHaveAttribute('aria-label', '');
+    });
+
     it('rendering_nullOptions_rendersNoChips', () => {
       const { container } = renderChips({ options: null });
       expect(container.querySelectorAll('[role="checkbox"]')).toHaveLength(0);

@@ -306,6 +306,7 @@ export const useFilter = (props?: any) => {
       }
     } catch (error) {
       console.log(error);
+      setAreFiltersLoading(false);
     }
   };
 

@@ -21,8 +21,10 @@ import { useLoadMore } from '../../../hooks/loadMore';
 import { ALMLoader } from '../../Common/ALMLoader';
 import { BadgeList } from '../BadgeList';
 import { GetTranslation } from '../../../utils/translationService';
-import { Provider, lightTheme } from '@adobe/react-spectrum';
-import { EMPTY_STATE_CARD } from '../../../utils/inline_svg';
+import { Provider } from '@react-spectrum/provider';
+import { theme as lightTheme } from '@react-spectrum/theme-light';
+
+import { EMPTY_STATE_CARD } from '../../../utils/icons/EmptyStateCard';
 import { BADGES_EXL_URL } from '../../../utils/constants';
 
 const Badges = (props: any) => {
@@ -59,7 +61,7 @@ const Badges = (props: any) => {
                 </>
               ) : (
                 <div className={styles.emptyState}>
-                  <div className={styles.emptyStateIcon}>{EMPTY_STATE_CARD()}</div>
+                  <div className={styles.emptyStateIcon}>{<EMPTY_STATE_CARD />}</div>
                   <div className={styles.emptyStateText}>
                     {GetTranslation('alm.badges.empty.header', true)}
                   </div>

@@ -12,12 +12,15 @@ governing permissions and limitations under the License.
 import { getALMConfig, getALMObject, getQueryParamsFromUrl } from '../../../utils/global';
 import { ALMBackButton } from '../../Common/ALMBackButton';
 import { ALMErrorBoundary } from '../../Common/ALMErrorBoundary';
-import { Button, lightTheme, Provider } from '@adobe/react-spectrum';
+import { Button } from '@react-spectrum/button';
+import { Provider } from '@react-spectrum/provider';
+import { theme as lightTheme } from '@react-spectrum/theme-light';
 import styles from './OfflinePage.module.css';
 import { sendEventsToApp } from '../../../utils/mobileAppUtils/appUtils';
 import { NetworkStatus, NATIVEAPPEVENTS } from '../../../utils/mobileAppUtils/appConstants';
 import { GetTranslation } from '../../../utils/translationService';
-import { OFFLINE_ICON } from '../../../utils/inline_svg';
+
+import { OFFLINE_ICON } from '../../../utils/icons/OfflineIcon';
 
 const OfflinePage = () => {
   const handleDownloadClick = (): void => {
@@ -45,7 +48,7 @@ const OfflinePage = () => {
         <div className={styles.backgroundPage}>
           {!getALMConfig().hideBackButton && <ALMBackButton />}
           <section className={styles.pageContainer}>
-            {OFFLINE_ICON(GetTranslation('app.aria.offlineIcon'))}
+            {<OFFLINE_ICON text={GetTranslation('app.aria.offlineIcon')} />}
             <h2>{GetTranslation('app.offlineText')}</h2>
             <p>{GetTranslation('app.offlinePageText')}</p>
             <Button variant="cta" type="button" onPress={handleDownloadClick}>

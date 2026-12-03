@@ -12,9 +12,14 @@ governing permissions and limitations under the License.
 /* eslint-disable no-script-url */
 /* eslint-disable jsx-a11y/anchor-is-valid */
 
-import { useCallback, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 
-import { Widget, WidgetType, AOI_VIEW_TYPE_CONSOLIDATED } from '../../utils/widgets/common';
+import {
+  Widget,
+  WidgetType,
+  PrimeEvent,
+  AOI_VIEW_TYPE_CONSOLIDATED,
+} from '../../utils/widgets/common';
 import {
   CoursesAndPathWidgetAttributes,
   PrimeLearningObject,
@@ -28,7 +33,6 @@ import {
 import { getALMAccount, getALMConfig } from '../../utils/global';
 import { IRestAdapterAjaxOptions, QueryParams, RestAdapter } from '../../utils/restAdapter';
 import { enrollTraining, getTraining } from '../../utils/lo-utils';
-import { GetTranslation } from '../../utils/translationService';
 import {
   getItemIndexFromList,
   getMaxItemsToFetchForWidget,
@@ -46,7 +50,8 @@ import {
 } from '../../utils/constants';
 import { DEFUALT_LO_INCLUDE } from '../../common/ALMCustomHooks';
 import APIServiceInstance from '../../common/APIService';
-import { calculatePaginationState } from '../../utils/widgets/utils';
+import { calculatePaginationState, isPrimeLearningObject } from '../../utils/widgets/utils';
+import { getEnrollmentErrorMessage } from '../../utils/instance';
 
 const sortMap: { [ref: string]: string } = {
   [WidgetType.MYLEARNING]: SORT_DATE_ENROLLED_PARAM,
@@ -65,7 +70,6 @@ const recommendationTypeMap: { [ref: string]: string } = {
 const canHideWidgetList = [
   WidgetType.ADMIN_RECO,
   WidgetType.RECOMMENDATIONS_STRIP,
-  WidgetType.BOOKMARKS,
   WidgetType.AOI_RECO,
 ];
 
@@ -105,18 +109,17 @@ export const useCoursePathWidget = (widget: Widget) => {
   } = state;
 
   const incrementCallNumber = 1;
-  const optionNumberLimit = 10;
 
   const updateState = (newState: Partial<typeof state>) => {
     setState(prevState => ({ ...prevState, ...newState }));
   };
 
-  const handleFetchError = (isSelectedLoIds: boolean, error?: any) => {
+  const handleFetchError = (hasMoreSelectedLoIds: boolean, error?: any) => {
     if (error) {
       console.log('Result fetching failed', error);
     }
     setState(prevState => ({ ...prevState, callFailed: true, fetchingData: false }));
-    parseResponseFromAPI({ trainings: [], next: '' }, isSelectedLoIds);
+    parseResponseFromAPI({ trainings: [], next: '' }, hasMoreSelectedLoIds);
   };
 
   const fetchMore = async (query: string = '') => {
@@ -124,15 +127,14 @@ export const useCoursePathWidget = (widget: Widget) => {
       return;
     }
     let widgetInfo = widget.attributes as CoursesAndPathWidgetAttributes;
-    if (widgetInfo.loIds?.length && widgetInfo.loIds.length < optionNumberLimit * callNumber) {
+    if (widgetInfo.loIds?.length && widgetInfo.loIds.length <= pageLimit * callNumber) {
       return;
     }
 
     setState(prevState => ({ ...prevState, fetchingData: true }));
 
-    const { source, loIds } = widgetInfo;
-    const sourceDetails = (widgetInfo as any).sourceDetails;
-    const isSelectedLoIds = loIds && loIds.length > 0 ? true : false;
+    const { source, loIds, loTypes, sourceDetails } = widgetInfo;
+    const hasMoreSelectedLoIds = !!loIds?.length && pageLimit * (callNumber + 1) < loIds.length;
 
     // Prepare filter parameters
     let paginatedLoIds = undefined;
@@ -147,13 +149,32 @@ export const useCoursePathWidget = (widget: Widget) => {
       page: callNumber,
     };
 
+    // Source-based filters authored for Courses and Paths; other strips keep their fixed values
+    const useSourceFilters = widget.widgetRef === WidgetType.COURSES_AND_PATHS && !loIds?.length;
+    const authoredSort = useSourceFilters ? widgetInfo.sort : undefined;
+    const authoredLearnerState = useSourceFilters ? widgetInfo.learnerState : undefined;
+    const authoredTagName = useSourceFilters ? widgetInfo.tagName : undefined;
+    const authoredPartitionOrder = useSourceFilters
+      ? widgetInfo.preferredSortPartitionOrder
+      : undefined;
+
     let trainingFilters: WidgetTrainingFilters = {
       loIds: paginatedLoIds,
       source,
       sourceDetails,
-      learnerState: learnerStateMap[widget.widgetRef] || undefined,
-      sort: sortMap[widget.widgetRef] || SORT_MOST_RECOMMENDED_PARAM,
+      learnerState: authoredLearnerState?.length
+        ? authoredLearnerState
+        : learnerStateMap[widget.widgetRef] || undefined,
+      sort: authoredSort || sortMap[widget.widgetRef] || SORT_MOST_RECOMMENDED_PARAM,
+      loTypes: loTypes && loTypes.length > 0 ? loTypes : undefined,
+      includeEnrolledChildLOs: widget.widgetRef === WidgetType.COURSES_AND_PATHS || undefined,
     };
+    if (authoredTagName?.length) {
+      trainingFilters.tagName = authoredTagName;
+    }
+    if (authoredPartitionOrder?.length) {
+      trainingFilters.preferredSortPartitionOrder = authoredPartitionOrder;
+    }
     let recommendationFilters: WidgetRecommendationFilters = {
       recommendationType: '',
       sort: sortMap[widget.widgetRef] || SORT_MOST_RECOMMENDED_PARAM,
@@ -248,12 +269,12 @@ export const useCoursePathWidget = (widget: Widget) => {
           break;
       }
       if (response) {
-        parseResponseFromAPI(response, isSelectedLoIds);
+        parseResponseFromAPI(response, hasMoreSelectedLoIds);
       } else {
-        handleFetchError(isSelectedLoIds);
+        handleFetchError(hasMoreSelectedLoIds);
       }
     } catch (reason) {
-      handleFetchError(isSelectedLoIds, reason);
+      handleFetchError(hasMoreSelectedLoIds, reason);
     }
   };
 
@@ -263,7 +284,7 @@ export const useCoursePathWidget = (widget: Widget) => {
       next: string;
       meta?: any;
     },
-    isSelectedLoIds: boolean
+    hasMoreSelectedLoIds: boolean
   ) => {
     const { trainings, next, meta } = response;
 
@@ -284,7 +305,7 @@ export const useCoursePathWidget = (widget: Widget) => {
     // Calculate pagination state using helper function
     const paginationState = calculatePaginationState(
       next,
-      isSelectedLoIds,
+      hasMoreSelectedLoIds,
       totalFetched,
       pageLimit,
       maxItemToFetch,
@@ -317,10 +338,11 @@ export const useCoursePathWidget = (widget: Widget) => {
           method: 'POST',
         });
 
-        setState(prevState => {
-          const list = updateLOBookmark([...prevState.items], loId, true, true);
-          return { ...prevState, items: list };
-        });
+        document.dispatchEvent(
+          new CustomEvent(PrimeEvent.ALM_EB_BOOKMARK_CHANGED, {
+            detail: { loId, isBookmarked: true },
+          })
+        );
       } catch {
         throw new Error();
       }
@@ -336,16 +358,52 @@ export const useCoursePathWidget = (widget: Widget) => {
           method: 'DELETE',
         });
 
-        setState(prevState => {
-          const list = updateLOBookmark([...prevState.items], loId, false, true);
-          return { ...prevState, items: list };
-        });
+        document.dispatchEvent(
+          new CustomEvent(PrimeEvent.ALM_EB_BOOKMARK_CHANGED, {
+            detail: { loId, isBookmarked: false },
+          })
+        );
       } catch {
         throw new Error();
       }
     },
     [items.length]
   );
+
+  useEffect(() => {
+    const handleBookmarkChanged = (e: Event) => {
+      if (widget.widgetRef === WidgetType.BOOKMARKS) {
+        setState(prevState => ({
+          ...prevState,
+          items: [],
+          currentOffset: null,
+          currentCursor: null,
+          fetchedAll: false,
+          totalFetched: 0,
+          callNumber: 0,
+          hideList: false,
+        }));
+      } else {
+        const { loId, isBookmarked } = (e as CustomEvent<{ loId: string; isBookmarked: boolean }>)
+          .detail;
+        setState(prevState => {
+          const currentItems = prevState.items as any[];
+          const isPrimeLO = !isPrimeLearningObject(currentItems[0]?.learningObject);
+          const exists = currentItems.some(item =>
+            isPrimeLO ? item.id === loId : item.learningObject?.id === loId
+          );
+          if (!exists) return prevState;
+          const list = updateLOBookmark([...currentItems], loId, isBookmarked, isPrimeLO);
+          return { ...prevState, items: list };
+        });
+      }
+    };
+
+    document.addEventListener(PrimeEvent.ALM_EB_BOOKMARK_CHANGED, handleBookmarkChanged);
+    return () => {
+      document.removeEventListener(PrimeEvent.ALM_EB_BOOKMARK_CHANGED, handleBookmarkChanged);
+    };
+  }, [widget.widgetRef]);
 
   const updateLearningObject = async (loId: string): Promise<PrimeLearningObject | Error> => {
     try {
@@ -375,7 +433,7 @@ export const useCoursePathWidget = (widget: Widget) => {
         await enrollTraining(loId, loInstanceId, headers);
         return updateLearningObject(loId);
       } catch (error: any) {
-        throw new Error(GetTranslation('alm.enrollment.error'));
+        throw new Error(getEnrollmentErrorMessage(error));
       }
     },
     // eslint-disable-next-line react-hooks/exhaustive-deps

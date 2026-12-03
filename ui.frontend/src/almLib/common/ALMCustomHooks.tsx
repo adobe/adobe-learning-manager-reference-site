@@ -14,7 +14,9 @@ import {
   MaxPrice,
   PaginationParams,
   PrimeCatalog,
+  PrimeEvaluationResult,
   PrimeLearningObject,
+  PrimeRubricAssessment,
   PrimeUser,
   PrimeUserBadge,
   PRLCriteria,
@@ -191,6 +193,8 @@ class ALMCustomHooks implements ICustomHooks {
       learnerState,
       bookmarks,
       sort,
+      tagName,
+      preferredSortPartitionOrder,
       subLOsLang,
       externalCertifications,
       enrollmentType,
@@ -199,6 +203,7 @@ class ALMCustomHooks implements ICustomHooks {
       loTypes,
       include,
       recommendationConfig,
+      includeEnrolledChildLOs,
     } = filters;
     const { cursor, offset, pageLimit } = pagination;
 
@@ -209,28 +214,27 @@ class ALMCustomHooks implements ICustomHooks {
     if (loIds && loIds.length > 0) {
       body['ids'] = loIds;
     } else {
+      const sourceItems = Array.isArray(sourceDetails)
+        ? sourceDetails.filter(Boolean)
+        : [sourceDetails];
+      const sourceNames = sourceItems.map(item => (typeof item === 'string' ? item : item?.name));
       if (source === WIDGET_SOURCE.PRODUCT_SOURCE) {
-        body['filter.recommendationProducts'] = [
-          {
-            name: sourceDetails?.name || sourceDetails,
-            levels: [],
-          },
-        ];
+        body['filter.recommendationProducts'] = (
+          sourceNames.length ? sourceNames : [undefined]
+        ).map(name => ({ name, levels: [] }));
       } else if (source === WIDGET_SOURCE.ROLE_SOURCE) {
-        body['filter.recommendationRoles'] = [
-          {
-            name: sourceDetails?.name || sourceDetails,
-            levels: [],
-          },
-        ];
+        body['filter.recommendationRoles'] = (sourceNames.length ? sourceNames : [undefined]).map(
+          name => ({ name, levels: [] })
+        );
       } else if (source === WIDGET_SOURCE.CATALOG_SOURCE) {
-        const catalogIds =
-          sourceDetails?.id || sourceDetails ? [sourceDetails.id || sourceDetails] : [];
-        body['filter.catalogIds'] = catalogIds;
+        body['filter.catalogIds'] = sourceItems.flatMap(item => {
+          const ids = typeof item === 'string' ? item : item?.id;
+          return ids ? ([] as string[]).concat(ids) : [];
+        });
       } else if (source === WIDGET_SOURCE.SKILL_SOURCE) {
-        const skillName = sourceDetails?.name || sourceDetails;
-        if (skillName) {
-          body['filter.skillName'] = [skillName];
+        const skillNames = sourceNames.filter(Boolean);
+        if (skillNames.length) {
+          body['filter.skillName'] = skillNames;
         }
       }
     }
@@ -239,9 +243,19 @@ class ALMCustomHooks implements ICustomHooks {
     body['filter.loTypes'] = loTypes || [COURSE, LEARNING_PROGRAM, CERTIFICATION, 'jobAid'];
     body['filter.ignoreEnhancedLP'] = false;
 
+    // API rejects other filters alongside filter.bookmarks
+    if (includeEnrolledChildLOs && !bookmarks) {
+      const userResponse = await getALMUser();
+      body['filter.ignoreHigherOrderLOEnrollment'] =
+        userResponse?.user?.account?.searchEnrolledChildLo || false;
+    }
+
     // Apply learner state filter if provided
     if (learnerState && learnerState.length > 0) {
       body['filter.learnerState'] = learnerState;
+    }
+    if (tagName && tagName.length > 0) {
+      body['filter.tagName'] = tagName;
     }
     // Apply additional filters
     if (bookmarks) {
@@ -273,7 +287,16 @@ class ALMCustomHooks implements ICustomHooks {
     // Set up params
     params['enforcedFields[learningObject]'] = enforcedFieldsLO || includeParams;
     params['include'] = include || DEFUALT_LO_INCLUDE;
-    params['sort'] = sort;
+    // Sorting on progress with a preferred state order replaces the sort param
+    if (
+      sort === 'progress' &&
+      preferredSortPartitionOrder &&
+      preferredSortPartitionOrder.length > 0
+    ) {
+      params['preferredSortPartitionOrder'] = preferredSortPartitionOrder.join(',');
+    } else {
+      params['sort'] = sort;
+    }
     params['page[limit]'] = pageLimit;
 
     // Add pagination params
@@ -641,6 +664,29 @@ class ALMCustomHooks implements ICustomHooks {
       url: `${this.primeApiURL}learningObjects/${trainingId}/instances/${instanceId}/summary`,
     });
     return JsonApiParse(response);
+  }
+  async getRubricAssessment(
+    loId: string,
+    loResourceId: string,
+    locale?: string
+  ): Promise<PrimeRubricAssessment | null> {
+    const response = await RestAdapter.get({
+      url: `${this.primeApiURL}learningObjects/${loId}/loResources/${loResourceId}/rubric`,
+      params: locale ? { locale } : undefined,
+    });
+    const parsedResponse = JsonApiParse(response);
+    return (parsedResponse as any).rubricAssessment || null;
+  }
+  async getEvaluationResult(
+    loResourceGradeId: string,
+    locale?: string
+  ): Promise<PrimeEvaluationResult | null> {
+    const response = await RestAdapter.get({
+      url: `${this.primeApiURL}loResourceGrades/${loResourceGradeId}/evaluationResult`,
+      params: locale ? { locale } : undefined,
+    });
+    const parsedResponse = JsonApiParse(response);
+    return (parsedResponse as any).evaluationResult || null;
   }
   async enrollToTraining(params: QueryParams = {}, headers: Record<string, string> = {}) {
     const response = await RestAdapter.post({

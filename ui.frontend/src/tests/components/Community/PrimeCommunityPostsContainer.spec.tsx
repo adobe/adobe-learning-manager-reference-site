@@ -9,9 +9,15 @@ the License is distributed on an "AS IS" BASIS, WITHOUT WARRANTIES OR REPRESENTA
 OF ANY KIND, either express or implied. See the License for the specific language
 governing permissions and limitations under the License.
 */
-jest.mock('@adobe/react-spectrum', () => ({
-  lightTheme: {},
+jest.mock('@react-spectrum/theme-light', () => ({
+  theme: {},
+}));
+
+jest.mock('@react-spectrum/provider', () => ({
   Provider: ({ children }: any) => <>{children}</>,
+}));
+
+jest.mock('@react-spectrum/button', () => ({
   Button: ({ children, onPress }: any) => (
     <button data-testid="load-more-btn" onClick={onPress}>{children}</button>
   ),

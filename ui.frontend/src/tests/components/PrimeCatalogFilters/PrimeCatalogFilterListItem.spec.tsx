@@ -26,8 +26,7 @@ jest.mock('@components/Common/ALMLoader', () => ({
 }));
 
 // Stub SearchField to expose onChange/onClear without depending on React Spectrum internals
-jest.mock('@adobe/react-spectrum', () => ({
-  ...jest.requireActual('@adobe/react-spectrum'),
+jest.mock('@react-spectrum/searchfield', () => ({
   SearchField: ({ onChange, onClear, placeholder, 'data-automationid': automationId }: any) => (
     <>
       <input

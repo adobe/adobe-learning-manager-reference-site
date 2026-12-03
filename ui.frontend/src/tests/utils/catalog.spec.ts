@@ -691,6 +691,39 @@ describe('catalog utilities', () => {
   });
 
   describe('getFiltersObjectForESApi', () => {
+    it.each([null, {}, { products: {}, roles: {} }, { enabled: false }])(
+      'omits role and product filters without enabled account PRL settings: %j',
+      criteria => {
+        const filterState = createMockFilterState({
+          roles: 'qe',
+          products: 'Photoshop',
+          levels: 'Beginner',
+        });
+        const result = getFiltersObjectForESApi(filterState, criteria as any);
+
+        expect(result.terms.recommendationRoleNames).toBeUndefined();
+        expect(result.terms.recommendationProductNames).toBeUndefined();
+        expect(result.terms.recommendationRoleLevels).toBeUndefined();
+        expect(result.terms.recommendationProductLevels).toBeUndefined();
+      }
+    );
+
+    it('retains enabled PRL level filters alongside source names', () => {
+      const filterState = createMockFilterState({
+        roles: 'qe',
+        products: 'Photoshop',
+        levels: 'Beginner',
+      });
+      const result = getFiltersObjectForESApi(filterState, {
+        enabled: true,
+        products: { enabled: true, levelsEnabled: true },
+        roles: { enabled: true, levelsEnabled: true },
+      } as any);
+
+      expect(result.terms.recommendationRoleLevels).toEqual(['Beginner']);
+      expect(result.terms.recommendationProductLevels).toEqual(['Beginner']);
+    });
+
     it('should build filter object for Elasticsearch', () => {
       const filterState = createMockFilterState({
         loTypes: 'course,certification',

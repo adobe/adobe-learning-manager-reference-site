@@ -15,6 +15,17 @@ governing permissions and limitations under the License.
   cursor: pointer;
 }
 
+/* Clamp the first instructor's name to one line with an ellipsis + tooltip while
+   keeping the "+N more" badge (which has its own data-title) visible after it. */
+.instructorName {
+  display: inline-block;
+  max-width: 150px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  vertical-align: bottom;
+}
+
 .tooltip {
   position: relative;
   text-decoration: underline;

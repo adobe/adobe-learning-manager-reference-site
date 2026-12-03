@@ -37,7 +37,7 @@ jest.mock('@almLib/utils/translationService', () => ({
 jest.mock('@almLib/utils/widgets/base/EventHandlingBase', () => ({
   GetAllCatalogGroupFilterLink: jest.fn(() => '/catalog/groups'),
   GetCatalogPageLink: jest.fn(() => '/catalog'),
-  GetCatalogPageLinkWithBookmarks: jest.fn(() => '/catalog/bookmarks'),
+  GetSavedByMePageLink: jest.fn(() => '/savedByMe'),
   GetMyLearningPageLink: jest.fn(() => '/mylearning'),
   GetSkillsPageLink: jest.fn(() => '/skills'),
   SendLinkEvent: jest.fn(),
@@ -74,6 +74,7 @@ jest.mock('@almLib/utils/global', () => ({
   getALMObject: jest.fn(() => ({
     isPrimeUserLoggedIn: () => true,
     navigateToMyLearningPage: jest.fn(),
+    navigateToSavedByMePage: jest.fn(),
     navigateToCatalogPage: jest.fn(),
     navigateToSkillsPage: jest.fn(),
     navigateToHomePage: jest.fn(),
@@ -147,7 +148,7 @@ import {
   injectCss,
   extractTextFromReactNode,
   // setupALMConfigEventListener, // Skip complex event listeners for now
-  // setupHTMLWidgetNavigationListener,
+  setupHTMLWidgetNavigationListener,
   calculatePaginationState,
   fixWidgetAttributes,
   COURSE,
@@ -157,7 +158,7 @@ import {
   WIDGET_REF_MAP,
   WIDGET_REF_MAP_NAME,
 } from '@almLib/utils/widgets/utils';
-import { Widget, WidgetType, IThemeData } from '@almLib/utils/widgets/common';
+import { Widget, WidgetType, IThemeData, PrimeEvent } from '@almLib/utils/widgets/common';
 import { PrimeLearningObject, PrimeLearningObjectInstance } from '@models/PrimeModels';
 import { RestAdapter } from '@almLib/utils/restAdapter';
 
@@ -995,6 +996,22 @@ describe('utils/widgets/utils.ts', () => {
         expect(heading.icon).not.toBeNull();
         expect(heading.showNewTag).toBeTruthy();
       });
+
+      it('uses a custom page title and description for personalized paths', () => {
+        const widget = {
+          widgetRef: WidgetType.PERSONALIZED_PATH_STRIP,
+          attributes: { title: 'My Paths', description: 'Paths from my team' },
+        } as Widget;
+        const heading = getHeading(widget, mockAccount);
+        expect(heading.name).toBe('My Paths');
+        expect(heading.description).toBe('Paths from my team');
+      });
+
+      it('keeps the homepage heading for personalized paths without a custom title', () => {
+        const widget = { widgetRef: WidgetType.PERSONALIZED_PATH_STRIP } as Widget;
+        const heading = getHeading(widget, mockAccount);
+        expect(heading.name).toBe('alm.strip.personalizedpath.title');
+      });
     });
   });
 
@@ -1412,7 +1429,7 @@ describe('utils/widgets/utils.ts', () => {
         expect(result.fetchedAll).toBe(true);
       });
 
-      it('should mark fetched all when next URL is empty regardless of isSelectedLoIds', () => {
+      it('should not mark fetched all when next URL is empty but selected id slices remain', () => {
         const result = calculatePaginationState(
           '',
           true,
@@ -1424,9 +1441,57 @@ describe('utils/widgets/utils.ts', () => {
           undefined
         );
 
-        // isSelectedLoIds is not used by calculatePaginationState; empty next always means fetchedAll
+        // Selected-id queries return no next link; pagination continues through the remaining id slices
+        expect(result.fetchedAll).toBe(false);
+      });
+
+      it('should mark fetched all at maxItemToFetch even when selected id slices remain', () => {
+        const result = calculatePaginationState('', true, 10, 5, 15, null, null, undefined);
+
         expect(result.fetchedAll).toBe(true);
       });
+
+      it.each([
+        [5, 1],
+        [10, 1],
+        [20, 2],
+        [25, 3],
+      ])(
+        'should fetch all %i selected ids in %i non-empty slice(s) and then stop',
+        (idCount, expectedSlices) => {
+          // Mirrors the selected-id slicing in useALMCoursePathWidget / useALMCategoryWidget
+          const pageLimit = 10;
+          const ids = Array.from({ length: idCount }, (_, i) => `id${i}`);
+          const slices: string[][] = [];
+          let callNumber = 0;
+          let totalFetched = 0;
+          let fetchedAll = false;
+
+          while (!fetchedAll && callNumber < 100) {
+            if (ids.length < pageLimit * callNumber) break;
+            slices.push(ids.slice(pageLimit * callNumber, pageLimit * callNumber + pageLimit));
+            const hasMoreSelectedIds = pageLimit * (callNumber + 1) < ids.length;
+            const state = calculatePaginationState(
+              '',
+              hasMoreSelectedIds,
+              totalFetched,
+              pageLimit,
+              undefined,
+              null,
+              null,
+              undefined
+            );
+            totalFetched = state.totalFetched;
+            fetchedAll = state.fetchedAll;
+            callNumber++;
+          }
+
+          expect(slices).toHaveLength(expectedSlices);
+          expect(slices.every(slice => slice.length > 0)).toBe(true);
+          expect(slices.flat()).toHaveLength(idCount);
+          expect(fetchedAll).toBe(true);
+        }
+      );
 
       it('should handle invalid next URL gracefully', () => {
         const result = calculatePaginationState(
@@ -1444,6 +1509,48 @@ describe('utils/widgets/utils.ts', () => {
         // so cursor/offset are not updated and fetchedAll remains false
         expect(result.fetchedAll).toBe(false);
       });
+    });
+  });
+
+  describe('setupHTMLWidgetNavigationListener', () => {
+    const widgets = { w1: { id: 'w1' } } as any;
+
+    it('navigates to the Saved by Me page for a SAVED_BY_ME navigation request', () => {
+      const mockNavigateToSavedByMePage = jest.fn();
+      (getALMObject as jest.Mock).mockReturnValue({
+        navigateToSavedByMePage: mockNavigateToSavedByMePage,
+      });
+
+      const cleanup = setupHTMLWidgetNavigationListener(widgets);
+
+      document.dispatchEvent(
+        new CustomEvent(PrimeEvent.ALM_EB_NAVIGATE, {
+          detail: { widgetId: 'w1', navigateToPage: 'SAVED_BY_ME' },
+        })
+      );
+
+      expect(mockNavigateToSavedByMePage).toHaveBeenCalledTimes(1);
+
+      cleanup();
+    });
+
+    it('does not navigate for an unrecognized widgetId', () => {
+      const mockNavigateToSavedByMePage = jest.fn();
+      (getALMObject as jest.Mock).mockReturnValue({
+        navigateToSavedByMePage: mockNavigateToSavedByMePage,
+      });
+
+      const cleanup = setupHTMLWidgetNavigationListener(widgets);
+
+      document.dispatchEvent(
+        new CustomEvent(PrimeEvent.ALM_EB_NAVIGATE, {
+          detail: { widgetId: 'unknown-widget', navigateToPage: 'SAVED_BY_ME' },
+        })
+      );
+
+      expect(mockNavigateToSavedByMePage).not.toHaveBeenCalled();
+
+      cleanup();
     });
   });
 });

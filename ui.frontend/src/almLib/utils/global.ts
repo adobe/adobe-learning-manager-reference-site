@@ -20,7 +20,8 @@ import { RestAdapter } from './restAdapter';
 import { convertToLearnerDesktopParams } from './urlConv';
 import { InitThemeData } from './themes';
 import { SetupAccountTerminologies } from './translationService';
-import { darkTheme, lightTheme } from '@adobe/react-spectrum';
+import { theme as darkTheme } from '@react-spectrum/theme-dark';
+import { theme as lightTheme } from '@react-spectrum/theme-light';
 import {
   ALM_LEARNER_UPDATE_URL,
   AUTHOR_ID_STR,
@@ -45,7 +46,7 @@ import { SendLinkEvent } from './widgets/base/EventHandlingBase';
 import { CatalogFilterState } from '../store/reducers/catalog';
 import { convertStringToObject } from './catalog';
 import { initWidgetHelperALM } from './widgetHelperALM';
-import { JNLExperienceBuilderConfig } from '../models';
+import { JNLExperienceBuilderConfig, JNLPublicContentConfig } from '../models';
 import { storeActionInNonLoggedMode } from './overview';
 const _fontLoading = require('./fontLoading');
 
@@ -89,6 +90,8 @@ export interface PrimeThemeData {
 }
 
 export interface PrimeConfig {
+  accountId?: string;
+  authorMode?: boolean;
   almBaseURL: string;
   primeApiURL: string;
   primeCdnTrainingBaseEndpoint: string;
@@ -113,6 +116,7 @@ export interface PrimeConfig {
   graphqlProxyPath: string;
   usageType: 'aem-sites' | 'aem-es' | 'aem-commerce';
   accountData: string;
+  useSyncedAccountData?: boolean;
   commerceStoreName: string;
   frontendResourcesPath: string;
   mountingPoints: {
@@ -136,6 +140,8 @@ export interface PrimeConfig {
   customLoaderImage?: string;
   guest?: boolean;
   nonLoggedInEBConfig?: JNLExperienceBuilderConfig;
+  nlPublicContentConfig?: JNLPublicContentConfig;
+  customDomain: string;
 }
 
 export interface HomePageLayoutConfig {
@@ -176,6 +182,8 @@ export interface ALM {
   navigateToCustomPage: Function;
   navigateToTrainingOverviewPage: Function;
   navigateToInstancePage: Function;
+  navigateToModulePage: Function;
+  updateModuleIdInUrl: Function;
   navigateToBoardDetailsPage: Function;
   navigateToBoardsPage: Function;
   navigateToBadgesPage: Function;
@@ -185,6 +193,7 @@ export interface ALM {
   navigateToHomePage: Function;
   navigateToSocial: Function;
   navigateToMyLearningPage: Function;
+  navigateToSavedByMePage?: Function;
   navigateToLeaderboardPage: Function;
   navigateToExternalLearningPage: Function;
   navigateToAddExternalLearningPage: Function;
@@ -353,6 +362,8 @@ export const isUserLoggedIn = () => {
   return getALMObject().isPrimeUserLoggedIn();
 };
 
+export const isAnonymousES = () => getALMConfig().usageType === 'aem-es' && !isUserLoggedIn();
+
 export const redirectToLoginAndAbort = (forceRedirect = false) => {
   if (forceRedirect || !isUserLoggedIn()) {
     getALMObject().handleLogIn();
@@ -520,18 +531,14 @@ export const getRegistrationsURLs = (accountConfig: any, almDomain: string) => {
   const epId = queryParams['groupid'];
   const ipId = queryParams['ipId'];
   const accesskey = queryParams['accesskey'];
-  let domain = window.location.origin;
-  if (domain.indexOf('localhost') !== -1) {
-    domain = almDomain;
-  }
   let signUpURL = '';
   let signInURL = '';
   if (ipId) {
-    signUpURL = `${domain}/accountiplogin?ipId=${ipId}&accesskey=${accesskey}`;
+    signUpURL = `${almDomain}/accountiplogin?ipId=${ipId}&accesskey=${accesskey}`;
     signInURL = signUpURL;
   } else if (epId) {
-    signUpURL = `${domain}/eplogin?groupid=${epId}&accesskey=${accesskey}`;
-    signInURL = `${domain}/accounteplogin?epId=${epId}&accesskey=${accesskey}`;
+    signUpURL = `${almDomain}/eplogin?groupid=${epId}&accesskey=${accesskey}`;
+    signInURL = `${almDomain}/accounteplogin?epId=${epId}&accesskey=${accesskey}`;
   } else {
     signUpURL = registrationProfile.signUpURL;
     signInURL = registrationProfile.signInURL;

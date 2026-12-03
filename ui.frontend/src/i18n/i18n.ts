@@ -81,6 +81,7 @@ export default async () => {
     }
   }
 
-  SetupTranslations(translations);
-  return { locale: computedLocale, messages: JSON.parse(translations) };
+  const messages = { ...trans, ...JSON.parse(translations) };
+  SetupTranslations(JSON.stringify(messages));
+  return { locale: computedLocale, messages };
 };

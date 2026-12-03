@@ -125,6 +125,9 @@ import { useCatalog } from '@hooks/catalog/useCatalog';
 import APIServiceInstance from '@common/APIService';
 import * as loUtils from '@utils/lo-utils';
 import * as restAdapterModule from '@utils/restAdapter';
+import { defaultSearchInDropdownList } from '@almStore/reducers/catalog';
+import { PrimeDispatchEvent } from '@utils/widgets/base/EventHandlingBase';
+import { updateLOBookmark } from '@components/Widgets/ALMPrimeStrip/ALMPrimeStrip.helper';
 
 const mockGetTrainings = APIServiceInstance.getTrainings as jest.MockedFunction<typeof APIServiceInstance.getTrainings>;
 const mockLoadMoreTrainings = APIServiceInstance.loadMoreTrainings as jest.MockedFunction<typeof APIServiceInstance.loadMoreTrainings>;
@@ -152,6 +155,7 @@ function createMockStore(overrides: any = {}) {
 function renderHook(storeOverrides: any = {}) {
   const result: any = { current: null };
   const store = createMockStore(storeOverrides);
+  const dispatchSpy = jest.spyOn(store, 'dispatch');
   const container = document.createElement('div');
   document.body.appendChild(container);
 
@@ -172,6 +176,7 @@ function renderHook(storeOverrides: any = {}) {
   return {
     result,
     store,
+    dispatchSpy,
     unmount: () => {
       act(() => { ReactDOM.unmountComponentAtNode(container); });
       container.parentNode?.removeChild(container);
@@ -182,6 +187,9 @@ function renderHook(storeOverrides: any = {}) {
 describe('useCatalog', () => {
   beforeEach(() => {
     jest.useFakeTimers();
+    defaultSearchInDropdownList.forEach(item => {
+      item.checked = false;
+    });
     // resetMocks:true clears jest.fn() factory implementations — restore them here
     (require('@utils/global').getPageAttributes as jest.Mock).mockReturnValue(null);
     (require('@utils/global').getQueryParamsFromUrl as jest.Mock).mockReturnValue({});
@@ -224,6 +232,41 @@ describe('useCatalog', () => {
     jest.useRealTimers();
   });
 
+  it.each(['true', 'false'])('resolves mounted filter configuration before paint: %s', showFilters => {
+    const getPageAttributes = require('@utils/global').getPageAttributes as jest.Mock;
+    getPageAttributes.mockImplementation(
+      () => document.querySelector<HTMLElement>('.catalog__container')?.dataset
+    );
+    const container = document.createElement('div');
+    document.body.appendChild(container);
+
+    function CatalogProbe() {
+      const { catalogAttributes } = useCatalog();
+      return (
+        <div className="catalog__container" data-show-filters={showFilters}>
+          <output>{catalogAttributes?.showFilters}</output>
+        </div>
+      );
+    }
+
+    try {
+      act(() => {
+        ReactDOM.render(
+          <Provider store={createMockStore()}>
+            <CatalogProbe />
+          </Provider>,
+          container
+        );
+      });
+
+      expect(container.querySelector('output')?.textContent).toBe(showFilters);
+      expect(mockGetTrainings).not.toHaveBeenCalled();
+    } finally {
+      act(() => { ReactDOM.unmountComponentAtNode(container); });
+      container.remove();
+    }
+  });
+
   describe('fetchTrainings', () => {
     it('fetchTrainings_onMount_callsGetTrainings', async () => {
       renderHook();
@@ -252,6 +295,40 @@ describe('useCatalog', () => {
 
       expect(result.current.errorCode).toBe(500);
       expect(result.current.isLoading).toBe(false);
+    });
+  });
+
+  describe('fetchTrainings jobaid-loaded event', () => {
+    const mountAndFetch = async () => {
+      renderHook();
+      await act(async () => { jest.runAllTimers(); });
+      await act(async () => { await Promise.resolve(); });
+    };
+
+    it('fetchTrainings_successWithJobAidIdParam_dispatchesTrainingsLoadedEvent', async () => {
+      (require('@utils/global').getQueryParamsFromUrl as jest.Mock).mockReturnValue({ jobAidId: 'jobaid:1' });
+
+      await mountAndFetch();
+
+      expect(PrimeDispatchEvent).toHaveBeenCalledTimes(1);
+      expect(PrimeDispatchEvent).toHaveBeenCalledWith(document, 'ALM_TRAININGS_LOADED', false);
+    });
+
+    it('fetchTrainings_apiErrorWithJobAidIdParam_stillDispatchesTrainingsLoadedEvent', async () => {
+      (require('@utils/global').getQueryParamsFromUrl as jest.Mock).mockReturnValue({ jobAidId: 'jobaid:1' });
+      mockGetTrainings.mockRejectedValue({ status: 500 });
+
+      await mountAndFetch();
+
+      expect(PrimeDispatchEvent).toHaveBeenCalledTimes(1);
+      expect(PrimeDispatchEvent).toHaveBeenCalledWith(document, 'ALM_TRAININGS_LOADED', false);
+    });
+
+    it('fetchTrainings_withoutJobAidIdParam_doesNotDispatchEvent', async () => {
+      await mountAndFetch();
+
+      expect(mockGetTrainings).toHaveBeenCalledTimes(1);
+      expect(PrimeDispatchEvent).not.toHaveBeenCalled();
     });
   });
 
@@ -401,6 +478,55 @@ describe('useCatalog', () => {
       );
     });
 
+    it('addBookmarkHandler_success_dispatchesUpdateTrainingsWithBookmarkedList', async () => {
+      mockRestPost.mockResolvedValue({} as any);
+      (updateLOBookmark as jest.Mock).mockImplementation((list: any[], loId: string, isBookmarked: boolean) =>
+        list.map(t => (t.id === loId ? { ...t, isBookmarked } : t))
+      );
+
+      const { result, dispatchSpy } = renderHook();
+
+      await act(async () => {
+        await result.current.addBookmarkHandler('course:1');
+      });
+
+      expect(updateLOBookmark).toHaveBeenCalledWith([sampleTraining, sampleTraining2], 'course:1', true, true);
+      expect(dispatchSpy).toHaveBeenCalledWith({
+        type: 'UPDATE_TRAININGS',
+        payload: { trainings: [{ ...sampleTraining, isBookmarked: true }, sampleTraining2] },
+      });
+    });
+
+    it('addBookmarkHandler_apiError_doesNotDispatchUpdate', async () => {
+      mockRestPost.mockRejectedValue(new Error('Bookmark failed'));
+
+      const { result, dispatchSpy } = renderHook();
+
+      await expect(
+        act(async () => { await result.current.addBookmarkHandler('course:1'); })
+      ).rejects.toThrow();
+      expect(dispatchSpy).not.toHaveBeenCalled();
+    });
+
+    it('removeBookmarkHandler_success_dispatchesUpdateTrainingsWithUnbookmarkedList', async () => {
+      mockRestDelete.mockResolvedValue({} as any);
+      (updateLOBookmark as jest.Mock).mockImplementation((list: any[], loId: string, isBookmarked: boolean) =>
+        list.map(t => (t.id === loId ? { ...t, isBookmarked } : t))
+      );
+
+      const { result, dispatchSpy } = renderHook();
+
+      await act(async () => {
+        await result.current.removeBookmarkHandler('course:2');
+      });
+
+      expect(updateLOBookmark).toHaveBeenCalledWith([sampleTraining, sampleTraining2], 'course:2', false, true);
+      expect(dispatchSpy).toHaveBeenCalledWith({
+        type: 'UPDATE_TRAININGS',
+        payload: { trainings: [sampleTraining, { ...sampleTraining2, isBookmarked: false }] },
+      });
+    });
+
     it('addBookmarkHandler_apiError_throwsError', async () => {
       mockRestPost.mockRejectedValue(new Error('Bookmark failed'));
 
@@ -440,16 +566,59 @@ describe('useCatalog', () => {
   });
 
   describe('updateSnippet', () => {
-    it('updateSnippet_checkItem_buildsPayloadFromCheckedItems', () => {
-      const { result } = renderHook();
+    const itemByLabel = (label: string) => defaultSearchInDropdownList.find(i => i.label === label)!;
+
+    it('updateSnippet_checkItem_marksItemCheckedAndDispatchesItsValue', () => {
+      const { result, dispatchSpy } = renderHook();
 
       act(() => {
         result.current.updateSnippet(true, { label: 'Course Name' });
       });
 
-      // Function runs without error and the hook's public API remains intact
-      expect(typeof result.current.updateSnippet).toBe('function');
-      expect(typeof result.current.loadMoreTraining).toBe('function');
+      expect(itemByLabel('Course Name').checked).toBe(true);
+      expect(itemByLabel('Description').checked).toBe(false);
+      expect(dispatchSpy).toHaveBeenCalledTimes(1);
+      expect(dispatchSpy).toHaveBeenCalledWith({ type: 'UPDATE_SNIPPET_TYPE', payload: 'name' });
+    });
+
+    it('updateSnippet_checkSecondItem_dispatchesCommaSeparatedValuesInListOrder', () => {
+      const { result, dispatchSpy } = renderHook();
+
+      act(() => {
+        result.current.updateSnippet(true, { label: 'Description' });
+      });
+      act(() => {
+        result.current.updateSnippet(true, { label: 'Course Name' });
+      });
+
+      expect(dispatchSpy).toHaveBeenLastCalledWith({
+        type: 'UPDATE_SNIPPET_TYPE',
+        payload: 'name,description',
+      });
+    });
+
+    it('updateSnippet_uncheckItem_removesItsValueFromPayload', () => {
+      itemByLabel('Course Name').checked = true;
+      itemByLabel('Description').checked = true;
+      const { result, dispatchSpy } = renderHook();
+
+      act(() => {
+        result.current.updateSnippet(false, { label: 'Course Name' });
+      });
+
+      expect(itemByLabel('Course Name').checked).toBe(false);
+      expect(dispatchSpy).toHaveBeenCalledWith({ type: 'UPDATE_SNIPPET_TYPE', payload: 'description' });
+    });
+
+    it('updateSnippet_unknownLabel_changesNothingAndDispatchesEmptyPayload', () => {
+      const { result, dispatchSpy } = renderHook();
+
+      act(() => {
+        result.current.updateSnippet(true, { label: 'Nope' });
+      });
+
+      expect(defaultSearchInDropdownList.every(i => !i.checked)).toBe(true);
+      expect(dispatchSpy).toHaveBeenCalledWith({ type: 'UPDATE_SNIPPET_TYPE', payload: '' });
     });
   });
 
@@ -481,6 +650,82 @@ describe('useCatalog', () => {
       });
 
       expect(mockGetCatalogsByIds).toHaveBeenCalledWith(['cat:1', 'cat:2']);
+    });
+
+    it('hydrateSelectedCatalogs_apiResult_dispatchesSelectedCatalogsKeyedById', async () => {
+      const store = require('../../../store/APIStore').default;
+      store.getState.mockReturnValue({
+        catalog: { filterState: { catalogs: 'cat:1,cat:2' } },
+      });
+      mockGetCatalogsByIds.mockResolvedValue([
+        { id: 'cat:1', name: 'Catalog 1' },
+        { id: 'cat:2', name: 'Catalog 2' },
+      ] as any);
+
+      const { result, dispatchSpy } = renderHook();
+
+      await act(async () => {
+        await result.current.hydrateSelectedCatalogs();
+      });
+
+      expect(dispatchSpy).toHaveBeenCalledTimes(1);
+      expect(dispatchSpy).toHaveBeenCalledWith({
+        type: 'UPDATE_SELECTED_CATALOGS',
+        payload: {
+          'cat:1': { id: 'cat:1', name: 'Catalog 1' },
+          'cat:2': { id: 'cat:2', name: 'Catalog 2' },
+        },
+      });
+    });
+
+    it('hydrateSelectedCatalogs_apiReturnsEmptyList_doesNotDispatch', async () => {
+      const store = require('../../../store/APIStore').default;
+      store.getState.mockReturnValue({ catalog: { filterState: { catalogs: 'cat:1' } } });
+      mockGetCatalogsByIds.mockResolvedValue([] as any);
+
+      const { result, dispatchSpy } = renderHook();
+
+      await act(async () => {
+        await result.current.hydrateSelectedCatalogs();
+      });
+
+      expect(mockGetCatalogsByIds).toHaveBeenCalledTimes(1);
+      expect(dispatchSpy).not.toHaveBeenCalled();
+    });
+
+    it('hydrateSelectedCatalogs_onlyMissingIds_requestedFromApi', async () => {
+      const store = require('../../../store/APIStore').default;
+      store.getState.mockReturnValue({ catalog: { filterState: { catalogs: 'cat:1,cat:2' } } });
+      (require('@utils/global').getPageAttributes as jest.Mock).mockReturnValue({
+        catalogs: { list: [{ value: 'cat:1' }] },
+      });
+      mockGetCatalogsByIds.mockResolvedValue([{ id: 'cat:2', name: 'Catalog 2' }] as any);
+
+      const { result } = renderHook();
+
+      await act(async () => {
+        await result.current.hydrateSelectedCatalogs();
+      });
+
+      expect(mockGetCatalogsByIds).toHaveBeenCalledTimes(1);
+      expect(mockGetCatalogsByIds).toHaveBeenCalledWith(['cat:2']);
+    });
+
+    it('hydrateSelectedCatalogs_allSelectedAlreadyListed_doesNotCallApi', async () => {
+      const store = require('../../../store/APIStore').default;
+      store.getState.mockReturnValue({ catalog: { filterState: { catalogs: 'cat:1' } } });
+      (require('@utils/global').getPageAttributes as jest.Mock).mockReturnValue({
+        catalogs: { list: [{ value: 'cat:1' }] },
+      });
+
+      const { result, dispatchSpy } = renderHook();
+
+      await act(async () => {
+        await result.current.hydrateSelectedCatalogs();
+      });
+
+      expect(mockGetCatalogsByIds).not.toHaveBeenCalled();
+      expect(dispatchSpy).not.toHaveBeenCalled();
     });
   });
 

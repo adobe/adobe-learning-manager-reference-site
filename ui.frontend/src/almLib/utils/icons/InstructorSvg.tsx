@@ -1,0 +1,38 @@
+/**
+Copyright 2021 Adobe. All rights reserved.
+This file is licensed to you under the Apache License, Version 2.0 (the "License");
+you may not use this file except in compliance with the License. You may obtain a copy
+of the License at http://www.apache.org/licenses/LICENSE-2.0
+
+Unless required by applicable law or agreed to in writing, software distributed under
+the License is distributed on an "AS IS" BASIS, WITHOUT WARRANTIES OR REPRESENTATIONS
+OF ANY KIND, either express or implied. See the License for the specific language
+governing permissions and limitations under the License.
+*/
+
+import type { SVGProps } from 'react';
+
+export function INSTRUCTOR_SVG({ className, ...rest }: SVGProps<SVGSVGElement>) {
+  return (
+    <svg
+      width="20"
+      height="20"
+      viewBox="0 0 20 20"
+      fill="none"
+      xmlns="http://www.w3.org/2000/svg"
+      className={className}
+      {...rest}
+    >
+      <path
+        fillRule="evenodd"
+        clipRule="evenodd"
+        d="M7.5002 12.9876C5.40461 12.9876 3.7002 11.283 3.7002 9.18757C3.7002 7.09211 5.40461 5.38757 7.5002 5.38757C9.59578 5.38757 11.3002 7.09211 11.3002 9.18757C11.3002 11.283 9.59578 12.9876 7.5002 12.9876ZM7.5002 7.03757C6.35189 7.03757 5.40546 7.99598 5.40546 9.18757C5.40546 10.3792 6.35189 11.3376 7.5002 11.3376C8.6485 11.3376 9.59493 10.3792 9.59493 9.18757C9.59493 7.99598 8.6485 7.03757 7.5002 7.03757Z"
+      />
+      <path
+        fillRule="evenodd"
+        clipRule="evenodd"
+        d="M4.0002 2.01257C1.97055 2.01257 0.325195 3.65793 0.325195 5.68757V13.3542C0.325195 14.5506 1.02358 15.5839 2.0349 16.0686C1.85962 16.4066 1.74523 16.7684 1.70438 17.1485C1.65621 17.5986 2.01958 17.9446 2.43643 17.9824C2.86273 18.0299 3.28016 17.7374 3.32746 17.3018C3.3939 16.683 3.84135 16.0886 4.59809 15.6385C5.35033 15.1912 6.37373 14.9104 7.5003 14.9104C8.61616 14.9104 9.63466 15.1915 10.3874 15.64C11.1446 16.0911 11.5989 16.6879 11.6742 17.3108C11.7242 17.7242 12.1008 17.9863 12.484 17.9863C12.5085 17.9863 12.5379 17.9855 12.5692 17.9825C12.9879 17.9417 13.3494 17.5901 13.2951 17.139C13.2625 16.8699 13.1953 16.6105 13.0973 16.3626H16.0002C18.0298 16.3626 19.6752 14.7172 19.6752 12.6876V5.68757C19.6752 3.65793 18.0298 2.01257 16.0002 2.01257H4.0002ZM12.1562 15.0126H16.0002C17.2843 15.0126 18.3252 13.9716 18.3252 12.6876V5.68757C18.3252 4.40351 17.2843 3.36257 16.0002 3.36257H4.0002C2.71613 3.36257 1.6752 4.40351 1.6752 5.68757V13.3542C1.6752 14.1248 2.2008 14.7727 2.91306 14.9588C3.11973 14.7734 3.34753 14.602 3.59247 14.4464C4.63455 13.7843 6.01334 13.3876 7.5003 13.3876C8.99634 13.3876 10.3678 13.7748 11.4044 14.4325C11.6787 14.6066 11.931 14.8007 12.1562 15.0126Z"
+      />
+    </svg>
+  );
+}

@@ -22,9 +22,7 @@ jest.mock('@utils/translationService', () => ({
   GetTranslation: jest.fn((key: string) => key),
 }));
 
-jest.mock('@utils/inline_svg', () => ({
-  CLOSE_SVG: () => null,
-}));
+jest.mock('../../../almLib/utils/icons/CloseSvg', () => ({ CLOSE_SVG: () => null }));
 
 const SHOW_MORE = 'alm.text.showMore';
 const SHOW_LESS = 'alm.text.showLess';

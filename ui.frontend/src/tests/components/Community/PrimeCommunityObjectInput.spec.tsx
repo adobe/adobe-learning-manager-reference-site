@@ -81,6 +81,7 @@ import userEvent from '@testing-library/user-event';
 import '@testing-library/jest-dom';
 import { IntlProvider } from 'react-intl';
 import PrimeCommunityObjectInput from '@components/Community/PrimeCommunityObjectInput/PrimeCommunityObjectInput';
+import { PrimeCommunityObjectInput as LazyPrimeCommunityObjectInput } from '@components/Community/PrimeCommunityObjectInput';
 import { BAD_WORD_FOUND } from '@utils/constants';
 import { getAlmConfirmationBadwordParams } from '@utils/social-utils';
 
@@ -323,6 +324,23 @@ describe('PrimeCommunityObjectInput', () => {
     it('is shown on mount when defaultValue is non-empty', () => {
       renderComponent({ defaultValue: 'some content' });
       expect(screen.getByTestId('link-preview')).toBeInTheDocument();
+    });
+  });
+
+  describe('lazy-loaded export', () => {
+    it('resolves the dynamically-imported component and renders it', async () => {
+      const ref = React.createRef<any>();
+      render(
+        <IntlProvider locale="en" messages={messages}>
+          <React.Suspense fallback={<div data-testid="loading" />}>
+            <LazyPrimeCommunityObjectInput
+              primaryActionHandler={jest.fn().mockResolvedValue(undefined)}
+              ref={ref}
+            />
+          </React.Suspense>
+        </IntlProvider>
+      );
+      expect(await screen.findByTestId('react-quill-editor')).toBeInTheDocument();
     });
   });
 });

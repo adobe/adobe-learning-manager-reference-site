@@ -11,7 +11,12 @@ governing permissions and limitations under the License.
 */
 import React, { useEffect, useRef } from 'react';
 import styles from './index.module.css';
-import { Form, Divider, Flex, Provider, darkTheme, lightTheme } from '@adobe/react-spectrum';
+import { Form } from '@react-spectrum/form';
+import { Divider } from '@react-spectrum/divider';
+import { Flex } from '@react-spectrum/layout';
+import { Provider } from '@react-spectrum/provider';
+import { theme as darkTheme } from '@react-spectrum/theme-dark';
+import { theme as lightTheme } from '@react-spectrum/theme-light';
 import { ALMQuestionRenderer } from './components/ALMQuestionRenderer';
 import { FeedbackForm, QuestionType } from '../../models/FeedbackModel';
 import { GetTranslation } from '../../utils/translationService';

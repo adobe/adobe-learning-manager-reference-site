@@ -9,7 +9,7 @@ the License is distributed on an "AS IS" BASIS, WITHOUT WARRANTIES OR REPRESENTA
 OF ANY KIND, either express or implied. See the License for the specific language
 governing permissions and limitations under the License.
 */
-import { ProgressBar } from '@adobe/react-spectrum';
+import { ProgressBar } from '@react-spectrum/progress';
 import React, { useEffect, useRef, useState, useMemo } from 'react';
 import { useIntl } from 'react-intl';
 import {
@@ -29,7 +29,8 @@ import { AlertType } from '../../../common/Alert/AlertDialog';
 import { useAlert } from '../../../common/Alert/useAlert';
 import { ALMStarRating } from '../../ALMRatings';
 import styles from './PrimeTrainingOverviewHeader.module.css';
-import { SHARE_ICON } from '../../../utils/inline_svg';
+
+import { SHARE_ICON } from '../../../utils/icons/ShareIcon';
 import Link from '@spectrum-icons/workflow/Link';
 import Email from '@spectrum-icons/workflow/Email';
 import BookmarkSingleOutline from '@spectrum-icons/workflow/BookmarkSingleOutline';
@@ -411,7 +412,7 @@ const PrimeTrainingOverviewHeader = (props: trainingOverviewProps) => {
               defaultMessage: 'share, menu pop-up',
             })}
           >
-            <span aria-hidden="true">{SHARE_ICON()}</span>
+            <span aria-hidden="true">{<SHARE_ICON />}</span>
             <span className={styles.shareText}>{GetTranslation('alm.text.share')}</span>
           </button>
           {showShareMenu && (

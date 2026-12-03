@@ -33,6 +33,7 @@ import { getFilterNames } from './catalog';
 import { API_REQUEST_CANCEL_TOKEN, FILTER } from './constants';
 import {
   getALMConfig,
+  isUserLoggedIn,
   getQueryParamsFromUrl,
   isAccAltCompletionEnabled,
   updateURLParams,
@@ -357,13 +358,12 @@ export const updateFilterList = (list: any, filtersFromUrl: any, type: string) =
     }
   }
 
+  // Sync checked state to the URL in both directions: lists can be the shared
+  // filtersDefaultState objects, so a stale `checked: true` from another page must be cleared.
   list?.forEach((item: any) => {
-    if (
+    item.checked =
       filtersFromUrlTypeSplitArray?.includes(String(item.value)) ||
-      filtersFromUrlTypeSplitArray?.includes(item.label)
-    ) {
-      item.checked = true;
-    }
+      filtersFromUrlTypeSplitArray?.includes(item.label);
   });
   return list || [];
 };
@@ -408,9 +408,8 @@ export const getDefaultFiltersState = (account?: PrimeAccount) => {
       updateURLParams(urlParamsToUpdate);
     }
   }
-  const guest = getALMConfig().guest;
   if (
-    !guest &&
+    isUserLoggedIn() &&
     account?.enableAiCoach &&
     !filtersDefault.loTypes.list?.some(item => item.value === 'virtualCoach')
   ) {

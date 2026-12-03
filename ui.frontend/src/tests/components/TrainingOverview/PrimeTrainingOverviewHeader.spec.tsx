@@ -10,15 +10,16 @@ OF ANY KIND, either express or implied. See the License for the specific languag
 governing permissions and limitations under the License.
 */
 import React from 'react';
-import { render, screen, fireEvent } from '@testing-library/react';
+import { render, screen, fireEvent, act } from '@testing-library/react';
 import '@testing-library/jest-dom';
 import { IntlProvider } from 'react-intl';
 import { Provider as SpectrumProvider, defaultTheme } from '@adobe/react-spectrum';
 import PrimeTrainingOverviewHeader from '@components/TrainingOverview/PrimeTrainingOverviewHeader/PrimeTrainingOverviewHeader';
 import { PrimeLearningObject, PrimeLearningObjectInstance } from '@models/PrimeModels';
 
+const mockAlmAlert = jest.fn();
 jest.mock('@common/Alert/useAlert', () => ({
-  useAlert: () => [jest.fn()],
+  useAlert: () => [mockAlmAlert],
 }));
 
 jest.mock('@contextProviders/userContextProvider', () => ({
@@ -88,7 +89,8 @@ jest.mock('@utils/dateTime', () => ({
 
 jest.mock('@utils/lo-utils', () => ({
   getCertificationProofPendingMessage: () => 'Proof pending message',
-  getCertificationStatusMessage: () => 'Certification status message',
+  getCertificationStatusMessage: (isExpiring: boolean) =>
+    isExpiring ? 'External cert expiring message' : 'External cert expired message',
   getTrainingLink: (trainingId: string, accountId: string) =>
     `https://example.com/training/${trainingId}?account=${accountId}`,
 }));
@@ -101,9 +103,7 @@ jest.mock('@utils/breadcrumbUtils', () => ({
   getBreadcrumbPath: jest.fn(() => ({ parentPath: [] })),
 }));
 
-jest.mock('@utils/inline_svg', () => ({
-  SHARE_ICON: () => '<svg>Share</svg>',
-}));
+jest.mock('../../../almLib/utils/icons/ShareIcon', () => ({ SHARE_ICON: () => '<svg>Share</svg>' }));
 
 Object.assign(navigator, {
   clipboard: {
@@ -466,6 +466,130 @@ describe('PrimeTrainingOverviewHeader', () => {
       hasSingleActiveInstance.mockReturnValue(false);
       renderComponent({ training: createMockTraining({ enrollment: null }) });
       expect(screen.getAllByText('alm.breadcrumb.all.instances')).toHaveLength(2);
+    });
+  });
+
+  describe('Share menu outside click', () => {
+    const openMenu = () => fireEvent.click(screen.getByText('alm.text.share').closest('button')!);
+
+    it('clickOutsideMenu_closesShareMenu', () => {
+      renderComponent();
+      openMenu();
+      expect(screen.getByText('alm.text.shareUrl')).toBeInTheDocument();
+
+      fireEvent.click(document.body);
+      expect(screen.queryByText('alm.text.shareUrl')).toBeNull();
+    });
+
+    it('clickInsideMenuContainer_keepsShareMenuOpen', () => {
+      const { container } = renderComponent();
+      openMenu();
+
+      fireEvent.click(container.querySelector('[class*="shareMenu"]')!);
+      expect(screen.getByText('alm.text.shareUrl')).toBeInTheDocument();
+    });
+  });
+
+  describe('Copied URL alert', () => {
+    const copyUrl = () => {
+      fireEvent.click(screen.getByText('alm.text.share').closest('button')!);
+      fireEvent.click(screen.getByText('alm.text.shareUrl').closest('button')!);
+    };
+
+    it('noCopy_noAlert', () => {
+      renderComponent();
+      expect(mockAlmAlert).not.toHaveBeenCalled();
+    });
+
+    it('copyUrl_showsSuccessAlertOnce_andAgainOnASecondCopyAfterTheFlagResets', () => {
+      renderComponent();
+      copyUrl();
+      expect(mockAlmAlert).toHaveBeenCalledTimes(1);
+      expect(mockAlmAlert).toHaveBeenCalledWith(true, 'URL copied successfully', 'success');
+
+      act(() => {
+        jest.advanceTimersByTime(2000);
+      });
+      expect(mockAlmAlert).toHaveBeenCalledTimes(1);
+
+      copyUrl();
+      expect(mockAlmAlert).toHaveBeenCalledTimes(2);
+    });
+  });
+
+  describe('External certification expiry status', () => {
+    const externalCert = (extra: any = {}) =>
+      createMockTraining({ loType: 'certification', isExternal: true, gracePeriod: 30, ...extra });
+    const daysFromNow = (days: number) => {
+      const d = new Date();
+      d.setDate(d.getDate() + days);
+      return d.toISOString();
+    };
+
+    it('expiryInPast_enrolled_showsExpiredMessageNotInternalOne', () => {
+      renderComponent({ training: externalCert(), enrollment: { state: 'ENROLLED', previousExpiryDate: daysFromNow(-10) } });
+      expect(screen.getByText('External cert expired message')).toBeInTheDocument();
+      expect(screen.queryByText('msg.validityExpired.internal')).toBeNull();
+      expect(screen.queryByText('Proof pending message')).toBeNull();
+    });
+
+    it('expiryApproachingWithinGrace_enrolled_showsExpiringMessageNotInternalOne', () => {
+      renderComponent({
+        training: externalCert(),
+        enrollment: { state: 'ENROLLED', previousExpiryDate: daysFromNow(5), progressPercent: 50 },
+      });
+      expect(screen.getByText('External cert expiring message')).toBeInTheDocument();
+      expect(screen.queryByText('msg.validityExpiration')).toBeNull();
+    });
+
+    it('expiryApproaching_progress100_fallsBackToRegularStatus', () => {
+      renderComponent({
+        training: externalCert(),
+        enrollment: { state: 'ENROLLED', previousExpiryDate: daysFromNow(5), progressPercent: 100 },
+      });
+      expect(screen.queryByText('External cert expiring message')).toBeNull();
+      expect(screen.getByText('Proof pending message')).toBeInTheDocument();
+    });
+
+    it('expiryInPast_butCompleted_showsCompletedNotExpired', () => {
+      renderComponent({ training: externalCert(), enrollment: { state: 'COMPLETED', previousExpiryDate: daysFromNow(-10) } });
+      expect(screen.queryByText('External cert expired message')).toBeNull();
+      expect(screen.getByText('alm.certification.completed')).toBeInTheDocument();
+    });
+
+    it('noPreviousExpiry_showsRegularProofStatusOnly', () => {
+      renderComponent({ training: externalCert(), enrollment: { state: 'ENROLLED' } });
+      expect(screen.getByText('Proof pending message')).toBeInTheDocument();
+      expect(screen.queryByText('External cert expired message')).toBeNull();
+      expect(screen.queryByText('External cert expiring message')).toBeNull();
+    });
+  });
+
+  describe('Banner background', () => {
+    const headingStyle = (container: HTMLElement, prop: string) =>
+      (container.querySelector('[class*="headingContainer"]') as HTMLElement).style.getPropertyValue(prop);
+
+    it('noBannerUrl_usesSolidColorVariableOnly', () => {
+      const { container } = renderComponent({ bannerUrl: '', color: '#123456' });
+      expect(headingStyle(container, '--header-background-color')).toBe('#123456');
+      expect(headingStyle(container, '--header-background')).toBe('');
+    });
+
+    it('bannerUrl_desktop_usesFadingGradientOverBannerImage', () => {
+      const { container } = renderComponent({ bannerUrl: 'https://cdn.example.com/banner.png' });
+      const bg = headingStyle(container, '--header-background');
+      expect(bg).toContain('rgba(0,0,0,1), rgba(0,0,0,0)');
+      expect(bg).toContain('url("https://cdn.example.com/banner.png")');
+      expect(headingStyle(container, '--header-background-color')).toBe('');
+    });
+
+    it('bannerUrl_mobile_usesUniformDarkOverlay', () => {
+      const { useDeviceTypeContext } = require('@contextProviders/DeviceContextProvider');
+      useDeviceTypeContext.mockReturnValue({ isDesktop: false, isMobile: true, isTablet: false });
+      const { container } = renderComponent({ bannerUrl: 'https://cdn.example.com/banner.png' });
+      const bg = headingStyle(container, '--header-background');
+      expect(bg).toContain('rgba(0,0,0,0.85), rgba(0,0,0,0.85)');
+      expect(bg).toContain('url("https://cdn.example.com/banner.png")');
     });
   });
 

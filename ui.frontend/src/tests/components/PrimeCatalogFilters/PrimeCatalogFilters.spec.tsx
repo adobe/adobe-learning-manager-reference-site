@@ -91,13 +91,8 @@ jest.mock('@utils/catalog', () => ({
   debounce: jest.fn(fn => fn),
 }));
 
-jest.mock('@utils/inline_svg', () => {
-  const React = require('react');
-  return {
-    CATALOG_FILTERS_LOADER: () =>
-      React.createElement('div', { 'data-testid': 'catalog-filters-loader' }, 'Filter Loader'),
-  };
-});
+jest.mock('../../../almLib/utils/icons/CatalogFiltersLoader', () => ({ CATALOG_FILTERS_LOADER: () =>
+      require('react').createElement('div', { 'data-testid': 'catalog-filters-loader' }, 'Filter Loader') }));
 
 jest.mock('../../../almLib/store', () => ({
   clearAllFilters: jest.fn(() => ({ type: 'CLEAR_ALL_FILTERS' })),
@@ -105,11 +100,18 @@ jest.mock('../../../almLib/store', () => ({
   updateShowFilterLists: jest.fn(() => ({ type: 'UPDATE_SHOW_FILTER_LISTS' })),
 }));
 
-// Mock DialogProvider as a passthrough; control useDialog per test
-jest.mock('@contextProviders/ALMDialogContextProvider', () => ({
-  DialogProvider: ({ children }: any) => <>{children}</>,
-  useDialog: jest.fn(),
-}));
+// Mock DialogProvider as a passthrough; control useDialog per test. useOptionalDialog
+// shares the same mock fn as useDialog so a test's mockReturnValue(...) on useDialog
+// also covers the real (unmocked-here) ALMDialog's internal useOptionalDialog() call
+// when PrimeCatalogFiltersMobile renders it.
+jest.mock('@contextProviders/ALMDialogContextProvider', () => {
+  const mockDialogHook = jest.fn();
+  return {
+    DialogProvider: ({ children }: any) => <>{children}</>,
+    useDialog: mockDialogHook,
+    useOptionalDialog: mockDialogHook,
+  };
+});
 
 // --- Fixtures ---
 
@@ -287,6 +289,7 @@ describe('PrimeCatalogFilters', () => {
     it('render_areFiltersLoadingDesktop_showsSkeletonAndHidesFilterItems', () => {
       renderWithDevice({ ...defaultProps, areFiltersLoading: true });
       expect(screen.getByTestId('catalog-filters-loader')).toHaveTextContent('Filter Loader');
+      expect(screen.getByRole('heading', { name: 'alm.catalog.filters', level: 2 })).toBeInTheDocument();
       expect(screen.queryByTestId(`filter-list-item-${FILTER.LO_TYPES}`)).not.toBeInTheDocument();
     });
   });
@@ -295,7 +298,7 @@ describe('PrimeCatalogFilters', () => {
     it('render_desktop_showsFiltersHeading', () => {
       renderWithDevice(defaultProps);
       // id="filterText" is referenced by aria-labelledby on each filter group
-      expect(screen.getByRole('heading', { name: 'alm.catalog.filters', level: 3 })).toHaveAttribute('id', 'filterText');
+      expect(screen.getByRole('heading', { name: 'alm.catalog.filters', level: 2 })).toHaveAttribute('id', 'filterText');
     });
 
     it('render_desktop_rendersEnabledFilterItems', () => {

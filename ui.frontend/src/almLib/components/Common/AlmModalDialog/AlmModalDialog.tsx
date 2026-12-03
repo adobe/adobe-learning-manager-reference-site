@@ -15,7 +15,8 @@ import { SendMessageToParent } from '../../../utils/widgets/base/EventHandlingBa
 import { PrimeEvent } from '../../../utils/widgets/common';
 import styles from './AlmModalDialog.module.css';
 import { GetTranslation } from '../../../utils/translationService';
-import { CROSS_ICON } from '../../../utils/inline_svg';
+
+import { CROSS_ICON } from '../../../utils/icons/CrossIcon';
 
 const AlmModalDialog: React.FC<{
   title: string;
@@ -39,7 +40,7 @@ const AlmModalDialog: React.FC<{
             {showCrossButton && (
               <div className={styles.modalDialogCloseButton}>
                 <button className={styles.modalCloseButton} onClick={closeDialog}>
-                  {CROSS_ICON()}
+                  {<CROSS_ICON />}
                 </button>
               </div>
             )}

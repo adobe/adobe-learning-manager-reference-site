@@ -57,7 +57,8 @@ export function showSkills(widget: Widget): boolean {
     const widgetRef = widget.widgetRef as any;
     return (
       WidgetType?.COURSES_AND_PATHS?.includes(widgetRef) ||
-      WidgetType?.MYLEARNING?.includes(widgetRef)
+      WidgetType?.MYLEARNING?.includes(widgetRef) ||
+      WidgetType?.BOOKMARKS?.includes(widgetRef)
     );
   };
 

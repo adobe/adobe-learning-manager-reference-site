@@ -62,6 +62,7 @@ const intlMessages = {
   'alm.overviewseatsAvailableMsg': 'Seats Available',
   'alm.overview.no.seats.available': 'No seats available',
   'alm.overview.waitlist.position': 'Waitlist position: ',
+  'alm.overview.waitlist.position.enrollmentOrder': 'Waitlist number (Enrollment Order): ',
   'alm.text.language': 'Language',
   'alm.instance.instructors': 'Instructors',
   'alm.text.more': 'more',
@@ -130,6 +131,30 @@ describe('PrimeInstanceItem', () => {
   });
 
   describe('Seat availability', () => {
+    it('shows the opening message instead of seat availability', () => {
+      renderItem(makeProps({
+        seatLimit: 10, seatsAvailable: 5, enrollmentOpensOnText: 'Enrollment opens tomorrow',
+      }));
+      expect(screen.getByText('Enrollment opens tomorrow')).toBeInTheDocument();
+      expect(screen.queryByText(/Seats Available/)).toBeNull();
+    });
+
+    it.each([false, true])('treats a personal zero-seat pool as full (CR/VC: %s)', hasCrVcModule => {
+      renderItem(makeProps({
+        isPersonalSeatCount: true, seatLimit: 0, seatsAvailable: 0, hasCrVcModule,
+      }));
+      expect(screen.getByText('No seats available')).toBeInTheDocument();
+      expect(screen.queryByText('Seats Available')).toBeNull();
+    });
+
+    it('uses enrollment order for a personal-pool waitlist', () => {
+      renderItem(makeProps({
+        isPersonalSeatCount: true, seatLimit: 0, seatsAvailable: 0,
+        enrollment: { state: 'WAITING' }, waitlistPosition: 3,
+      }));
+      expect(screen.getByText(/Waitlist number/).textContent).toBe('Waitlist number (Enrollment Order): 3');
+    });
+
     it('seatsAvailableText_seatLimitWithPositiveCount_showsCountInLabel', () => {
       renderItem(makeProps({ seatLimit: 10, seatsAvailable: 5 }));
 

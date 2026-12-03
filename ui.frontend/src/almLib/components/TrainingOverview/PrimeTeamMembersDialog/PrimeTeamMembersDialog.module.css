@@ -1,0 +1,153 @@
+/*
+Copyright 2021 Adobe. All rights reserved.
+This file is licensed to you under the Apache License, Version 2.0 (the "License");
+you may not use this file except in compliance with the License. You may obtain a copy
+of the License at http://www.apache.org/licenses/LICENSE-2.0
+
+Unless required by applicable law or agreed to in writing, software distributed under
+the License is distributed on an "AS IS" BASIS, WITHOUT WARRANTIES OR REPRESENTATIONS
+OF ANY KIND, either express or implied. See the License for the specific language
+governing permissions and limitations under the License.
+*/
+/* "View team members" dialog (shared by the course-page card and the LP team banner). */
+.membersDialogOverlay {
+  position: fixed;
+  inset: 0;
+  background: var(--prime-color-overlay-scrim);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: var(--prime-modal-z-index);
+}
+.membersDialog {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  background: var(--prime-color-white);
+  border-radius: 16px;
+  padding: 32px;
+  /* Include the 32px padding in max-height so a long roster can't push the dialog
+     taller than the viewport (which would clip the pinned title/close off-screen). */
+  box-sizing: border-box;
+  width: 480px;
+  min-width: 288px;
+  max-width: min(480px, calc(100vw - 32px));
+  max-height: calc(100vh - 32px);
+  /* Only the title (+ close) stays pinned; the rest of the body is one scroll region
+     (per design) — overflow is hidden here so membersDialogBody owns the scrollbar. */
+  overflow: hidden;
+}
+.membersDialogClose {
+  position: absolute;
+  top: 16px;
+  right: 16px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border: none;
+  background: none;
+  cursor: pointer;
+  padding: 0;
+}
+.membersDialogClose svg {
+  width: 24px;
+  height: 24px;
+}
+/* Bottom-sheet drag handle — hidden on desktop/tablet; positioned + shown on mobile via
+   the max-width:449px block below. */
+.membersDialogHandle {
+  display: none;
+}
+.membersDialogTitle {
+  display: flex;
+  align-items: baseline;
+  gap: 4px;
+  min-width: 0;
+  font-size: var(--prime-font-size-22);
+  font-weight: var(--prime-font-weight-700);
+  color: var(--prime-color-heading);
+  flex: none;
+}
+/* Backend allows names up to 255 chars — clamp to one line with an ellipsis (title
+   attribute carries the full name as a hover tooltip) while keeping the "(Your team)"
+   suffix always visible. */
+.membersDialogTitleName {
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.membersDialogTitleSuffix {
+  flex-shrink: 0;
+}
+.membersDialogBody {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+}
+.membersDialogText {
+  font-size: var(--prime-font-size-16);
+  font-weight: var(--prime-font-weight-400);
+  line-height: 150%;
+  color: var(--prime-color-gray-900);
+}
+.membersGroup {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.membersHeading {
+  font-size: var(--prime-font-size-16);
+  font-weight: var(--prime-font-weight-700);
+  color: var(--prime-color-gray-800);
+}
+.membersList {
+  margin: 0;
+  /* Room for two-digit list markers (e.g. "60.") so they aren't clipped by the
+     scroll container's left edge. */
+  padding-left: 32px;
+  font-size: var(--prime-font-size-16);
+  line-height: 150%;
+  color: var(--prime-color-gray-900);
+}
+/* Backend allows names up to 255 chars — clamp each member to one line with an
+   ellipsis (title attribute carries the full name as a hover tooltip). */
+.memberName {
+  display: block;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+/* Mobile: becomes a bottom sheet — full width, top corners rounded, anchored to the
+   bottom, with a drag handle. Compact content-driven sizing is unchanged from desktop. */
+@media screen and (max-width: 449px) {
+  .membersDialogOverlay {
+    align-items: flex-end;
+  }
+  .membersDialog {
+    width: 100%;
+    min-width: 0;
+    max-width: 100%;
+    border-radius: 16px 16px 0 0;
+    padding: 28px 20px 24px;
+    max-height: calc(100vh - 24px);
+  }
+  .membersDialogHandle {
+    display: block;
+    position: absolute;
+    top: 8px;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 36px;
+    height: 4px;
+    border-radius: 2px;
+    background: var(--prime-color-neutral-3);
+  }
+}

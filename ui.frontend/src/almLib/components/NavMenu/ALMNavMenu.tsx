@@ -12,7 +12,9 @@ governing permissions and limitations under the License.
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useLocation } from 'react-router-dom';
 import styles from './ALMNavMenu.module.css';
-import { MORE_ICON, CHEVRON_DOWN_ICON } from '../../utils/inline_svg';
+
+import { MORE_ICON } from '../../utils/icons/MoreIcon';
+import { CHEVRON_DOWN_ICON } from '../../utils/icons/ChevronDownIcon';
 import { getIconByName } from '../../utils/template_icons_svg';
 import {
   CATALOG_PAGE_PATH,

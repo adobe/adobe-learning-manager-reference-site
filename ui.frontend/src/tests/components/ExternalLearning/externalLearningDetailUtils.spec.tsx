@@ -25,6 +25,16 @@ jest.mock('@react-spectrum/toast', () => ({
   },
 }));
 
+jest.mock('@react-spectrum/checkbox', () => ({
+  Checkbox: ({ isReadOnly, isSelected, children }: any) => (
+    <label>
+      <input type="checkbox" readOnly={isReadOnly} checked={isSelected} onChange={() => {}} />
+      {children}
+    </label>
+  ),
+}));
+
+import { render, screen } from '@testing-library/react';
 import { ToastQueue } from '@react-spectrum/toast';
 import * as translationService from '@utils/translationService';
 import * as dateTime from '@utils/dateTime';
@@ -160,6 +170,28 @@ describe('externalLearningDetailUtils', () => {
       rawValue: null,
       type: 'TEXT',
       ...overrides,
+    });
+
+    describe('CHECKBOX', () => {
+      const renderCheckbox = (rawValue: any) => {
+        render(<>{renderFieldValue(makeField({ type: 'CHECKBOX', description: 'I agree', rawValue }), 'en-US')}</>);
+        return screen.getByRole('checkbox') as HTMLInputElement;
+      };
+
+      it.each([[true], ['true']])('rawValue_%s_isChecked', rawValue => {
+        expect(renderCheckbox(rawValue).checked).toBe(true);
+      });
+
+      it.each([[false], ['false'], [null], ['yes'], [1]])('rawValue_%s_isUnchecked', rawValue => {
+        expect(renderCheckbox(rawValue).checked).toBe(false);
+      });
+
+      it('isReadOnlyAndShowsDescriptionAsLabel', () => {
+        const checkbox = renderCheckbox(true);
+
+        expect(checkbox.readOnly).toBe(true);
+        expect(screen.getByText('I agree')).toBeTruthy();
+      });
     });
 
     it('returns dash for empty timestamp', () => {

@@ -216,7 +216,11 @@ module.exports = function (webpackEnv) {
       // webpack uses `publicPath` to determine where the app is being served from.
       // It requires a trailing slash, or the file assets will get an incorrect path.
       // We inferred the "public path" (such as / or /my-project) from homepage.
-      publicPath: paths.publicUrlOrPath,
+      // In AEM the emitted media/chunk files are served from the clientlib `resources`
+      // folder (see ../clientlib.config.js), not the site root, so "/" would 404.
+      publicPath: isEnvProduction
+        ? "/etc.clientlibs/learning/clientlibs/clientlib-alm/resources/"
+        : paths.publicUrlOrPath,
       // Point sourcemap entries to original disk location (format as URL on Windows)
       devtoolModuleFilenameTemplate: isEnvProduction
         ? info => path.relative(paths.appSrc, info.absoluteResourcePath).replace(/\\/g, "/")
@@ -282,6 +286,25 @@ module.exports = function (webpackEnv) {
         // This is only used in production mode
         new CssMinimizerPlugin(),
       ],
+      // Force all CSS (including CSS pulled in by React.lazy()/import() chunks) into a
+      // single entry-level CSS file instead of one-per-async-chunk. AEM serves this app's
+      // JS/CSS as a clientlib (see ../clientlib.config.js), which aggregates every file
+      // matching main.*.js/css.txt into one long-cache resource loaded via a real <link>/
+      // <script> tag AEM itself renders. An async CSS chunk file, in contrast, is fetched
+      // by mini-css-extract-plugin's own runtime at publicPath + filename, which resolves
+      // against the site's document root, not the clientlib's actual serving path -- 404.
+      // Merging all CSS into the entry avoids ever needing a real network fetch for it.
+      // See https://webpack.js.org/plugins/mini-css-extract-plugin/#extracting-all-css-in-a-single-file
+      splitChunks: {
+        cacheGroups: {
+          styles: {
+            name: "styles",
+            type: "css/mini-extract",
+            chunks: "all",
+            enforce: true,
+          },
+        },
+      },
     },
     resolve: {
       // This allows you to set a fallback for where webpack should look for modules.

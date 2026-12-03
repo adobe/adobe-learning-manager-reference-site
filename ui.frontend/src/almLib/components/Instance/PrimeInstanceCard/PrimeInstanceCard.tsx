@@ -11,7 +11,7 @@ governing permissions and limitations under the License.
 */
 /* eslint-disable no-script-url */
 /* eslint-disable jsx-a11y/anchor-is-valid */
-import { ProgressBar } from '@adobe/react-spectrum';
+import { ProgressBar } from '@react-spectrum/progress';
 import Calendar from '@spectrum-icons/workflow/Calendar';
 import { useMemo, useState } from 'react';
 import { useIntl } from 'react-intl';
@@ -24,7 +24,8 @@ import {
   getPreferredLocalizedMetadata,
 } from '../../../utils/translationService';
 import styles from './PrimeInstanceCard.module.css';
-import { THREE_DOTS_MENU_SVG } from '../../../utils/inline_svg';
+
+import { THREE_DOTS_MENU_SVG } from '../../../utils/icons/ThreeDotsMenuSvg';
 import { getFormattedPrice } from '../../../utils/price';
 import { useUserContext } from '../../../contextProviders/userContextProvider';
 
@@ -49,6 +50,8 @@ const PrimeInstanceCard = (props: any) => {
     hasCrVcModule,
     waitlistPosition,
     instanceLanguage,
+    isPersonalSeatCount,
+    enrollmentOpensOnText,
   } = props;
 
   const { formatMessage } = useIntl();
@@ -70,7 +73,7 @@ const PrimeInstanceCard = (props: any) => {
     setIsHovered(false);
   };
 
-  const extraIconHtml = <div className={styles.extraIcon}>{THREE_DOTS_MENU_SVG()}</div>;
+  const extraIconHtml = <div className={styles.extraIcon}>{<THREE_DOTS_MENU_SVG />}</div>;
 
   const skillsAsString = props.skill;
 
@@ -84,7 +87,16 @@ const PrimeInstanceCard = (props: any) => {
     ''
   );
 
-  const seatsAvailableText = seatLimit ? (
+  // A personal (group-reconciled) seat limit of 0 means no eligible seats, not "no limit"
+  const hasSeatLimit = !!seatLimit || (isPersonalSeatCount && seatLimit === 0);
+  const seatsAvailableText = enrollmentOpensOnText ? (
+    <span
+      className={`${styles.seatAvailable} ${styles.truncatedText}`}
+      title={enrollmentOpensOnText}
+    >
+      {enrollmentOpensOnText}
+    </span>
+  ) : hasSeatLimit ? (
     <>
       {seatsAvailable > 0 ? (
         <span className={styles.seatAvailable}>
@@ -98,7 +110,9 @@ const PrimeInstanceCard = (props: any) => {
       ) : enrollment && enrollment.state === WAITING ? (
         <span>
           {formatMessage({
-            id: `alm.overview.waitlist.position`,
+            id: isPersonalSeatCount
+              ? `alm.overview.waitlist.position.enrollmentOrder`
+              : `alm.overview.waitlist.position`,
           })}
           {waitlistPosition}
         </span>

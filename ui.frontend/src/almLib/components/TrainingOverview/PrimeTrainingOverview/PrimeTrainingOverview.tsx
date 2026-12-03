@@ -15,6 +15,9 @@ import {
   PrimeLearningObject,
   PrimeLearningObjectResource,
   PrimeNote,
+  UpdateFileSubmissionUrlFn,
+  GetRubricAssessmentFn,
+  GetEvaluationResultFn,
 } from '../../../models/PrimeModels';
 import { getCoursesInsideFlexLP, hasFlexibleChildLP } from '../../../utils/hooks';
 import { PrimeCourseItemContainer } from '../PrimeCourseItemContainer';
@@ -37,7 +40,9 @@ const PrimeTrainingOverview: React.FC<{
   showMandatoryLabel?: boolean;
   isPreviewEnabled: boolean;
   isFlexLPValidationEnabled?: boolean;
-  updateFileSubmissionUrl: Function;
+  updateFileSubmissionUrl: UpdateFileSubmissionUrlFn;
+  getRubricAssessment?: GetRubricAssessmentFn;
+  getEvaluationResult?: GetEvaluationResultFn;
   parentLO: PrimeLearningObject;
   parentLoName: string;
   setTimeBetweenAttemptEnabled: Function;
@@ -83,6 +88,8 @@ const PrimeTrainingOverview: React.FC<{
     isPreviewEnabled = false,
     isFlexLPValidationEnabled = false,
     updateFileSubmissionUrl,
+    getRubricAssessment,
+    getEvaluationResult,
     isParentLOEnrolled = false,
     isRootLOEnrolled = false,
     isRootLoPreviewEnabled = false,
@@ -153,10 +160,13 @@ const PrimeTrainingOverview: React.FC<{
                 launchPlayerHandler={launchPlayerHandler}
                 isPartOfLP={isPartOfLP}
                 isPartOfCertification={isPartOfCertification}
+                childLpId={parentLO?.id}
                 showMandatoryLabel={showMandatoryLabel}
                 isPreviewEnabled={isPreviewEnabled}
                 isFlexLPValidationEnabled={isFlexLPValidationEnabled}
                 updateFileSubmissionUrl={updateFileSubmissionUrl}
+                getRubricAssessment={getRubricAssessment}
+                getEvaluationResult={getEvaluationResult}
                 isParentLOEnrolled={isParentLOEnrolled}
                 isRootLOEnrolled={isRootLOEnrolled}
                 isRootLoPreviewEnabled={isRootLoPreviewEnabled}
@@ -203,6 +213,8 @@ const PrimeTrainingOverview: React.FC<{
               isPreviewEnabled={isPreviewEnabled}
               isFlexLPValidationEnabled={isFlexLPValidationEnabled}
               updateFileSubmissionUrl={updateFileSubmissionUrl}
+              getRubricAssessment={getRubricAssessment}
+              getEvaluationResult={getEvaluationResult}
               isParentLOEnrolled={isParentLOEnrolled}
               isRootLOEnrolled={isRootLOEnrolled}
               isRootLoPreviewEnabled={isRootLoPreviewEnabled}

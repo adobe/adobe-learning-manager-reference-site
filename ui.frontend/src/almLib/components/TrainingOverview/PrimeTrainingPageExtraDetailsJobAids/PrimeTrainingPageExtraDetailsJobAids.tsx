@@ -17,16 +17,16 @@ import { PrimeLearningObject, PrimeResource } from '../../../models/PrimeModels'
 import { useEffect } from 'react';
 import { GetTranslation } from '../../../utils/translationService';
 import { useJobAids } from '../../../hooks/useJobAids';
-import {
-  JOBAID_ICON_REMOVE,
-  JOBAID_ICON_ADD,
-  VIRTUAL_COACH_JOB_AID_ICON,
-} from '../../../utils/inline_svg';
+
+import { JOBAID_ICON_REMOVE } from '../../../utils/icons/JobaidIconRemove';
+import { JOBAID_ICON_ADD } from '../../../utils/icons/JobaidIconAdd';
+import { VIRTUAL_COACH_JOB_AID_ICON } from '../../../utils/icons/VirtualCoachJobAidIcon';
 import { useAlert } from '../../../common/Alert/useAlert';
 import { AlertType } from '../../../common/Alert/AlertDialog';
+import { ALMSessionAnalysisLink } from '../../Common/ALMSessionAnalysisLink';
 
 const jobAidIconMap: { [key: string]: JSX.Element } = {
-  AI_COACH: VIRTUAL_COACH_JOB_AID_ICON(),
+  AI_COACH: <VIRTUAL_COACH_JOB_AID_ICON />,
 };
 
 const PrimeTrainingPageExtraJobAid: React.FC<{
@@ -46,6 +46,8 @@ const PrimeTrainingPageExtraJobAid: React.FC<{
     showAlert,
   } = useJobAids(training, enrollmentHandler, () => {}, unEnrollmentHandler);
   const [almAlert] = useAlert();
+  const previewAnalysisLaunchUrl = training.analysisLaunchUrl;
+  const DownloadAnalysisurl = training.analysisDownloadUrl;
   useEffect(() => {
     if (showAlert) {
       almAlert(true, GetTranslation('alm.overview.job.aid.not.in.list', true), AlertType.error);
@@ -53,32 +55,42 @@ const PrimeTrainingPageExtraJobAid: React.FC<{
   }, [showAlert]);
   return (
     <div className={styles.jobAid}>
-      <a
-        className={styles.name}
-        onClick={event => {
-          event.preventDefault();
-          nameClickHandler();
-        }}
-        role="button"
-        tabIndex={0}
-        href=""
-      >
-        {resource.name}
-        {jobAidIconMap[resource.contentType] ? (
-          <span className={styles.jobAidIcon}>{jobAidIconMap[resource.contentType]}</span>
-        ) : null}
-      </a>
-      <span className={styles.jobAidIcon}>
-        {isEnrolled ? (
-          <span title={jobAidRemoveToListMsg} onClick={unenrollJobAid} role="button" tabIndex={0}>
-            {JOBAID_ICON_REMOVE()}
-          </span>
-        ) : (
-          <span title={jobAidAddToListMsg} onClick={enrollJobAid} role="button" tabIndex={0}>
-            {JOBAID_ICON_ADD()}
-          </span>
-        )}
-      </span>
+      <div className={styles.jobAidRow}>
+        <a
+          className={styles.name}
+          onClick={event => {
+            event.preventDefault();
+            nameClickHandler();
+          }}
+          role="button"
+          tabIndex={0}
+          href=""
+        >
+          {resource.name}
+          {jobAidIconMap[resource.contentType] ? (
+            <span className={styles.jobAidIcon}>{jobAidIconMap[resource.contentType]}</span>
+          ) : null}
+        </a>
+        <span className={styles.jobAidIcon}>
+          {isEnrolled ? (
+            <span title={jobAidRemoveToListMsg} onClick={unenrollJobAid} role="button" tabIndex={0}>
+              {<JOBAID_ICON_REMOVE />}
+            </span>
+          ) : (
+            <span title={jobAidAddToListMsg} onClick={enrollJobAid} role="button" tabIndex={0}>
+              {<JOBAID_ICON_ADD />}
+            </span>
+          )}
+        </span>
+      </div>
+      {isEnrolled && (previewAnalysisLaunchUrl || DownloadAnalysisurl) && (
+        <ALMSessionAnalysisLink
+          analysisLaunchUrl={previewAnalysisLaunchUrl}
+          analysisDownloadUrl={DownloadAnalysisurl}
+          heading={resource.name}
+          className={styles.sessionAnalysisLink}
+        />
+      )}
     </div>
   );
 };

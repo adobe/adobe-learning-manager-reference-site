@@ -12,7 +12,8 @@ governing permissions and limitations under the License.
 
 import React, { useState } from 'react';
 import styles from './PrimeSelectedFiltersList.module.css'; //change it
-import { CLOSE_SVG } from '../../../utils/inline_svg';
+
+import { CLOSE_SVG } from '../../../utils/icons/CloseSvg';
 import { GetTranslation } from '../../../utils/translationService';
 import { FILTER } from '../../../utils/constants';
 
@@ -59,7 +60,7 @@ const PrimeSelectedFiltersList = (props: any) => {
               aria-label={filter.labelToShow}
               data-automationid={`removeFilter${filter.labelToShow}`}
             >
-              {CLOSE_SVG()}
+              {<CLOSE_SVG />}
             </button>
           </div>
         ))}

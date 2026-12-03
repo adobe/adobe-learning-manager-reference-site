@@ -29,7 +29,9 @@ import {
   REPLY,
   VIDEO,
 } from '../../../utils/constants';
-import { FULLSCREEN_SVG, FULLSCREEN_EXIT_SVG } from '../../../utils/inline_svg';
+
+import { FULLSCREEN_SVG } from '../../../utils/icons/FullscreenSvg';
+import { FULLSCREEN_EXIT_SVG } from '../../../utils/icons/FullscreenExitSvg';
 
 const PrimeCommunityObjectBody = (props: any) => {
   const { formatMessage } = useIntl();
@@ -228,7 +230,7 @@ const PrimeCommunityObjectBody = (props: any) => {
                   className={styles.primeCommunityResourceExpandButton}
                   onClick={handleExpandButtonClick}
                 >
-                  {isFullScreen ? FULLSCREEN_EXIT_SVG() : FULLSCREEN_SVG()}
+                  {isFullScreen ? <FULLSCREEN_EXIT_SVG /> : <FULLSCREEN_SVG />}
                 </button>
               </div>
             </div>

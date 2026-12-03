@@ -49,9 +49,15 @@ jest.mock('@components/CustomPages/ALMWidgetLoader', () => ({
   ALMWidgetLoader: () => <div data-testid="widget-loader" />,
 }));
 
-jest.mock('@adobe/react-spectrum', () => ({
-  lightTheme: {},
+jest.mock('@react-spectrum/theme-light', () => ({
+  theme: {},
+}));
+
+jest.mock('@react-spectrum/provider', () => ({
   Provider: ({ children }: any) => <>{children}</>,
+}));
+
+jest.mock('@react-spectrum/switch', () => ({
   Switch: ({ isSelected, onChange, 'data-automationid': aid }: any) => (
     <input
       type="checkbox"

@@ -11,4 +11,3 @@
 #base=js
 
 cprimewidget.js
-cprimedialog.js

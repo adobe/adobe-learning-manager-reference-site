@@ -72,8 +72,17 @@ jest.mock('../../../almLib/utils/dateTime', () => ({
   calculateSecondsToTime: (seconds: number) => `${Math.floor(seconds / 60)} min`,
 }));
 
+let mockUseRealDebounce = false;
+// Same coalescing contract as utils/catalog.debounce (requiring the real module drags in the whole store/API graph)
+const mockRealDebounce = (fn: Function, time = 250) => {
+  let timeoutId: ReturnType<typeof setTimeout>;
+  return (...args: any[]) => {
+    clearTimeout(timeoutId);
+    timeoutId = setTimeout(() => fn(...args), time);
+  };
+};
 jest.mock('../../../almLib/utils/catalog', () => ({
-  debounce: (fn: Function) => fn,
+  debounce: (fn: Function, time?: number) => (mockUseRealDebounce ? mockRealDebounce(fn, time) : fn),
   splitStringIntoArray: (str: string, separator: string) => str.split(separator),
 }));
 
@@ -90,9 +99,7 @@ jest.mock('../../../almLib/utils/translationService', () => ({
   formatMap: {},
 }));
 
-jest.mock('../../../almLib/utils/inline_svg', () => ({
-  ALTERNATE_COMPLETION_ICON: () => <span data-testid="alternate-icon">Alt</span>,
-}));
+jest.mock('../../../almLib/utils/icons/AlternateCompletionIcon', () => ({ ALTERNATE_COMPLETION_ICON: () => <span data-testid="alternate-icon">Alt</span> }));
 
 jest.mock('../../../almLib/components/ALMRatings', () => ({
   ALMStarRating: () => <div data-testid="star-rating">★★★★☆</div>,
@@ -186,6 +193,7 @@ describe('PrimeTrainingItemContainerHeader', () => {
       navigateToTrainingOverviewPage: jest.fn(),
     });
     mockUser.account.shouldPreReqConsiderPassStatus = false;
+    mockUseRealDebounce = false;
   });
 
   describe('Duration Display', () => {
@@ -377,12 +385,24 @@ describe('PrimeTrainingItemContainerHeader', () => {
   describe('Navigation — Title Button Click', () => {
     it('titleClick_withParentLoName_callsPushToBreadcrumbPath', () => {
       const { pushToBreadcrumbPath } = require('../../../almLib/utils/breadcrumbUtils');
-      (window as any).location.href = 'http://localhost/learningProgram/lp123';
+      delete (global as any).window.location;
+      (global as any).window.location = new URL('http://localhost/learningProgram/lp123');
 
       renderComponent({ parentLoName: 'Parent LP' });
       fireEvent.click(screen.getByLabelText('Test Course'));
 
-      expect(pushToBreadcrumbPath).toHaveBeenCalled();
+      expect(pushToBreadcrumbPath).toHaveBeenCalledWith('learningProgram:lp123::Parent LP', 'course123');
+    });
+
+    it('titleClick_onPersonalizedPathUrl_pushesPersonalizedPathParentId', () => {
+      const { pushToBreadcrumbPath } = require('../../../almLib/utils/breadcrumbUtils');
+      delete (global as any).window.location;
+      (global as any).window.location = new URL('http://localhost/personalizedPath/pp123');
+
+      renderComponent({ parentLoName: 'Parent Path' });
+      fireEvent.click(screen.getByLabelText('Test Course'));
+
+      expect(pushToBreadcrumbPath).toHaveBeenCalledWith('personalizedPath:pp123::Parent Path', 'course123');
     });
 
     it('singleInstance_singleEnrollment_navigatesToOverviewPage', () => {
@@ -432,6 +452,77 @@ describe('PrimeTrainingItemContainerHeader', () => {
       fireEvent.click(screen.getByLabelText('Test Course'));
 
       expect(mockNavigateToInstance).toHaveBeenCalledWith('course123');
+    });
+  });
+
+  describe('Navigation — parentLoId parsed from URL', () => {
+    const originalLocation = window.location;
+    afterEach(() => {
+      (global as any).window.location = originalLocation;
+    });
+
+    it.each([
+      ['trainingId/ segment', 'http://localhost/page/trainingId/abc123/extra', 'abc123::Parent'],
+      ['certification/ segment', 'http://localhost/certification/cert9/more', 'certification:cert9::Parent'],
+      ['course/ segment', 'http://localhost/course/crs7/more', 'course:crs7::Parent'],
+      ['no known segment', 'http://localhost/somewhere/else', '::Parent'],
+    ])('titleClick_url%s_pushesParsedParentLoIdToBreadcrumb', (_label, href, expectedDetails) => {
+      const { pushToBreadcrumbPath } = require('../../../almLib/utils/breadcrumbUtils');
+      delete (global as any).window.location;
+      (global as any).window.location = new URL(href);
+
+      renderComponent({ parentLoName: 'Parent' });
+      fireEvent.click(screen.getByLabelText('Test Course'));
+
+      expect(pushToBreadcrumbPath).toHaveBeenCalledWith(expectedDetails, 'course123');
+    });
+  });
+
+  describe('Click debouncing (real debounce)', () => {
+    beforeEach(() => {
+      mockUseRealDebounce = true;
+      jest.useFakeTimers();
+    });
+    afterEach(() => {
+      jest.useRealTimers();
+    });
+
+    it('headerClick_rapidClicks_launchesPlayerOnceAfterDelay', () => {
+      const launchPlayerHandler = jest.fn();
+      const training = makeTraining({ enrollment: { id: 'e1', state: 'STARTED' } });
+      const { container } = renderComponent({ training, isRootLOEnrolled: true, launchPlayerHandler });
+      const header = container.querySelector('[data-automationid="Test Course-header"]')!;
+
+      fireEvent.click(header);
+      fireEvent.click(header);
+      fireEvent.click(header);
+      expect(launchPlayerHandler).not.toHaveBeenCalled();
+
+      jest.advanceTimersByTime(300);
+      expect(launchPlayerHandler).toHaveBeenCalledTimes(1);
+      expect(launchPlayerHandler).toHaveBeenCalledWith({ id: 'course123', trainingInstanceId: 'instance123' });
+    });
+  });
+
+  describe('Author Names — external author', () => {
+    it('shouldShowOnlyExternalAuthor_true_showsExternalAuthorLabelInsteadOfNames', () => {
+      const { shouldShowOnlyExternalAuthor } = require('../../../almLib/utils/lo-utils');
+      shouldShowOnlyExternalAuthor.mockReturnValue(true);
+
+      const { container } = renderComponent();
+      const author = container.querySelector('[data-automationid="Test Course-author-names"]')!;
+
+      expect(author.textContent).toBe('alm.text.externalAuthor');
+      expect(author.getAttribute('title')).toBe('alm.text.externalAuthor');
+    });
+
+    it('shouldShowOnlyExternalAuthor_false_showsJoinedAuthorNames', () => {
+      const { container } = renderComponent({
+        training: makeTraining({ authorNames: ['John Doe', 'Jane Roe'] }),
+      });
+      const author = container.querySelector('[data-automationid="Test Course-author-names"]')!;
+
+      expect(author.textContent).toBe('John Doe, Jane Roe');
     });
   });
 
@@ -536,6 +627,44 @@ describe('PrimeTrainingItemContainerHeader', () => {
       renderComponent({ training, isParentLOEnrolled: true });
 
       expect(screen.queryByText('Completed via Alternate')).toBeNull();
+    });
+  });
+
+  describe('Decorative thumbnail (CPRIME-104947)', () => {
+    it('thumbnail_isDecorativeForAT_butNavigatesOnMouseClick', () => {
+      // The thumbnail is kept out of the a11y tree — no id="navigate-to-training"
+      // (which would duplicate the title button's id), no tabIndex, no button role
+      // — so the title button is the single keyboard/screen-reader nav control
+      // (WCAG 2.1.1). A mouse click still navigates (restored affordance): it
+      // bubbles to the container handler, which routes styles.card clicks to
+      // navigation — the same destination as the title, NOT the launch player.
+      const { pushToBreadcrumbPath } = require('../../../almLib/utils/breadcrumbUtils');
+      const { getALMObject } = require('../../../almLib/utils/global');
+      const mockNavigateToOverview = jest.fn();
+      getALMObject.mockReturnValue({
+        navigateToInstancePage: jest.fn(),
+        navigateToTrainingOverviewPage: mockNavigateToOverview,
+      });
+
+      const training = makeTraining({ enrollment: { id: 'e1', state: 'STARTED' } });
+      const launchPlayerHandler = jest.fn();
+      const { container } = renderComponent({
+        training,
+        isRootLOEnrolled: true,
+        launchPlayerHandler,
+      });
+      const thumbnail = container.querySelector('[data-automationid="Test Course-lo-card"]')!;
+
+      // decorative for assistive tech
+      expect(thumbnail.tagName).not.toBe('BUTTON');
+      expect(thumbnail).not.toHaveAttribute('id');
+      expect(thumbnail).not.toHaveAttribute('tabindex');
+
+      // mouse click navigates to the same destination as the title, not the player
+      fireEvent.click(thumbnail);
+      expect(mockNavigateToOverview).toHaveBeenCalledWith('course123', 'instance123');
+      expect(pushToBreadcrumbPath).toHaveBeenCalled();
+      expect(launchPlayerHandler).not.toHaveBeenCalled();
     });
   });
 });

@@ -9,7 +9,7 @@ the License is distributed on an "AS IS" BASIS, WITHOUT WARRANTIES OR REPRESENTA
 OF ANY KIND, either express or implied. See the License for the specific language
 governing permissions and limitations under the License.
 */
-import { SearchField } from '@adobe/react-spectrum';
+import { SearchField } from '@react-spectrum/searchfield';
 import { GetTranslation } from '../../../utils/translationService';
 import styles from './PrimeCatalogFilters.module.css';
 import { ALMLoader } from '../../Common/ALMLoader';

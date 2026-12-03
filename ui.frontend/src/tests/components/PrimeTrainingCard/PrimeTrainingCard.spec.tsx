@@ -48,10 +48,8 @@ jest.mock('@utils/global', () => ({
   navigateToLogin: jest.fn(),
 }));
 
-jest.mock('@utils/inline_svg', () => ({
-  SEND_SVG: () => null,
-  THREE_DOTS_MENU_SVG: () => null,
-}));
+jest.mock('../../../almLib/utils/icons/SendSvg', () => ({ SEND_SVG: () => null }));
+jest.mock('../../../almLib/utils/icons/ThreeDotsMenuSvg', () => ({ THREE_DOTS_MENU_SVG: () => null }));
 
 // useCanShowRating is a jest.fn() — implementation restored in beforeEach (resetMocks: true clears it)
 jest.mock('@utils/hooks', () => ({

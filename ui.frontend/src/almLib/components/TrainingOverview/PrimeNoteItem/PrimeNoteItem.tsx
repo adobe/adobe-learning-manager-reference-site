@@ -34,7 +34,8 @@ import {
 } from '../../../utils/constants';
 import { AlertType } from '../../../common/Alert/AlertDialog';
 import { useAlert } from '../../../common/Alert/useAlert';
-import { NOTE_ICON } from '../../../utils/inline_svg';
+
+import { NOTE_ICON } from '../../../utils/icons/NoteIcon';
 import { extractTrainingIdNum } from '../../../utils/lo-utils';
 
 const DEFAULT_TIME = 0;
@@ -262,7 +263,7 @@ const PrimeNoteItem: React.FC<{
           className={styles.noteIcon}
           data-automationid={`${markerText}-noteIcon`}
         >
-          {NOTE_ICON()}
+          {<NOTE_ICON />}
         </span>
         {isMarkerIndexPresent ? (
           <>

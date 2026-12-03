@@ -10,7 +10,7 @@ OF ANY KIND, either express or implied. See the License for the specific languag
 governing permissions and limitations under the License.
 */
 import styles from './PrimeCheckBox.module.css';
-import { Checkbox } from '@adobe/react-spectrum';
+import { Checkbox } from '@react-spectrum/checkbox';
 import { GetTranslation } from '../../../utils/translationService';
 
 const PrimeCheckbox: React.FC<{

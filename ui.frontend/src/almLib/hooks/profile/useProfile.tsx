@@ -18,6 +18,7 @@ import {
   getAccountActiveFields,
   getALMConfig,
   getALMUser,
+  isUserLoggedIn,
   updateAccountActiveFieldsDetails,
   updateALMUser,
   updateUserProfileImage,
@@ -45,6 +46,10 @@ export const useProfile = () => {
   const [errorCode, setErrorCode] = useState('');
   const [almAlert] = useAlert();
   useEffect(() => {
+    if (!isUserLoggedIn()) {
+      return;
+    }
+
     const setupProfile = async () => {
       try {
         const [userResponse, response] = await Promise.all([

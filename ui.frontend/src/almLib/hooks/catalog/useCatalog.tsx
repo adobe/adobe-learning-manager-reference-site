@@ -9,7 +9,7 @@ the License is distributed on an "AS IS" BASIS, WITHOUT WARRANTIES OR REPRESENTA
 OF ANY KIND, either express or implied. See the License for the specific language
 governing permissions and limitations under the License.
 */
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useState } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
 import store from '../../../store/APIStore';
 import APIServiceInstance from '../../common/APIService';
@@ -32,7 +32,6 @@ import { useFilter } from './useFilter';
 import { useSearch } from './useSearch';
 import { QueryParams } from '../../utils/restAdapter';
 import { getTraining } from '../../utils/lo-utils';
-import { GetTranslation } from '../../utils/translationService';
 import { debounce } from '../../utils/catalog';
 import { JOB_AID_ID, UPDATE_LO_ERROR } from '../../utils/constants';
 import { PrimeDispatchEvent } from '../../utils/widgets/base/EventHandlingBase';
@@ -42,6 +41,7 @@ import { getALMConfig } from '../../utils/global';
 import { updateLOBookmark } from '../../components/Widgets/ALMPrimeStrip/ALMPrimeStrip.helper';
 import { FilterListObject } from '../../utils/filters';
 import { DEFUALT_LO_INCLUDE } from '../../common/ALMCustomHooks';
+import { getEnrollmentErrorMessage } from '../../utils/instance';
 // Removed updateLOBookmark import since it doesn't exist in lo-utils
 
 export const useCatalog = () => {
@@ -50,6 +50,10 @@ export const useCatalog = () => {
     getPageAttributes('catalogContainer', 'catalogAttributes')
   );
   const updatedCatalogAttributed = getPageAttributes('catalogContainer', 'catalogAttributes');
+  useLayoutEffect(() => {
+    // A React-rendered mounting element is only available after the DOM is committed.
+    setCatalogAttributes(getPageAttributes('catalogContainer', 'catalogAttributes'));
+  }, []);
   const [state, setState] = useState<{
     isLoading: boolean;
     errorCode: string;
@@ -249,7 +253,7 @@ export const useCatalog = () => {
         }
         return emptyResponse;
       } catch (error) {
-        throw new Error(GetTranslation('alm.enrollment.error'));
+        throw new Error(getEnrollmentErrorMessage(error));
       }
     },
 

@@ -14,7 +14,7 @@ import React from 'react';
 import { PrimeLearningObject, PrimeDiscussionPost } from '../../../models/PrimeModels';
 import { GetTranslation } from '../../../utils/translationService';
 import InfoOutline from '@spectrum-icons/workflow/InfoOutline';
-import { Picker } from '@adobe/react-spectrum';
+import { Picker } from '@react-spectrum/picker';
 import { PrimeDiscussionItem } from '../PrimeDiscussionItem';
 import styles from './PrimeDiscussionList.module.css';
 

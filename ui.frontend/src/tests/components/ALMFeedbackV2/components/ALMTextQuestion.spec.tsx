@@ -116,6 +116,19 @@ describe('ALMTextQuestionComponent', () => {
     });
   });
 
+  it('textInput_typingUpToMaxLength_counterReachesZero', () => {
+    render(
+      <ALMTextQuestionComponent {...defaultProps} question={{ ...mockQuestion, maxLength: 5 }} />
+    );
+
+    userEvent.type(screen.getByRole('textbox'), 'abcde');
+
+    expect(mockGetTranslationsReplaced).toHaveBeenLastCalledWith(
+      'alm.feedback.text.textarea.counter',
+      { count: 0 }
+    );
+  });
+
   it('textInput_typing_callsOnAnswerChangeWithQuestionId', () => {
     render(<ALMTextQuestionComponent {...defaultProps} />);
 

@@ -95,9 +95,14 @@ export function getPreferredLocalizedMetadata<T>(localizedMetadata: T[], locale:
     (item: any) => item.locale === formattedLocale || item.locale === alternativeLocale
   );
 
+  // ENGLISH_LOCALE is 'en-US' but metadata locales use underscores ('en_US'),
+  // so the fallback must accept both forms or it silently picks the first entry.
+  const englishLocaleAlt = ENGLISH_LOCALE.replace('-', '_');
   const localizedData =
     data ||
-    localizedMetadata.find((item: any) => item.locale === ENGLISH_LOCALE)! ||
+    localizedMetadata.find(
+      (item: any) => item.locale === ENGLISH_LOCALE || item.locale === englishLocaleAlt
+    )! ||
     localizedMetadata[0];
 
   // By default, HTML collapses consecutive whitespace characters (including newlines) into a single space.

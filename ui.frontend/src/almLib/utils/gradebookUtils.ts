@@ -18,6 +18,7 @@ import {
   PrimeLearningObjectResourceGrade,
 } from '../models/PrimeModels';
 import { GetTranslation, GetTranslationsReplaced, formatMap } from './translationService';
+import { getGoUrl } from './goUrls';
 import {
   ACTIVITY,
   CHECKLIST,
@@ -31,6 +32,14 @@ import {
   VIRTUAL_CLASSROOM,
   CALCULATED_PERCENT_DECIMALS,
 } from './constants';
+
+// adobe.com/go key (no leading slash; getGoUrl adds the separator) for the gradebook doc.
+const GRADEBOOK_LEARN_MORE_GO_URL = 'alm_learner_gradebook';
+
+/** Locale-aware "Learn more" goUrl for the gradebook aggregate-score tooltip. */
+export function getGradebookLearnMoreUrl(): string {
+  return getGoUrl(GRADEBOOK_LEARN_MORE_GO_URL);
+}
 
 /** i18n keys for gradebook passing-criteria banner (shared by utils and tests). */
 export const GRADEBOOK_BANNER_CRITERIA_IN_PROGRESS_ALL_MODULES =

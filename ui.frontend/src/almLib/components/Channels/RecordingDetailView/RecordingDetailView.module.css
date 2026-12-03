@@ -14,7 +14,6 @@ governing permissions and limitations under the License.
   flex-direction: column;
   min-height: 100%;
   /* Image scrims / hero text shadows — derived from base black/white tokens */
-  --evc-overlay-black-85: color-mix(in srgb, var(--prime-color-black) 85%, transparent);
   --evc-overlay-black-72: color-mix(in srgb, var(--prime-color-black) 72%, transparent);
   --evc-overlay-black-40: color-mix(in srgb, var(--prime-color-black) 40%, transparent);
   --evc-overlay-white-22: color-mix(in srgb, var(--prime-color-white) 22%, transparent);
@@ -27,32 +26,60 @@ governing permissions and limitations under the License.
 /* ── Hero banner (imagery overlay — white text on a dark scrim) ───────────── */
 
 .hero {
+  /* Accent gradient + right-aligned SVG pattern, mirroring the strip/grid recording
+     cards (see Channels.module.css .cardThumb/.cardPattern in the dashboard app).
+     Accent comes from recording.titleBg via the inline --evc-accent property; the
+     dark base is tinted with it so any channel colour stays coherent. */
+  --evc-accent-c: var(--evc-accent, var(--prime-color-body));
   position: relative;
   width: 100%;
   min-height: 190px;
+  /* Rounded corners to match the strip/grid recording cards. */
+  border-radius: var(--evc-card-radius);
   overflow: hidden;
-  /* Base color is set inline from the channel's admin color (EVCChannel.colorBase)
-     in RecordingDetailView; this fallback only shows if that is somehow unset. */
-  background: var(--prime-color-body);
+  /* Stacking context so .heroPattern (z-index -1) sits above this gradient
+     background but below .heroContent. */
+  isolation: isolate;
+  background:
+    radial-gradient(
+      circle at -8% -10%,
+      color-mix(in srgb, var(--evc-accent-c) 98%, transparent) 0%,
+      color-mix(in srgb, var(--evc-accent-c) 82%, transparent) 10%,
+      color-mix(in srgb, var(--evc-accent-c) 56%, transparent) 22%,
+      color-mix(in srgb, var(--evc-accent-c) 22%, transparent) 38%,
+      transparent 62%
+    ),
+    radial-gradient(
+      circle at 12% 18%,
+      color-mix(in srgb, var(--evc-accent-c) 30%, transparent) 0%,
+      color-mix(in srgb, var(--evc-accent-c) 18%, transparent) 28%,
+      transparent 60%
+    ),
+    radial-gradient(
+      circle at 108% 108%,
+      color-mix(in srgb, var(--evc-accent-c) 18%, transparent) 0%,
+      color-mix(in srgb, var(--evc-accent-c) 10%, transparent) 18%,
+      transparent 60%
+    ),
+    linear-gradient(
+      135deg,
+      color-mix(in srgb, var(--evc-accent-c) 22%, var(--evc-thumb-gradient-dark-1)) 0%,
+      color-mix(in srgb, var(--evc-accent-c) 12%, var(--evc-thumb-gradient-dark-2)) 46%,
+      color-mix(in srgb, var(--evc-accent-c) 6%, var(--evc-thumb-gradient-dark-3)) 100%
+    );
 }
 
-.heroBg {
+/* Decorative SVG pattern (an <img>), full hero height, right-aligned. z-index -1
+   keeps it above the gradient background but below .heroContent. */
+.heroPattern {
   position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  opacity: 0.55;
-  display: block;
-}
-
-.heroGradient {
-  position: absolute;
-  bottom: 0;
-  left: 0;
+  top: 0;
   right: 0;
   height: 100%;
-  background: linear-gradient(to top, var(--evc-overlay-black-85) 0%, transparent 100%);
+  width: auto;
+  z-index: -1;
+  pointer-events: none;
+  user-select: none;
 }
 
 .watchedBadge {

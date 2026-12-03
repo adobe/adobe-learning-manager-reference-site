@@ -17,12 +17,10 @@ import { IntlProvider } from 'react-intl';
 import ALMRatingsComponent from '@components/ALMRatings/ALMStarRating';
 
 // Mock the SVG icons
-jest.mock('@utils/inline_svg', () => ({
-  EMPTY_STAR_SVG: () => <svg data-testid="empty-star">EmptyStar</svg>,
-  FULL_STAR_SVG: () => <svg data-testid="full-star">FullStar</svg>,
-  HALF_STAR_SVG: () => <svg data-testid="half-star">HalfStar</svg>,
-  AVG_RATING_STAR: () => <svg data-testid="avg-rating-star">AvgStar</svg>,
-}));
+jest.mock('../../../almLib/utils/icons/EmptyStarSvg', () => ({ EMPTY_STAR_SVG: () => <svg data-testid="empty-star">EmptyStar</svg> }));
+jest.mock('../../../almLib/utils/icons/FullStarSvg', () => ({ FULL_STAR_SVG: () => <svg data-testid="full-star">FullStar</svg> }));
+jest.mock('../../../almLib/utils/icons/HalfStarSvg', () => ({ HALF_STAR_SVG: () => <svg data-testid="half-star">HalfStar</svg> }));
+jest.mock('../../../almLib/utils/icons/AvgRatingStar', () => ({ AVG_RATING_STAR: () => <svg data-testid="avg-rating-star">AvgStar</svg> }));
 
 // Mock GetTranslation
 jest.mock('@utils/translationService', () => ({

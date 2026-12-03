@@ -10,7 +10,10 @@ OF ANY KIND, either express or implied. See the License for the specific languag
 governing permissions and limitations under the License.
 */
 import { useEffect, useState } from 'react';
-import { Content, Dialog, DialogContainer, Divider, Heading } from '@adobe/react-spectrum';
+import { Content } from '@react-spectrum/view';
+import { Dialog, DialogContainer } from '@react-spectrum/dialog';
+import { Divider } from '@react-spectrum/divider';
+import { Heading } from '@react-spectrum/text';
 import { ALMLoader } from '../Common/ALMLoader';
 import { GetTranslation } from '../../utils/translationService';
 import { isSafeUrl } from './externalLearningDetailUtils';

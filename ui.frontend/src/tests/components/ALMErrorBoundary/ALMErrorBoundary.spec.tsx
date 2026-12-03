@@ -113,6 +113,27 @@ describe('ALMErrorBoundary', () => {
     );
   });
 
+  it.each([
+    ['userResponseWithoutAccount', { user: { id: 'user123' } }, 'userId=user123'],
+    ['userResponseWithoutUser', {}, 'accountId='],
+    ['userResponseNull', null, 'accountId='],
+  ])('retryHandler_%s_stillLogsTheUiErrorInsteadOfThrowing', async (_name, response, expectedFragment) => {
+    mockGetALMUser.mockResolvedValue(response);
+
+    render(
+      <ALMErrorBoundary>
+        <ThrowError shouldThrow />
+      </ALMErrorBoundary>
+    );
+
+    await waitFor(() =>
+      expect(mockAjax).toHaveBeenCalledWith(
+        expect.objectContaining({ method: 'GET', url: expect.stringContaining(expectedFragment) })
+      )
+    );
+    expect(console.error).not.toHaveBeenCalledWith('Error logging UI error:', expect.anything());
+  });
+
   it('retryHandler_notLoggedIn_skipsApiCall', async () => {
     mockIsUserLoggedIn.mockReturnValue(false);
 

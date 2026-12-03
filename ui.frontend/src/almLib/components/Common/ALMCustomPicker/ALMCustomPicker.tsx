@@ -9,7 +9,8 @@ the License is distributed on an "AS IS" BASIS, WITHOUT WARRANTIES OR REPRESENTA
 OF ANY KIND, either express or implied. See the License for the specific language
 governing permissions and limitations under the License.
 */
-import { Item, Picker } from '@adobe/react-spectrum';
+import { Item } from '@react-stately/collections';
+import { Picker } from '@react-spectrum/picker';
 import React, { useEffect, useState } from 'react';
 import { GetTranslationsReplaced } from '../../../utils/translationService';
 

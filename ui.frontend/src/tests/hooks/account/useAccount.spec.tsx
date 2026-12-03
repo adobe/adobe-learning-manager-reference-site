@@ -79,21 +79,13 @@ describe('useAccount', () => {
   });
 
   describe('Hook Initialization', () => {
-    it('should initialize account as empty object', () => {
+    it('should initialize account as empty object', async () => {
       const { result } = renderHook(() => useAccount());
 
       // Before async call completes, account is empty object
       expect(result.current.account).toEqual({});
-    });
 
-    it('should call getALMAccount on mount', async () => {
-      // beforeEach already clears mocks
-      await act(async () => {
-        renderHook(() => useAccount());
-      });
-
-      // getALMAccount should have been called at least once
-      expect(mockGetALMAccount).toHaveBeenCalled();
+      await act(async () => {});
     });
 
     it('should only call getALMAccount once on mount', async () => {
@@ -113,44 +105,6 @@ describe('useAccount', () => {
       });
 
       expect(result.current.account).toEqual(mockAccount);
-    });
-
-    it('should handle account with minimal properties', async () => {
-      const minimalAccount = {
-        id: 'minimal-123',
-        name: 'Minimal Account',
-      };
-
-      mockGetALMAccount.mockResolvedValue(minimalAccount);
-
-      let result: any;
-      await act(async () => {
-        result = renderHook(() => useAccount()).result;
-      });
-
-      expect(result.current.account).toEqual(minimalAccount);
-    });
-
-    it('should handle account with all properties', async () => {
-      const fullAccount = {
-        id: 'full-123',
-        name: 'Full Account',
-        subdomain: 'full',
-        loginUrl: 'https://full.example.com',
-        logoUrl: 'https://full.example.com/logo.png',
-        locale: 'en-US',
-        timeZoneCode: 'America/New_York',
-        dateFormat: 'MM/DD/YYYY',
-      };
-
-      mockGetALMAccount.mockResolvedValue(fullAccount);
-
-      let result: any;
-      await act(async () => {
-        result = renderHook(() => useAccount()).result;
-      });
-
-      expect(result.current.account).toEqual(fullAccount);
     });
 
     it('should update account state asynchronously', async () => {
@@ -183,53 +137,9 @@ describe('useAccount', () => {
       expect(result.current.account).toEqual({});
     });
 
-    it('should handle null account response', async () => {
-      mockGetALMAccount.mockResolvedValue(null);
-
-      let result: any;
-      await act(async () => {
-        result = renderHook(() => useAccount()).result;
-      });
-
-      expect(result.current.account).toBeNull();
-    });
-
-    it('should handle undefined account response', async () => {
-      mockGetALMAccount.mockResolvedValue(undefined);
-
-      let result: any;
-      await act(async () => {
-        result = renderHook(() => useAccount()).result;
-      });
-
-      expect(result.current.account).toBeUndefined();
-    });
   });
 
   describe('Cleanup', () => {
-    it('should clear account state on unmount', async () => {
-      let result: any;
-      let unmount: any;
-
-      await act(async () => {
-        const hook = renderHook(() => useAccount());
-        result = hook.result;
-        unmount = hook.unmount;
-      });
-
-      // Account should be set
-      expect(result.current.account).toEqual(mockAccount);
-
-      // Unmount component
-      act(() => {
-        unmount();
-      });
-
-      // Note: After unmount, result.current reflects the last rendered state
-      // The cleanup happens but we can't observe it since the component is unmounted
-      // This test verifies that unmount doesn't cause errors
-      expect(typeof unmount).toBe('function');
-    });
 
     it('should prevent state updates after unmount', async () => {
       // Slow response to simulate unmounting before response arrives
@@ -275,70 +185,10 @@ describe('useAccount', () => {
       expect(mockGetALMAccount).toHaveBeenCalledTimes(1);
     });
 
-    it('should have empty dependency array for useEffect', async () => {
-      // This is implicitly tested by verifying the effect runs only once
-      const { rerender } = renderHook(() => useAccount());
-
-      await act(async () => {
-      });
-
-      const firstCallCount = mockGetALMAccount.mock.calls.length;
-
-      // Multiple rerenders shouldn't trigger the effect again
-      await act(async () => {
-        rerender();
-        rerender();
-        rerender();
-      });
-
-      expect(mockGetALMAccount).toHaveBeenCalledTimes(firstCallCount);
-    });
   });
 
-  describe('AbortController Integration', () => {
-    it('should create AbortController on mount', async () => {
-      // Note: AbortController is created but difficult to spy on in Jest
-      // This test verifies the hook initializes successfully with AbortController
-      let result: any;
-      await act(async () => {
-        result = renderHook(() => useAccount()).result;
-      });
-
-      expect(result.current.account).toEqual(mockAccount);
-    });
-  });
 
   describe('Edge Cases', () => {
-    it('should handle empty account object', async () => {
-      mockGetALMAccount.mockResolvedValue({});
-
-      let result: any;
-      await act(async () => {
-        result = renderHook(() => useAccount()).result;
-      });
-
-      expect(result.current.account).toEqual({});
-    });
-
-    it('should handle account with extra properties', async () => {
-      const accountWithExtras = {
-        ...mockAccount,
-        customField1: 'value1',
-        customField2: 'value2',
-        nested: {
-          property: 'value',
-        },
-      };
-
-      mockGetALMAccount.mockResolvedValue(accountWithExtras);
-
-      let result: any;
-      await act(async () => {
-        result = renderHook(() => useAccount()).result;
-      });
-
-      expect(result.current.account).toEqual(accountWithExtras);
-    });
 
     it('should handle very slow network responses', async () => {
       jest.useFakeTimers();

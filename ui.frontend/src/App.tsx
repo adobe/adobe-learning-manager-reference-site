@@ -109,41 +109,41 @@ const createPortalConfigs = (): PortalConfig[] => [
     selector: mountingPoints.boardsContainer,
     component: <PrimeCommunityBoardList />,
   },
-  {
-    id: 'navigation-bar-container',
-    selector: mountingPoints.navigationBarContainer,
-    component: <ALMNavigationBar />,
-  },
-  {
-    id: 'masthead-container',
-    selector: mountingPoints.mastHeadContainer,
-    component: <ALMMasthead />,
-  },
+  // {
+  //   id: 'navigation-bar-container',
+  //   selector: mountingPoints.navigationBarContainer,
+  //   component: <ALMNavigationBar />,
+  // },
+  // {
+  //   id: 'masthead-container',
+  //   selector: mountingPoints.mastHeadContainer,
+  //   component: <ALMMasthead />,
+  // },
   {
     id: 'category-browser-container',
     selector: mountingPoints.categoryBrowserContainer,
     component: <ALMCategoryBrowser />,
   },
-  {
-    id: 'footer-container',
-    selector: mountingPoints.footerContainer,
-    component: <ALMFooter />,
-  },
-  {
-    id: 'author-container',
-    selector: mountingPoints.authorContainer,
-    component: <PrimeAuthorPage />,
-  },
-  {
-    id: 'user-recommendations-container',
-    selector: mountingPoints.userRecommendationsContainer,
-    component: <PrlPreferenceSection />,
-  },
-  {
-    id: 'home-page-widgets',
-    selector: mountingPoints.homePageWidgets,
-    component: <ALMPrimeWidgets />,
-  },
+  // {
+  //   id: 'footer-container',
+  //   selector: mountingPoints.footerContainer,
+  //   component: <ALMFooter />,
+  // },
+  // {
+  //   id: 'author-container',
+  //   selector: mountingPoints.authorContainer,
+  //   component: <PrimeAuthorPage />,
+  // },
+  // {
+  //   id: 'user-recommendations-container',
+  //   selector: mountingPoints.userRecommendationsContainer,
+  //   component: <PrlPreferenceSection />,
+  // },
+  // {
+  //   id: 'home-page-widgets',
+  //   selector: mountingPoints.homePageWidgets,
+  //   component: <ALMPrimeWidgets />,
+  // },
 ];
 
 /**

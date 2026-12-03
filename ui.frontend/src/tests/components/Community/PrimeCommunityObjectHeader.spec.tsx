@@ -89,9 +89,7 @@ jest.mock('@components/Community/PrimeCommunityAddPostDialogTrigger', () => ({
   },
 }));
 
-jest.mock('@utils/inline_svg', () => ({
-  SOCIAL_MORE_OPTIONS_SVG: () => '<svg data-testid="more-options-icon">More Options</svg>',
-}));
+jest.mock('../../../almLib/utils/icons/SocialMoreOptionsSvg', () => ({ SOCIAL_MORE_OPTIONS_SVG: () => '<svg data-testid="more-options-icon">More Options</svg>' }));
 
 jest.mock('@utils/dateTime', () => ({
   GetFormattedDate: (date: string, locale: string) => {

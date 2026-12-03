@@ -220,3 +220,110 @@ describe('toggleSubscription', () => {
     expect(mockAjax).toHaveBeenCalledWith(expect.objectContaining({ method: 'DELETE' }));
   });
 });
+
+describe('fetchChannels activityType bucketing', () => {
+  const recording = (id: string, activityType: string | undefined, channelId = 5) => ({
+    id,
+    type: 'channelRecording',
+    attributes: { title: id, channelId, ...(activityType ? { activityType } : {}) },
+  });
+  const channelItem = (id: string, attributes: Record<string, unknown> = {}) => ({
+    id,
+    type: 'channel',
+    attributes: { name: `Ch ${id}`, enabled: true, state: 'ACTIVE', ...attributes },
+  });
+  const run = async (data: any[], included: any[]) => {
+    mockGetALMConfig.mockReturnValue(primeConfig);
+    mockGet.mockResolvedValue(JSON.stringify({ data, included }));
+    return (await fetchChannels()).channels;
+  };
+  const ids = (list: any[]) => list.map(r => r.id);
+
+  it('buildChannelViewModel_activityTypes_routeIntoDeletedNewAndActiveBuckets', async () => {
+    const [ch] = await run(
+      [channelItem('5')],
+      [
+        recording('act', 'ACTIVE'),
+        recording('del', 'DELETED'),
+        recording('new', 'NEW'),
+        recording('other', 'SOMETHING_ELSE'),
+        recording('none', undefined),
+      ]
+    );
+    expect(ids(ch.recordings)).toEqual(['act', 'other', 'none']);
+    expect(ids(ch.deletedRecordings)).toEqual(['del']);
+    expect(ids(ch.newRecordings)).toEqual(['new']);
+  });
+
+  it('buildChannelViewModel_recentlyAdded_isSkippedEverywhere', async () => {
+    const [ch] = await run([channelItem('5')], [recording('ra', 'RECENTLY_ADDED')]);
+    expect(ch.recordings).toEqual([]);
+    expect(ch.newRecordings).toEqual([]);
+    expect(ch.deletedRecordings).toEqual([]);
+  });
+
+  it('buildChannelViewModel_recordingsOfDifferentChannels_stayInTheirOwnChannel', async () => {
+    const channels = await run(
+      [channelItem('5'), channelItem('6')],
+      [recording('a', 'ACTIVE', 5), recording('b', 'NEW', 6), recording('c', 'DELETED', 6)]
+    );
+    expect(ids(channels[0].recordings)).toEqual(['a']);
+    expect(channels[0].newRecordings).toEqual([]);
+    expect(ids(channels[1].newRecordings)).toEqual(['b']);
+    expect(ids(channels[1].deletedRecordings)).toEqual(['c']);
+    expect(channels[1].recordings).toEqual([]);
+  });
+
+  it('buildChannelViewModel_nonRecordingIncludedItems_areIgnored', async () => {
+    const [ch] = await run(
+      [channelItem('5')],
+      [{ id: 'x', type: 'somethingElse', attributes: { channelId: 5 } }, recording('r', 'ACTIVE')]
+    );
+    expect(ids(ch.recordings)).toEqual(['r']);
+  });
+
+  it('buildChannelViewModel_pseudoChannel_isSkipped', async () => {
+    const channels = await run(
+      [channelItem('1', { state: 'PSEUDO' }), channelItem('2')],
+      []
+    );
+    expect(channels.map(c => c.id)).toEqual(['2']);
+  });
+
+  it('buildChannelViewModel_adminColor_backfillsNewAndDeletedRecordingsToo', async () => {
+    const [ch] = await run(
+      [channelItem('5', { color: '#112233' })],
+      [recording('a', 'ACTIVE'), recording('n', 'NEW'), recording('d', 'DELETED')]
+    );
+    for (const r of [...ch.recordings, ...ch.newRecordings, ...ch.deletedRecordings]) {
+      expect(r.color).toBe('#112233');
+      expect(r.titleBg).toBe('#112233');
+    }
+  });
+
+  it('buildChannelViewModel_noAdminColor_leavesPaletteVariablesOnRecordings', async () => {
+    const [ch] = await run([channelItem('5')], [recording('a', 'ACTIVE')]);
+    expect(ch.recordings[0].color).toMatch(/^var\(--evc-palette-\d+\)$/);
+    expect(ch.recordings[0].titleBg).toMatch(/^var\(--evc-palette-\d+-title-bg\)$/);
+  });
+});
+
+describe('fetchViewedPosts malformed items', () => {
+  it('skipsItemsMissingPostIdOrViewedAtMs_keepsWellFormedAndNumericizes', async () => {
+    mockGetALMConfig.mockReturnValue(primeConfig);
+    mockGet.mockResolvedValue(
+      JSON.stringify({
+        meta: {
+          viewedPosts: [
+            null,
+            { viewedAtMs: 5 },
+            { postId: 'no-ts' },
+            { postId: 0, viewedAtMs: 0 },
+            { postId: 'ok', viewedAtMs: '1700' },
+          ],
+        },
+      })
+    );
+    expect(await fetchViewedPosts()).toEqual({ '0': 0, ok: 1700 });
+  });
+});

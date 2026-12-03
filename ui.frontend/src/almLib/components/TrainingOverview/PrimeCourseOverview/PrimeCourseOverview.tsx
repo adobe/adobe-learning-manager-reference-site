@@ -19,6 +19,9 @@ import {
   PrimeLearningObjectResource,
   PrimeLocalizationMetadata,
   PrimeNote,
+  UpdateFileSubmissionUrlFn,
+  GetRubricAssessmentFn,
+  GetEvaluationResultFn,
 } from '../../../models/PrimeModels';
 import {
   CONTENT,
@@ -42,8 +45,11 @@ import { PrimeModuleList } from '../PrimeModuleList';
 import { PrimeNoteList } from '../PrimeNoteList';
 import styles from './PrimeCourseOverview.module.css';
 import EmailOutline from '@spectrum-icons/workflow/EmailOutline';
-import { DOWNLOAD_ICON_ROUNDED } from '../../../utils/inline_svg';
-import { Content, InlineAlert, Key } from '@adobe/react-spectrum';
+
+import { DOWNLOAD_ICON_ROUNDED } from '../../../utils/icons/DownloadIconRounded';
+import { Content } from '@react-spectrum/view';
+import { InlineAlert } from '@react-spectrum/inlinealert';
+import type { Key } from '@react-types/shared';
 import { useUserContext } from '../../../contextProviders/userContextProvider';
 import { GetTranslationsReplaced } from '../../../utils/translationService';
 import { PrimeDiscussionList } from '../PrimeDiscussionList';
@@ -68,7 +74,9 @@ const PrimeCourseOverview: React.FC<{
   showDuration?: boolean;
   showNotes: boolean;
   isPreviewEnabled: boolean;
-  updateFileSubmissionUrl: Function;
+  updateFileSubmissionUrl: UpdateFileSubmissionUrlFn;
+  getRubricAssessment?: GetRubricAssessmentFn;
+  getEvaluationResult?: GetEvaluationResultFn;
   notes: PrimeNote[];
   isLoadingNotes?: boolean;
   lastPlayingLoResourceId: String;
@@ -115,6 +123,8 @@ const PrimeCourseOverview: React.FC<{
     parentHasEnforcedPrerequisites = false,
     parentHasSubLoOrderEnforced = false,
     updateFileSubmissionUrl,
+    getRubricAssessment,
+    getEvaluationResult,
     notes,
     isLoadingNotes = false,
     updateNote,
@@ -376,12 +386,12 @@ const PrimeCourseOverview: React.FC<{
           {preWorkResources?.length > 0 && (
             <>
               <div className={styles.overviewcontainer} data-automationid="preWorkResources">
-                <header role="heading" className={styles.header} aria-level={2}>
+                <div role="heading" className={styles.header} aria-level={2}>
                   <div className={styles.loResourceType}>
                     {GetTranslation('alm.text.prework', true)}
                   </div>
                   {showDuration && getTotalDuration(preWorkDuration)}
-                </header>
+                </div>
               </div>
               <hr className={styles.panelSeperator} />
               <PrimeModuleList
@@ -393,6 +403,8 @@ const PrimeCourseOverview: React.FC<{
                 trainingInstance={trainingInstance}
                 isPreviewEnabled={isPreviewEnabled}
                 updateFileSubmissionUrl={updateFileSubmissionUrl}
+                getRubricAssessment={getRubricAssessment}
+                getEvaluationResult={getEvaluationResult}
                 isParentLOEnrolled={isParentLOEnrolled}
                 isRootLOEnrolled={isRootLOEnrolled}
                 isRootLoPreviewEnabled={isRootLoPreviewEnabled}
@@ -417,12 +429,12 @@ const PrimeCourseOverview: React.FC<{
               {showDuration && (
                 <>
                   <div className={styles.overviewcontainer} data-automationid="coreContent">
-                    <header role="heading" className={styles.header} aria-level={2}>
+                    <div role="heading" className={styles.header} aria-level={2}>
                       <div className={styles.loResourceType}>
                         {GetTranslation('alm.text.coreContent', true)}
                       </div>
                       {getTotalDuration(contentModuleDuration)}
-                    </header>
+                    </div>
                   </div>
                   <hr className={styles.panelSeperator} />
                 </>
@@ -437,6 +449,8 @@ const PrimeCourseOverview: React.FC<{
                 isContent={true}
                 isPreviewEnabled={isPreviewEnabled}
                 updateFileSubmissionUrl={updateFileSubmissionUrl}
+                getRubricAssessment={getRubricAssessment}
+                getEvaluationResult={getEvaluationResult}
                 isParentLOEnrolled={isParentLOEnrolled}
                 isRootLOEnrolled={isRootLOEnrolled}
                 isRootLoPreviewEnabled={isRootLoPreviewEnabled}
@@ -481,6 +495,8 @@ const PrimeCourseOverview: React.FC<{
               trainingInstance={trainingInstance}
               isPreviewEnabled={isPreviewEnabled}
               updateFileSubmissionUrl={updateFileSubmissionUrl}
+              getRubricAssessment={getRubricAssessment}
+              getEvaluationResult={getEvaluationResult}
               isPartOfLP={isPartOfLP}
               isPartOfCertification={isPartOfCertification}
               isParentLOEnrolled={isParentLOEnrolled}
@@ -534,7 +550,7 @@ const PrimeCourseOverview: React.FC<{
                           <div className={styles.notesActions}>
                             <p onClick={handleNotesDownload}>
                               <span aria-hidden="true" className={styles.downloadIcon}>
-                                {DOWNLOAD_ICON_ROUNDED()}
+                                {<DOWNLOAD_ICON_ROUNDED />}
                               </span>
                               <span>{GetTranslation('alm.text.download', true)}</span>
                             </p>

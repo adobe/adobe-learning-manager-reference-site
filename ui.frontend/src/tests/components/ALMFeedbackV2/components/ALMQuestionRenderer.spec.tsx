@@ -114,6 +114,21 @@ describe('ALMQuestionRenderer', () => {
     expect(screen.queryByTestId('text-question')).toBeNull();
   });
 
+  it('type_unrecognized_rendersNoQuestionComponentButKeepsQuestionNumber', () => {
+    render(
+      <ALMQuestionRenderer
+        {...baseProps}
+        question={{ id: 'q1', type: 'FUTURE_TYPE', questionText: 'q', translations: {}, required: false } as any}
+      />
+    );
+
+    expect(screen.queryByTestId('text-question')).toBeNull();
+    expect(screen.queryByTestId('nps-question')).toBeNull();
+    expect(screen.queryByTestId('likert-question')).toBeNull();
+    expect(screen.queryByTestId('ce-question')).toBeNull();
+    expect(mockGetTranslationsReplaced).toHaveBeenCalledWith('alm.feedback.text.question', { n: 1 }, false);
+  });
+
   it('questionText_matchingLocale_usesTranslation', () => {
     render(
       <ALMQuestionRenderer

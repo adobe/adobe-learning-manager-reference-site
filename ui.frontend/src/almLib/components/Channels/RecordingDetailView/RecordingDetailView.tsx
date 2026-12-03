@@ -9,7 +9,7 @@ the License is distributed on an "AS IS" BASIS, WITHOUT WARRANTIES OR REPRESENTA
 OF ANY KIND, either express or implied. See the License for the specific language
 governing permissions and limitations under the License.
 */
-import { useState } from 'react';
+import { CSSProperties, useState } from 'react';
 import {
   ActionButton,
   Breadcrumbs,
@@ -56,6 +56,13 @@ interface RecordingDetailViewProps {
   onLikeToggled?: () => void;
   onViewTracked?: () => void;
   viewedAtMs?: number;
+  /** Optional override for the hero's decorative pattern — a right-aligned SVG URL
+   *  selected app-side from `recordingId`, so the dashboard can swap in its own
+   *  pattern asset set. When omitted, the hero falls back to `recording.thumbUrl`,
+   *  which almLib already computes as a self-contained data-URI pattern (see
+   *  `computeThumbSvg`/`patternIndexForId` in `utils/channelUtils.ts`) — so the
+   *  hero keeps working exactly as it did before this prop existed. */
+  patternUrl?: string;
 }
 
 const COMMENTS_PAGE_SIZE = 5;
@@ -68,9 +75,9 @@ const RecordingDetailView = ({
   onLikeToggled,
   onViewTracked,
   viewedAtMs,
+  patternUrl,
 }: RecordingDetailViewProps) => {
   const [showAllComments, setShowAllComments] = useState(false);
-  const [thumbError, setThumbError] = useState(false);
 
   const { stats, isLiking, toggleLike, refetchStats, canLike } = useRecordingSocial(
     channel.id,
@@ -128,18 +135,21 @@ const RecordingDetailView = ({
           <Item key="current">{recording.title}</Item>
         </Breadcrumbs>
 
-        {/* Hero banner — background is the channel's admin color (colorBase),
-            matching the strip/grid cards, instead of the --evc-palette class. */}
-        <div className={styles.hero} style={{ backgroundColor: channel.colorBase }}>
-          {!thumbError && (
+        {/* Hero banner — accent gradient + right-aligned SVG pattern overlay,
+            matching the strip/grid recording cards (accent = recording.titleBg).
+            The pattern itself defaults to recording.thumbUrl — almLib's own
+            self-computed data-URI pattern (computeThumbSvg/patternIndexForId) —
+            so the hero renders a pattern with zero app-side wiring, same as
+            before this prop existed; patternUrl only overrides it. */}
+        <div className={styles.hero} style={{ '--evc-accent': recording.titleBg } as CSSProperties}>
+          {(patternUrl || recording.thumbUrl) && (
             <img
-              className={styles.heroBg}
-              src={recording.thumbUrl}
-              alt={recording.title}
-              onError={() => setThumbError(true)}
+              className={styles.heroPattern}
+              src={patternUrl || recording.thumbUrl}
+              alt=""
+              aria-hidden="true"
             />
           )}
-          <div className={styles.heroGradient} />
           <div className={styles.heroContent}>
             {recording.tag && <div className={styles.heroTag}>{recording.tag}</div>}
             <h1 className={styles.heroTitle}>{recording.title}</h1>
@@ -179,7 +189,7 @@ const RecordingDetailView = ({
 
               <TooltipTrigger delay={0}>
                 <ToggleButton
-                  staticColor="white"
+                  isEmphasized
                   isSelected={!!stats?.isLiked}
                   isDisabled={isLiking || !canLike}
                   onPress={async () => {

@@ -113,6 +113,17 @@ governing permissions and limitations under the License.
   color: var(--prime-color-nc1);
   opacity: 1;
 }
+
+/* Clamp the first instructor's name to one line with an ellipsis while keeping
+   the "+N more" badge visible after it (the <p> already carries a title=full list). */
+.instructorName {
+  display: inline-block;
+  max-width: 150px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  vertical-align: bottom;
+}
 .mobileOnly {
   display: none;
 }

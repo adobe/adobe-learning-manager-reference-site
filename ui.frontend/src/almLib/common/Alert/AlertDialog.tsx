@@ -13,7 +13,7 @@ import React from 'react';
 import styles from './AlertDialog.module.css';
 import Alert from '@spectrum-icons/workflow/Alert';
 import CheckmarkCircleOutline from '@spectrum-icons/workflow/CheckmarkCircleOutline';
-import { Provider } from '@adobe/react-spectrum';
+import { Provider } from '@react-spectrum/provider';
 import { getALMConfig, getModalColorScheme, getModalTheme } from '../../utils/global';
 
 export enum AlertType {

@@ -51,9 +51,7 @@ jest.mock('../../../almLib/common/Alert/useAlert', () => ({
   useAlert: () => [mockAlert],
 }));
 
-jest.mock('../../../almLib/utils/inline_svg', () => ({
-  NOTE_ICON: () => <span data-testid="note-icon" />,
-}));
+jest.mock('../../../almLib/utils/icons/NoteIcon', () => ({ NOTE_ICON: () => <span data-testid="note-icon" /> }));
 
 jest.mock('../../../almLib/utils/lo-utils', () => ({
   extractTrainingIdNum: (id: string) => {

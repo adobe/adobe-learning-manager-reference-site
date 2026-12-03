@@ -12,7 +12,8 @@ governing permissions and limitations under the License.
 import { getALMConfig } from '../../../utils/global';
 import { ALMBackButton } from '../../Common/ALMBackButton';
 import { ALMErrorBoundary } from '../../Common/ALMErrorBoundary';
-import { lightTheme, Provider } from '@adobe/react-spectrum';
+import { Provider } from '@react-spectrum/provider';
+import { theme as lightTheme } from '@react-spectrum/theme-light';
 import styles from './DownloadPage.module.css';
 import { PrimeTrainingList } from '../../Catalog/PrimeTrainingList';
 import {

@@ -18,8 +18,9 @@ import { GetTranslation, GetTranslationsReplaced } from '../../../utils/translat
 import { Text } from '@react-spectrum/text';
 import styles from './index.module.css';
 import { useDeviceTypeContext } from '../../../contextProviders/DeviceContextProvider';
-import { lightTheme } from '@adobe/react-spectrum';
-import { useProvider } from '@adobe/react-spectrum';
+import { useProvider } from '@react-spectrum/provider';
+import { theme as lightTheme } from '@react-spectrum/theme-light';
+
 interface NPSQuestionProps extends QuestionRendererProps {
   question: NpsQuestion;
   questionText: string;

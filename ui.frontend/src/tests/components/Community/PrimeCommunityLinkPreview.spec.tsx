@@ -46,9 +46,7 @@ jest.mock('linkifyjs', () => ({
   find: (text: string, type: string) => mockLinkifyFind(text, type),
 }));
 
-jest.mock('../../../almLib/utils/inline_svg', () => ({
-  SOCIAL_NO_PREVIEW: () => <span data-testid="no-preview-svg" />,
-}));
+jest.mock('../../../almLib/utils/icons/SocialNoPreview', () => ({ SOCIAL_NO_PREVIEW: () => <span data-testid="no-preview-svg" /> }));
 
 jest.mock('../../../almLib/utils/themes', () => ({
   themesMap: {
