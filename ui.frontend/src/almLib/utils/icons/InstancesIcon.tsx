@@ -1,0 +1,44 @@
+/**
+Copyright 2021 Adobe. All rights reserved.
+This file is licensed to you under the Apache License, Version 2.0 (the "License");
+you may not use this file except in compliance with the License. You may obtain a copy
+of the License at http://www.apache.org/licenses/LICENSE-2.0
+
+Unless required by applicable law or agreed to in writing, software distributed under
+the License is distributed on an "AS IS" BASIS, WITHOUT WARRANTIES OR REPRESENTATIONS
+OF ANY KIND, either express or implied. See the License for the specific language
+governing permissions and limitations under the License.
+*/
+
+import type { SVGProps } from 'react';
+
+export function INSTANCES_ICON({ className, ...rest }: SVGProps<SVGSVGElement>) {
+  return (
+    <svg
+      width="20"
+      height="20"
+      viewBox="0 0 20 20"
+      fill="none"
+      xmlns="http://www.w3.org/2000/svg"
+      className={className}
+      {...rest}
+    >
+      <path
+        d="M6.75 9H4.25C3.00977 9 2 7.99023 2 6.75V4.25C2 3.00977 3.00977 2 4.25 2H6.75C7.99023 2 9 3.00977 9 4.25V6.75C9 7.99023 7.99023 9 6.75 9ZM4.25 3.5C3.83691 3.5 3.5 3.83691 3.5 4.25V6.75C3.5 7.16309 3.83691 7.5 4.25 7.5H6.75C7.16309 7.5 7.5 7.16309 7.5 6.75V4.25C7.5 3.83691 7.16309 3.5 6.75 3.5H4.25Z"
+        fill="var(--prime-icon-color)"
+      />
+      <path
+        d="M17.2803 5.72168C16.9873 5.42871 16.5127 5.42871 16.2197 5.72168L15.7368 6.20459C15.6661 4.01514 13.8733 2.25195 11.667 2.25195C11.2529 2.25195 10.917 2.58789 10.917 3.00195C10.917 3.41601 11.2529 3.75195 11.667 3.75195C13.0361 3.75195 14.1494 4.8269 14.2339 6.17529L13.7803 5.72168C13.4873 5.42871 13.0127 5.42871 12.7197 5.72168C12.4268 6.01465 12.4268 6.48926 12.7197 6.78223L14.4697 8.53223C14.5388 8.60132 14.6216 8.65577 14.7131 8.69385C14.8047 8.73193 14.9021 8.75196 15 8.75196C15.0979 8.75196 15.1953 8.73194 15.2869 8.69385C15.3784 8.65576 15.4612 8.60132 15.5303 8.53223L17.2803 6.78223C17.5733 6.48926 17.5732 6.01465 17.2803 5.72168Z"
+        fill="var(--prime-icon-color)"
+      />
+      <path
+        d="M15.75 18H13.25C12.0098 18 11 16.9902 11 15.75V13.25C11 12.0098 12.0098 11 13.25 11H15.75C16.9902 11 18 12.0098 18 13.25V15.75C18 16.9902 16.9902 18 15.75 18ZM13.25 12.5C12.8369 12.5 12.5 12.8369 12.5 13.25V15.75C12.5 16.1631 12.8369 16.5 13.25 16.5H15.75C16.1631 16.5 16.5 16.1631 16.5 15.75V13.25C16.5 12.8369 16.1631 12.5 15.75 12.5H13.25Z"
+        fill="var(--prime-icon-color)"
+      />
+      <path
+        d="M8.33301 16.2519C6.96387 16.2519 5.85059 15.177 5.76612 13.8286L6.21973 14.2822C6.36621 14.4287 6.55762 14.5019 6.75 14.5019C6.94238 14.5019 7.13379 14.4287 7.28027 14.2822C7.57324 13.9892 7.57324 13.5146 7.28027 13.2216L5.53027 11.4716C5.46118 11.4025 5.37829 11.3478 5.28662 11.3098C5.10327 11.2338 4.89673 11.2338 4.71338 11.3098C4.62183 11.3478 4.53882 11.4025 4.46973 11.4716L2.71973 13.2216C2.42676 13.5146 2.42676 13.9892 2.71973 14.2822C3.0127 14.5751 3.48731 14.5751 3.78028 14.2822L4.26319 13.7993C4.33387 15.9887 6.12672 17.7519 8.33301 17.7519C8.74707 17.7519 9.08301 17.416 9.08301 17.0019C9.08301 16.5878 8.74707 16.2519 8.33301 16.2519Z"
+        fill="var(--prime-icon-color)"
+      />
+    </svg>
+  );
+}

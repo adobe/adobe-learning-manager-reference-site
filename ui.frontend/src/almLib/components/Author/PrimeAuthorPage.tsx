@@ -13,7 +13,12 @@ governing permissions and limitations under the License.
  *
  * Please Do not use this Component.
  */
-import { Divider, Heading, Item, ListBox, Provider, lightTheme } from '@adobe/react-spectrum';
+import { Divider } from '@react-spectrum/divider';
+import { Heading } from '@react-spectrum/text';
+import { Item } from '@react-stately/collections';
+import { ListBox } from '@react-spectrum/listbox';
+import { Provider } from '@react-spectrum/provider';
+import { theme as lightTheme } from '@react-spectrum/theme-light';
 import styles from './PrimeAuthorPage.module.css';
 import layoutStyles from '../Catalog/PrimeCatalogContainer/PrimeCatalogContainer.module.css';
 import { useCallback, useMemo, useRef, useState } from 'react';
@@ -26,11 +31,13 @@ import {
   INTERNAL_STR,
   EXTERNAL_STR,
 } from '../../utils/constants';
-import { DEFAULT_USER_SVG } from '../../utils/inline_svg';
+
+import { DEFAULT_USER_SVG } from '../../utils/icons/DefaultUserSvg';
 import { PrimeTrainingList } from '../Catalog/PrimeTrainingList';
 import { useIntl } from 'react-intl';
 import { useLoadMore } from '../../hooks';
-import { BACK_BUTTON_ICON } from '../../utils/inline_svg';
+
+import { BACK_BUTTON_ICON } from '../../utils/icons/BackButtonIcon';
 import { useAuthor } from '../../hooks/author';
 import {
   containsSubstr,
@@ -195,7 +202,7 @@ const PrimeAuthorPage = (props: any) => {
     if (isAuthorExternal) {
       return (
         <span className={styles.avatar} data-automationid="default-avatar">
-          {DEFAULT_USER_SVG()}
+          {<DEFAULT_USER_SVG />}
         </span>
       );
     }
@@ -238,7 +245,7 @@ const PrimeAuthorPage = (props: any) => {
                 className={styles.backIcon}
                 aria-label={GetTranslation('cpw.back.button.aria.label')}
               >
-                {BACK_BUTTON_ICON()}
+                {<BACK_BUTTON_ICON />}
               </div>
               {formatMessage({ id: 'alm.author.back.label' })}
             </button>
@@ -253,6 +260,7 @@ const PrimeAuthorPage = (props: any) => {
             <span
               className={styles.authorName}
               data-automationid={getAuthorName()}
+              title={getAuthorName()}
               aria-label={`${formatMessage({
                 id: 'alm.label.authorName',
                 defaultMessage: 'Author name',

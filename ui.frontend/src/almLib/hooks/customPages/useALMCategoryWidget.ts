@@ -13,7 +13,7 @@ import { useState } from 'react';
 import { CategoryWidgetAttributes, PrimeRecommendation } from '../../models';
 import { Widget } from '../../utils/widgets/common';
 import { JsonApiParse } from '../../utils/jsonAPIAdapter';
-import { getALMConfig } from '../../utils/global';
+import { isAnonymousES } from '../../utils/global';
 import { GET_REQUEST } from '../../utils/constants';
 import { IRestAdapterAjaxOptions, QueryParams, RestAdapter } from '../../utils/restAdapter';
 import {
@@ -64,17 +64,13 @@ export const useALMCategoryWidget = (widget: Widget) => {
   };
 
   const incrementCallNumber = 1;
-  const optionNumberLimit = 10;
 
   const fetchMore = async (query: string = '') => {
     if (!hasMoreResults() || fetchingData) {
       return;
     }
     let widgetInfo = widget.attributes as CategoryWidgetAttributes;
-    if (
-      widgetInfo.sourceIds?.length &&
-      widgetInfo.sourceIds.length < optionNumberLimit * callNumber
-    ) {
+    if (widgetInfo.sourceIds?.length && widgetInfo.sourceIds.length <= pageLimit * callNumber) {
       return;
     }
 
@@ -82,49 +78,56 @@ export const useALMCategoryWidget = (widget: Widget) => {
 
     const { source, sourceIds } = widgetInfo;
     const isSelectedSourceIds = sourceIds ? true : false;
-
-    // Prepare filter parameters
-    let paginatedSourceIds = undefined;
-    if (sourceIds && sourceIds.length > 0) {
-      paginatedSourceIds = sourceIds.slice(
-        pageLimit * callNumber,
-        pageLimit * callNumber + pageLimit
-      );
-    }
-
-    const filters = {
-      sourceIds: paginatedSourceIds,
-      source: source || '',
-      fetchAll: widgetInfo.fetchAll,
-    };
-
-    const pagination = {
-      cursor: currentCursor,
-      offset: currentOffset,
-      pageLimit,
-      page: callNumber,
-    };
+    const continueEmptyPublicBatches = isAnonymousES();
+    let requestCallNumber = callNumber;
+    const hasMoreSelectedSourceIds =
+      !!sourceIds?.length && pageLimit * (callNumber + 1) < sourceIds.length;
 
     try {
-      const response = await APIServiceInstance.getCategoryWidgetData(filters, pagination);
-      if (response) {
-        parseResponseFromAPI(response, isSelectedSourceIds);
-      } else {
-        setState(prevState => ({ ...prevState, callFailed: true, fetchingData: false }));
-        const dummyResponse = { categories: [], next: '' };
-        parseResponseFromAPI(dummyResponse, isSelectedSourceIds);
+      while (true) {
+        const paginatedSourceIds = sourceIds?.length
+          ? sourceIds.slice(
+              pageLimit * requestCallNumber,
+              pageLimit * requestCallNumber + pageLimit
+            )
+          : undefined;
+        const hasMoreIds =
+          !!sourceIds?.length && pageLimit * (requestCallNumber + 1) < sourceIds.length;
+        const response = await APIServiceInstance.getCategoryWidgetData(
+          { sourceIds: paginatedSourceIds, source: source || '', fetchAll: widgetInfo.fetchAll },
+          { cursor: currentCursor, offset: currentOffset, pageLimit, page: requestCallNumber }
+        );
+        if (!response) {
+          setState(prevState => ({ ...prevState, callFailed: true, fetchingData: false }));
+          parseResponseFromAPI(
+            { categories: [], next: '' },
+            isSelectedSourceIds,
+            hasMoreIds,
+            requestCallNumber
+          );
+          return;
+        }
+        // Visibility filtering can leave an empty slice before later selected IDs.
+        if (continueEmptyPublicBatches && response.categories?.length === 0 && hasMoreIds) {
+          requestCallNumber += incrementCallNumber;
+          continue;
+        }
+        parseResponseFromAPI(response, isSelectedSourceIds, hasMoreIds, requestCallNumber);
+        return;
       }
     } catch (reason) {
       console.log('Result fetching failed', reason);
       setState(prevState => ({ ...prevState, callFailed: true, fetchingData: false }));
       const dummyResponse = { categories: [], next: '' };
-      parseResponseFromAPI(dummyResponse, isSelectedSourceIds);
+      parseResponseFromAPI(dummyResponse, isSelectedSourceIds, hasMoreSelectedSourceIds);
     }
   };
 
   const parseResponseFromAPI = (
     response: { categories: PrimeRecommendation[]; next: string; meta?: any },
-    isSelectedSourceIds: boolean
+    isSelectedSourceIds: boolean,
+    hasMoreSelectedSourceIds: boolean,
+    requestCallNumber = callNumber
   ) => {
     const { categories, next, meta } = response;
 
@@ -148,8 +151,8 @@ export const useALMCategoryWidget = (widget: Widget) => {
       cursorBased: tempCursorBased,
     } = calculatePaginationState(
       next,
-      isSelectedSourceIds,
-      totalFetched,
+      hasMoreSelectedSourceIds,
+      totalFetched + (requestCallNumber - callNumber) * pageLimit,
       pageLimit,
       maxItemToFetch,
       currentCursor,
@@ -170,7 +173,7 @@ export const useALMCategoryWidget = (widget: Widget) => {
       items: [...prevState.items, ...categories],
       firstFetchDone: true,
       numberOfResults,
-      callNumber: prevState.callNumber + incrementCallNumber,
+      callNumber: requestCallNumber + incrementCallNumber,
     }));
   };
 

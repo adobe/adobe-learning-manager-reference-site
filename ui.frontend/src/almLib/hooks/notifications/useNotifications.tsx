@@ -25,7 +25,10 @@ import { JsonApiParse } from '../../utils/jsonAPIAdapter';
 import { LaunchPlayer } from '../../utils/playback-utils';
 import { QueryParams, RestAdapter } from '../../utils/restAdapter';
 import { clearBreadcrumbPathDetails } from '../../utils/breadcrumbUtils';
-import { MOBILE_IMMERSIVE_NOTIFICATION_CHANNELS } from '../../utils/constants';
+import {
+  MOBILE_IMMERSIVE_NOTIFICATION_CHANNELS,
+  TEAM_SUBMISSION_LEARNER_NOTIFICATION_CHANNELS,
+} from '../../utils/constants';
 
 // Default channels for non-mobile apps
 const defaultChannels = [
@@ -55,6 +58,7 @@ const defaultChannels = [
   'course::learnerEnrollmentRequestDenied',
   'course::waitListCleared',
   'course::learnerNominationRequest',
+  ...TEAM_SUBMISSION_LEARNER_NOTIFICATION_CHANNELS,
   'learningProgram::adminEnrollment',
   'learningProgram::autoEnrollment',
   'learningProgram::badgeIssued',

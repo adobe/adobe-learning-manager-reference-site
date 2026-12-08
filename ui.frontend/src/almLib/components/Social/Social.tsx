@@ -22,7 +22,8 @@ import { useEffect, useState } from 'react';
 
 import { ALMLoader } from '../Common/ALMLoader';
 import { useBoards } from '../../hooks/community';
-import { Grid, View } from '@adobe/react-spectrum';
+import { Grid } from '@react-spectrum/layout';
+import { View } from '@react-spectrum/view';
 import { useSkills } from '../../hooks/profile/useSkills';
 import { useIntl } from 'react-intl';
 

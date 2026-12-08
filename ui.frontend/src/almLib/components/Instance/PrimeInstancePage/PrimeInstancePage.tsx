@@ -11,7 +11,12 @@ governing permissions and limitations under the License.
 */
 /* eslint-disable no-script-url */
 /* eslint-disable jsx-a11y/anchor-is-valid */
-import { Divider, Item, Key, lightTheme, Picker, Provider } from '@adobe/react-spectrum';
+import { Divider } from '@react-spectrum/divider';
+import { Item } from '@react-stately/collections';
+import { Picker } from '@react-spectrum/picker';
+import { Provider } from '@react-spectrum/provider';
+import { theme as lightTheme } from '@react-spectrum/theme-light';
+import type { Key } from '@react-types/shared';
 import Alert from '@spectrum-icons/workflow/Alert';
 import { useEffect, useState } from 'react';
 import { useIntl } from 'react-intl';
@@ -20,7 +25,10 @@ import {
   PrimeAccount,
   PrimeExtension,
   PrimeLearningObjectResource,
+  PrimeLoInstanceSummary,
 } from '../../../models/PrimeModels';
+import { modifyTime } from '../../../utils/dateTime';
+import { formatStructuredGeography } from '../../../utils/locationCompound';
 import {
   containsElement,
   containsSubstr,
@@ -36,11 +44,11 @@ import {
   isStructuredLocationEnabled,
   setTrainingsLayout,
 } from '../../../utils/global';
-import { formatStructuredGeography } from '../../../utils/locationCompound';
-import { SORT_ORDER_SVG } from '../../../utils/inline_svg';
+import { SORT_ORDER_SVG } from '../../../utils/icons/SortOrderSvg';
 import {
   filterInstanceList,
   getLanguageDropdownObject,
+  getEnrollmentWindowState,
   getLoInstanceLocales,
   getResourceBasedOnLocale,
 } from '../../../utils/instance';
@@ -217,6 +225,7 @@ const PrimeInstancePage = (props: PrimeInstancePageProps) => {
       Promise.all(
         activeInstances.map(async instance => {
           let item: any = {};
+          let instanceSummary: PrimeLoInstanceSummary | void;
           item.id = instance.id;
           item.name = getPreferredLocalizedMetadata(
             instance.localizedMetadata,
@@ -239,13 +248,34 @@ const PrimeInstancePage = (props: PrimeInstancePageProps) => {
 
             for (const loResource of instance.loResources) {
               if (isClassroomOrVC(loResource)) {
-                const instanceSummary = await getSummary(instance);
+                instanceSummary = await getSummary(instance);
                 const enrollmentCount = instanceSummary?.enrollmentCount;
                 item.seatLimit = instanceSummary?.seatLimit;
                 item.seatsAvailable =
                   item.seatLimit !== undefined ? item.seatLimit - (enrollmentCount || 0) : -1;
+                item.isPersonalSeatCount = instanceSummary?.inReservedGroup !== undefined;
                 break;
               }
+            }
+          }
+          if (
+            !item.enrollment &&
+            (instance.enrollmentOpenDateForGroups || !getEnrollmentWindowState(instance).isOpen)
+          ) {
+            // Group membership can make the applicable opening date earlier or later.
+            if (!instanceSummary && instance.enrollmentOpenDateForGroups) {
+              instanceSummary = await getSummary(instance);
+            }
+            const windowState = getEnrollmentWindowState(instance, instanceSummary || undefined);
+            if (!windowState.isOpen) {
+              item.enrollmentOpensOnText = formatMessage(
+                {
+                  id: windowState.isGroupOpenDate
+                    ? 'alm.training.overview.enrollmentOpensOn.reservedGroup'
+                    : 'alm.training.overview.enrollmentOpensOn',
+                },
+                { x: modifyTime(windowState.opensOn!, locale) }
+              );
             }
           }
           return item;
@@ -559,7 +589,7 @@ const PrimeInstancePage = (props: PrimeInstancePageProps) => {
                         >
                           {GetTranslation('alm.instance.name', true)}
                           <span onClick={() => applySort('name')} className={styles.sortIcon}>
-                            {SORT_ORDER_SVG()}
+                            {<SORT_ORDER_SVG />}
                           </span>
                         </div>
 
@@ -579,7 +609,7 @@ const PrimeInstancePage = (props: PrimeInstancePageProps) => {
                                 onClick={() => applySort('startDate')}
                                 className={styles.sortIcon}
                               >
-                                {SORT_ORDER_SVG()}
+                                {<SORT_ORDER_SVG />}
                               </span>
                             </div>
                           )}
@@ -599,7 +629,7 @@ const PrimeInstancePage = (props: PrimeInstancePageProps) => {
                                   onClick={() => applySort(COMPLETION_DATE)}
                                   className={styles.sortIcon}
                                 >
-                                  {SORT_ORDER_SVG()}
+                                  {<SORT_ORDER_SVG />}
                                 </span>
                               </>
                             </div>
@@ -617,7 +647,7 @@ const PrimeInstancePage = (props: PrimeInstancePageProps) => {
                               })}
 
                               <span onClick={() => applySort(LOCATION)} className={styles.sortIcon}>
-                                {SORT_ORDER_SVG()}
+                                {<SORT_ORDER_SVG />}
                               </span>
                             </div>
                           )}
@@ -679,6 +709,8 @@ const PrimeInstancePage = (props: PrimeInstancePageProps) => {
                                 showStartDateAndInstructor ? item.instructorsName : null
                               }
                               seatLimit={showStartDateAndInstructor ? item.seatLimit : null}
+                              isPersonalSeatCount={item.isPersonalSeatCount}
+                              enrollmentOpensOnText={item.enrollmentOpensOnText}
                               seatsAvailable={
                                 showStartDateAndInstructor ? item.seatsAvailable : null
                               }
@@ -720,6 +752,8 @@ const PrimeInstancePage = (props: PrimeInstancePageProps) => {
                             extension={loInstanceExtension}
                             instanceLanguage={languageDropdownObject[item.locale]}
                             seatLimit={showStartDateAndInstructor ? item.seatLimit : null}
+                            isPersonalSeatCount={item.isPersonalSeatCount}
+                            enrollmentOpensOnText={item.enrollmentOpensOnText}
                             seatsAvailable={showStartDateAndInstructor ? item.seatsAvailable : null}
                             hasCrVcModule={showStartDateAndInstructor ? hasCrVcModule : null}
                             waitlistPosition={showStartDateAndInstructor ? waitlistPosition : null}
@@ -761,6 +795,8 @@ const PrimeInstancePage = (props: PrimeInstancePageProps) => {
                         location={showStartDateAndInstructor ? item.location : null}
                         instructorsName={showStartDateAndInstructor ? item.instructorsName : null}
                         seatLimit={showStartDateAndInstructor ? item.seatLimit : null}
+                        isPersonalSeatCount={item.isPersonalSeatCount}
+                        enrollmentOpensOnText={item.enrollmentOpensOnText}
                         seatsAvailable={showStartDateAndInstructor ? item.seatsAvailable : null}
                         hasCrVcModule={showStartDateAndInstructor ? hasCrVcModule : null}
                         waitlistPosition={showStartDateAndInstructor ? waitlistPosition : null}
@@ -792,6 +828,8 @@ const PrimeInstancePage = (props: PrimeInstancePageProps) => {
                           extension={loInstanceExtension}
                           instanceLanguage={languageDropdownObject[item.locale]}
                           seatLimit={showStartDateAndInstructor ? item.seatLimit : null}
+                          isPersonalSeatCount={item.isPersonalSeatCount}
+                          enrollmentOpensOnText={item.enrollmentOpensOnText}
                           seatsAvailable={showStartDateAndInstructor ? item.seatsAvailable : null}
                           hasCrVcModule={showStartDateAndInstructor ? hasCrVcModule : null}
                           waitlistPosition={showStartDateAndInstructor ? waitlistPosition : null}

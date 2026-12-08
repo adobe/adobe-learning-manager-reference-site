@@ -222,4 +222,83 @@ describe('useFocusTrap', () => {
       removeSpy.mockRestore();
     });
   });
+
+  describe('Focus restoration', () => {
+    it('isOpenChangesTrueToFalse_restoresFocusToPreviouslyFocusedElement', () => {
+      const trigger = document.createElement('button');
+      trigger.textContent = 'Open dialog';
+      document.body.appendChild(trigger);
+      trigger.focus();
+      expect(document.activeElement).toBe(trigger);
+
+      const { rerender } = render(<FocusTrapTestComponent isOpen={true} />);
+      // Opening moved focus into the trap (initial-focus behavior), so the trigger is
+      // no longer active — this is what makes the restoration below meaningful.
+      expect(document.activeElement).not.toBe(trigger);
+
+      act(() => {
+        rerender(<FocusTrapTestComponent isOpen={false} />);
+      });
+
+      expect(document.activeElement).toBe(trigger);
+      document.body.removeChild(trigger);
+    });
+
+    it('closedByUnmountingRatherThanTogglingIsOpen_stillRestoresFocus', () => {
+      // Covers callers (e.g. PrimeEvaluationResultDialog, PrimeTeamMembersDialog) that
+      // always pass isOpen: true and close by removing the component from the tree
+      // instead of toggling the prop — the isOpen:true->false branch above never runs
+      // for them, so restoration must also happen on unmount.
+      const trigger = document.createElement('button');
+      trigger.textContent = 'Open dialog';
+      document.body.appendChild(trigger);
+      trigger.focus();
+
+      const { unmount } = render(<FocusTrapTestComponent isOpen={true} />);
+      expect(document.activeElement).not.toBe(trigger);
+
+      act(() => { unmount(); });
+
+      expect(document.activeElement).toBe(trigger);
+      document.body.removeChild(trigger);
+    });
+
+    it('restoringFocus_doesNotScrollPageToTrigger', () => {
+      // Tearing a dialog down alongside its page (route change, parent list
+      // re-render) shouldn't also scroll the page back to the trigger's position —
+      // restore must pass { preventScroll: true } to focus().
+      const trigger = document.createElement('button');
+      trigger.textContent = 'Open dialog';
+      document.body.appendChild(trigger);
+      trigger.focus();
+
+      const focusSpy = jest.spyOn(trigger, 'focus');
+      const { unmount } = render(<FocusTrapTestComponent isOpen={true} />);
+
+      act(() => { unmount(); });
+
+      expect(focusSpy).toHaveBeenCalledWith({ preventScroll: true });
+      document.body.removeChild(trigger);
+    });
+
+    it('rerenderWithNewInlineOnCloseReference_doesNotStealFocusBackToFirstElement', () => {
+      // onClose is a fresh arrow function on every render for almost every real caller.
+      // The keydown-listener/initial-focus effect must not depend on it directly, or
+      // any unrelated parent re-render would yank focus back to the first focusable
+      // element even though the dialog never actually closed and reopened.
+      const { getByTestId, rerender } = render(
+        <FocusTrapTestComponent isOpen={true} onClose={() => {}} />
+      );
+
+      const btn2 = getByTestId('btn-2') as HTMLElement;
+      btn2.focus();
+      expect(document.activeElement).toBe(btn2);
+
+      act(() => {
+        rerender(<FocusTrapTestComponent isOpen={true} onClose={() => {}} />);
+      });
+
+      expect(document.activeElement).toBe(btn2);
+    });
+  });
 });

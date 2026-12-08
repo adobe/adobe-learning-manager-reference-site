@@ -24,6 +24,7 @@ import {
   ACTIVITY,
   AUTO_ENROLL,
   COURSE,
+  DELETED,
   ELEARNING,
   ENGLISH_LOCALE,
   LEARNING_PROGRAM,
@@ -128,11 +129,13 @@ const useTrainingSkills = (training: PrimeLearningObject): Skill[] => {
   return useMemo(() => {
     const collectSkills = (lo: PrimeLearningObject): Skill[] => {
       // Collect skills from the current learning object
-      let skills =
-        lo?.skills?.filter(skill => skill.learningObjectId === lo.id).map(formattedSkill) || [];
+      const ownSkills = lo?.skills?.filter(skill => skill.learningObjectId === lo.id) || [];
+      let skills = ownSkills
+        .filter(skill => skill.skillLevel.skill.state?.toUpperCase() !== DELETED)
+        .map(formattedSkill);
 
-      // If no skills are found, recursively collect skills from subLOs
-      if (skills.length === 0 && lo?.subLOs?.length > 0) {
+      // Only inherit child skills when this LO has no own skill associations.
+      if (ownSkills.length === 0 && lo?.subLOs?.length > 0) {
         lo.subLOs.forEach(subLO => {
           skills = skills.concat(collectSkills(subLO));
         });
@@ -187,22 +190,38 @@ const getEnrollment = (
   training: PrimeLearningObject,
   trainingInstance: PrimeLearningObjectInstance
 ) => {
-  return training.loType === COURSE && trainingInstance
-    ? trainingInstance.enrollment
-    : training.enrollment;
+  if (training.loType !== COURSE || !trainingInstance) {
+    return training.enrollment;
+  }
+  // instance.enrollment may be absent (e.g. enrolled instance not returned in instances.enrollment);
+  // fall back to the primary enrollment when it belongs to this instance
+  const primaryEnrollment = training.enrollment;
+  if (
+    !trainingInstance.enrollment &&
+    trainingInstance.id &&
+    primaryEnrollment?.loInstance?.id === trainingInstance.id
+  ) {
+    return primaryEnrollment;
+  }
+  return trainingInstance.enrollment;
 };
 
 const filterTrainingInstance = (training: PrimeLearningObject, instanceId: string = '') => {
-  // If there is only one active instance, navigate to that instance only
+  const primaryEnrollment = training.enrollment;
+  const isValidEnrollment = checkIfEntityIsValid(primaryEnrollment);
+  const enrolledInstanceId = isValidEnrollment ? primaryEnrollment?.loInstance?.id : undefined;
+
+  // If there is only one active instance, navigate to that instance only,
+  // unless that would hide the instance the learner is enrolled in
   const activeInstances = getActiveInstances(training);
-  if (activeInstances.length === 1) {
+  if (
+    activeInstances?.length === 1 &&
+    (!enrolledInstanceId || (instanceId && instanceId !== enrolledInstanceId))
+  ) {
     return activeInstances[0];
   }
 
-  const primaryEnrollment = training.enrollment;
-
   let instances = training.instances;
-  const isValidEnrollment = checkIfEntityIsValid(primaryEnrollment);
   if (primaryEnrollment && isValidEnrollment) {
     instances = [...instances, primaryEnrollment.loInstance];
   }
@@ -447,6 +466,8 @@ const useRatingsTemplate = (
       <div
         className={`${ratingsContainer} ${starContainer}`}
         title={ratingLabel}
+        aria-label={ratingLabel}
+        role="img"
         data-automationid={`${training?.localizedMetadata[0]?.name}-ratingContainer`}
       >
         {<Star />}

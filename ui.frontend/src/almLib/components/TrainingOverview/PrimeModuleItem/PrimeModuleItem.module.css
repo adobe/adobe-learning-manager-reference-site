@@ -47,13 +47,18 @@ governing permissions and limitations under the License.
   display: flex;
 }
 .title {
+  display: flex;
+  align-items: center;
   flex: 1;
+  min-width: 0;
+  color: var(--prime-color-black);
+  padding-right: 20px;
+}
+.titleText {
   min-width: 0;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
-  color: var(--prime-color-black);
-  padding-right: 20px;
 }
 .cursor {
   cursor: pointer;
@@ -100,6 +105,24 @@ governing permissions and limitations under the License.
   display: flex;
   flex-direction: column;
   word-break: break-word;
+}
+
+.instructorNames {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.instructorNameRow {
+  display: flex;
+  min-width: 0;
+}
+
+.instructorName {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  min-width: 0;
 }
 
 .sessionPasscode,
@@ -153,6 +176,7 @@ a.details {
 
 .metadata {
   width: 50%;
+  box-sizing: border-box;
   display: flex;
   margin-bottom: 15px;
   padding-right: 20px;
@@ -256,6 +280,17 @@ a.details {
   cursor: pointer;
 }
 
+/* Inline "(Evaluation plan)" link — a button reset so it reads as plain link text. */
+.evaluationPlanLink {
+  margin-left: 4px;
+  padding: 0;
+  border: none;
+  background: none;
+  font: inherit;
+  color: var(--prime-color-link);
+  cursor: pointer;
+}
+
 .linkDisabled {
   pointer-events: none;
 }
@@ -277,6 +312,19 @@ a.details {
   width: 18px;
   height: 13px;
   margin-left: 3px;
+}
+
+.popupIcon {
+  display: inline-flex;
+  flex-shrink: 0;
+  margin-left: 4px;
+  line-height: 0;
+}
+
+.popupIcon svg {
+  fill: var(--prime-color-link);
+  width: 12px;
+  height: 12px;
 }
 
 .mandatoryModule {
@@ -434,6 +482,189 @@ a.details {
   margin-right: 4px;
 }
 
+/* Team "No submissions uploaded" label sits before a dot separator; drop the
+   extra right margin so the dot spacing matches the "(Evaluation plan)" dot. */
+.teamNoSubmissionLabel {
+  margin-right: 0;
+}
+
+/* Team "Upload" button: remove the default button padding so the gap after the
+   dot matches the other separators (the separator supplies the spacing). */
+.teamUploadButton {
+  padding: 0;
+}
+
+/* "Submission details" dialog (team View/Change Submission) */
+.submissionDialogOverlay {
+  position: fixed;
+  inset: 0;
+  background: var(--prime-color-overlay-scrim);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: var(--prime-modal-z-index);
+}
+.submissionDialog {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 32px;
+  background: var(--prime-color-white);
+  border-radius: 16px;
+  padding: 32px;
+  width: 480px;
+  min-width: 288px;
+  max-width: min(480px, calc(100vw - 32px));
+  height: auto;
+  max-height: calc(100vh - 32px);
+  max-height: calc(100dvh - 32px);
+  box-shadow: 0 10px 20px var(--prime-color-modal-shadow);
+}
+.submissionDialogHeader {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+}
+.submissionDialogTitle {
+  font-size: var(--prime-font-size-22);
+  font-weight: var(--prime-font-weight-700);
+  color: var(--prime-color-heading);
+}
+.submissionDialogClose {
+  position: absolute;
+  top: 16px;
+  right: 16px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border: none;
+  background: none;
+  cursor: pointer;
+  padding: 0;
+}
+/* Bottom-sheet drag handle — hidden on desktop/tablet; shown (and the close X hidden)
+   on mobile via the max-width:449px block below. */
+.submissionDialogHandle {
+  display: none;
+}
+/* Divider between the body copy and the actions — mobile-only (see media block below). */
+.submissionDialogDivider {
+  display: none;
+}
+.submissionDialogClose svg {
+  width: 24px;
+  height: 24px;
+}
+/* Title + description grouped with a 16px gap (Figma header+body frame). Scrolls on its
+   own (close button and footer stay outside this region, always visible) if a long
+   translation plus a capped dialog height leave no room to grow further. */
+.submissionDialogHeaderBody {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-height: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+}
+.submissionDialogBody {
+  font-size: var(--prime-font-size-16);
+  font-weight: var(--prime-font-weight-400);
+  line-height: 150%;
+  color: var(--prime-color-gray-900);
+}
+.submissionDialogFooter {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 24px;
+}
+/* Plain blue text link (button reset) for "Change submission" */
+.submissionDialogChangeLink {
+  padding: 0;
+  border: none;
+  background: none;
+  font: inherit;
+  font-size: var(--prime-font-size-16);
+  color: var(--prime-color-link);
+  cursor: pointer;
+}
+.submissionDialogActions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+/* Mobile: becomes a bottom sheet — full width, top corners rounded, anchored to the
+   bottom, with a drag handle instead of the close X. Actions stack full-width/centered
+   in Download → Change Submission → Cancel order (desktop order differs). */
+@media screen and (max-width: 449px) {
+  .submissionDialogOverlay {
+    align-items: flex-end;
+  }
+  .submissionDialogClose {
+    display: none;
+  }
+  .submissionDialogHandle {
+    display: block;
+    width: 36px;
+    height: 4px;
+    border-radius: 2px;
+    background: var(--prime-color-neutral-3);
+    margin: 0 auto 16px;
+  }
+  .submissionDialog {
+    width: 100%;
+    min-width: 0;
+    max-width: 100%;
+    height: auto;
+    max-height: calc(100vh - 24px);
+    max-height: calc(100dvh - 24px);
+    border-radius: 16px 16px 0 0;
+    padding: 12px 20px 24px;
+    /* Base layout uses flex `gap` for spacing; zero it here so the divider's own margin
+       (23px above / 18px below, per spec) is the only spacing around it, not gap + margin. */
+    gap: 0;
+  }
+  .submissionDialogDivider {
+    display: block;
+    border: none;
+    border-top: 1px solid var(--prime-color-neutral-3);
+    margin-top: 23px;
+    margin-bottom: 18px;
+    /* Bleed edge-to-edge past the dialog's 20px side padding, matching Figma. */
+    margin-left: -20px;
+    margin-right: -20px;
+    width: calc(100% + 40px);
+  }
+  .submissionDialogFooter {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 16px;
+  }
+  .submissionDialogActions {
+    display: contents;
+  }
+  .submissionDialogDownloadButton {
+    order: 1;
+    width: 100%;
+  }
+  .submissionDialogChangeLink {
+    order: 2;
+    text-align: center;
+  }
+  .submissionDialogCancelButton {
+    order: 3;
+    text-align: center;
+    background: none !important;
+    border: none !important;
+    box-shadow: none !important;
+    color: var(--prime-color-heading) !important;
+    padding: 8px 0 !important;
+  }
+}
+
 .fileSubmissionContainer:hover {
   cursor: default;
 }
@@ -442,6 +673,37 @@ a.details {
   display: flex;
   padding: 0 8px;
   align-items: center;
+}
+
+/* Mobile: a team-activity module row stacks each dot-separated segment onto its own
+   line, with the duration right-aligned on the last line. Desktop/tablet stay inline. */
+@media screen and (max-width: 449px) {
+  .teamResourceType {
+    display: block;
+  }
+  .teamResourceType .fileSubmissionParent {
+    display: inline;
+  }
+  .teamResourceType .fileSubmissionContainer {
+    display: inline;
+    margin-right: 0;
+  }
+  /* 8px gap before the trailing dot (matches the desktop separator), and no right padding —
+     right padding would carry past the line break and indent the next line. */
+  .teamResourceType .metadata_separator {
+    display: inline;
+    padding: 0 0 0 8px;
+  }
+  .teamResourceType .metadata_separator::before {
+    display: inline-block;
+  }
+  .teamResourceType .metadata_separator::after {
+    content: '\A';
+    white-space: pre;
+  }
+  .teamResourceType .uploadButton {
+    display: inline;
+  }
 }
 
 .metadata_separator::before {
@@ -458,12 +720,6 @@ a.details {
   font-size: var(--prime-font-size-12);
 }
 
-.submissionLink {
-  color: var(--prime-color-link);
-  text-decoration: none;
-  display: initial;
-}
-
 .fileApproved {
   color: var(--prime-success-color);
 }
@@ -472,8 +728,20 @@ a.details {
   color: var(--prime-error-color);
 }
 
+/* Plain "Evaluated" label — muted, distinct from the colored approved/rejected suffix. */
+.fileEvaluatedLabel {
+  color: var(--prime-color-neutral-1);
+}
+
 .fileAwaitingApproval {
   color: var(--prime-progress-color);
+}
+
+/* Team-activity pending statuses use a different color from individual submissions;
+   covers both the same-element and nested-span markup. */
+.teamNoSubmissionLabel.fileAwaitingApproval,
+.teamNoSubmissionLabel .fileAwaitingApproval {
+  color: var(--prime-team-pending-color);
 }
 
 .warningDialog [class^='spectrum-ButtonGroup'] {
@@ -574,6 +842,10 @@ a.details {
   cursor: pointer;
 }
 
+.moduleActionInert {
+  opacity: 0.5;
+}
+
 .reattemptButtonDisabled {
   background-color: transparent;
   border-color: transparent;
@@ -651,4 +923,120 @@ a.details {
   display: flex;
   align-items: center;
   gap: 4px;
+}
+.sessionAnalysisLink {
+  font-size: 12px;
+}
+/* "Evaluation plan" dialog (assessment criteria). Near-black takeover scrim, matching the
+   other team dialogs. */
+.evalPlanOverlay {
+  position: fixed;
+  inset: 0;
+  background: var(--prime-color-overlay-scrim);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: var(--prime-modal-z-index);
+}
+.evalPlanDialog {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  background: var(--prime-color-white);
+  border-radius: 16px;
+  padding: 32px;
+  width: 636px;
+  min-width: 288px;
+  max-width: min(636px, calc(100vw - 32px));
+  max-height: calc(100vh - 32px);
+  box-shadow: 0 10px 20px var(--prime-color-modal-shadow);
+}
+.evalPlanHeader {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--prime-color-neutral-3);
+}
+.evalPlanTitle {
+  font-size: var(--prime-font-size-22);
+  font-weight: var(--prime-font-weight-700);
+  color: var(--prime-color-heading);
+}
+.evalPlanClose {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border: none;
+  background: none;
+  cursor: pointer;
+  padding: 0;
+}
+.evalPlanClose svg {
+  width: 24px;
+  height: 24px;
+}
+/* Bottom-sheet drag handle — hidden on desktop/tablet; shown on mobile via the
+   max-width:449px block below. */
+.evalPlanHandle {
+  display: none;
+}
+.evalPlanBody {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  overflow-y: auto;
+  padding-top: 24px;
+}
+.evalPlanCriteriaHeading {
+  font-size: var(--prime-font-size-20);
+  font-weight: var(--prime-font-weight-700);
+  line-height: 100%;
+  color: var(--prime-color-gray-800);
+  margin-bottom: 8px;
+}
+.evalPlanCriteriaList {
+  margin: 0;
+  padding-left: 0;
+  list-style-position: inside;
+}
+.evalPlanCriteriaList li {
+  padding: 12px 0;
+  border-bottom: 1px solid var(--prime-color-neutral-3);
+  font-size: var(--prime-font-size-14);
+  font-weight: var(--prime-font-weight-400);
+  line-height: 20px;
+  color: var(--prime-color-gray-900);
+}
+
+/* Mobile: becomes a bottom sheet — full width, top corners rounded, anchored to the
+   bottom, with a drag handle above the title (close X kept). No header divider, and the
+   criteria-list item dividers stay inset rather than bleeding edge-to-edge. */
+@media screen and (max-width: 449px) {
+  .evalPlanOverlay {
+    align-items: flex-end;
+  }
+  .evalPlanDialog {
+    width: 100%;
+    min-width: 0;
+    max-width: 100%;
+    border-radius: 16px 16px 0 0;
+    padding: 16px 20px 24px;
+    height: auto;
+    max-height: calc(100vh - 24px);
+  }
+  .evalPlanHandle {
+    display: block;
+    width: 36px;
+    height: 4px;
+    border-radius: 2px;
+    background: var(--prime-color-neutral-3);
+    margin: 0 auto 16px;
+  }
+  .evalPlanHeader {
+    border-bottom: none;
+    padding-bottom: 0;
+  }
 }

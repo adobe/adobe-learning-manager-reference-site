@@ -129,6 +129,16 @@ describe('PrimeDiscussionItem', () => {
     expect(screen.getByTestId('alm-image').getAttribute('src')).toBe(DEFAULT_USER_AVATAR);
   });
 
+  // PRODUCTION BUG: `useUserContext() || {}` yields user=undefined, but the JSX reads `user.id`
+  // unguarded (PrimeDiscussionItem.tsx: `learner.id === user.id`), so a null context still throws.
+  // Intended behavior: render the comment without a delete button. Unskip once `user?.id` is used.
+  it.skip('nullUserContext_rendersCommentWithoutDeleteButtonAndDoesNotThrow', () => {
+    (useUserContext as jest.Mock).mockReturnValue(null);
+    render(<PrimeDiscussionItem {...defaultProps} />);
+    screen.getByText('This is a great course!');
+    expect(screen.queryByLabelText('Delete comment')).toBeNull();
+  });
+
   it('timestamp_passesDateAndUiLocaleToFormatter', () => {
     render(<PrimeDiscussionItem {...defaultProps} />);
     expect(modifyTimeFor24hourCycle as jest.Mock).toHaveBeenCalledWith(

@@ -59,7 +59,7 @@
                                     <clientlibs
                                         jcr:primaryType="nt:unstructured"
                                         sling:resourceType="granite/ui/components/coral/foundation/includeclientlibs"
-                                        categories="apps.alm.components.mylearning"/>
+                                        categories="apps.alm.components.mylearning.dialog"/>
                                                 
                                 </items>
                             </columns>

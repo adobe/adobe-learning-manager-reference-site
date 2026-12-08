@@ -11,7 +11,9 @@ governing permissions and limitations under the License.
 */
 import { useState, useMemo, ReactNode, useEffect } from 'react';
 import styles from './ALMHeader.module.css';
-import { SEARCH_ICON, CROSS_ICON } from '../../utils/inline_svg';
+
+import { SEARCH_ICON } from '../../utils/icons/SearchIcon';
+import { CROSS_ICON } from '../../utils/icons/CrossIcon';
 import { getALMObject } from '../../utils/global';
 import { GetTranslation } from '../../utils/translationService';
 import { useLocation } from 'react-router-dom';

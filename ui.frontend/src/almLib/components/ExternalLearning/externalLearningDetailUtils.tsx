@@ -11,8 +11,9 @@ governing permissions and limitations under the License.
 */
 import React from 'react';
 import { parseDate } from '@internationalized/date';
-import { Checkbox } from '@adobe/react-spectrum';
+import { Checkbox } from '@react-spectrum/checkbox';
 import { ToastQueue } from '@react-spectrum/toast';
+import { downloadFile } from '../../utils/downloadFile';
 import { modifyTimeDDMMYY } from '../../utils/dateTime';
 import { GetTranslation } from '../../utils/translationService';
 import { EnrichedField } from '../../hooks/externalLearning';
@@ -106,17 +107,7 @@ export const handleDownload = async (url: string, fileName: string) => {
     return;
   }
   try {
-    const response = await fetch(url);
-    if (!response.ok) throw new Error(`Download failed: ${response.status}`);
-    const blob = await response.blob();
-    const objectUrl = URL.createObjectURL(blob);
-    const link = document.createElement('a');
-    link.href = objectUrl;
-    link.download = fileName;
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
-    URL.revokeObjectURL(objectUrl);
+    await downloadFile(url, fileName);
   } catch {
     ToastQueue.negative(GetTranslation('alm.text.externalLearning.downloadError'), {
       timeout: 3000,

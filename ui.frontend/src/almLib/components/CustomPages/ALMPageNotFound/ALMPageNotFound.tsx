@@ -12,7 +12,8 @@ governing permissions and limitations under the License.
 /* eslint-disable jsx-a11y/anchor-is-valid */
 import styles from './ALMPageNotFound.module.css';
 import image from '../../../assets/images/almPageNotFound.png';
-import { LEFT_ARROW_SVG } from '../../../utils/inline_svg';
+
+import { LEFT_ARROW_SVG } from '../../../utils/icons/LeftArrowSvg';
 import { GetTranslation, GetTranslationsReplaced } from '../../../utils/translationService';
 import { PrimePage } from '../../../models';
 import { getLocalizedData } from '../../../utils/hooks';
@@ -65,7 +66,7 @@ const ALMPageNotFound: React.FC<ALMPageNotFoundProps> = memo(
                 onClick={handleNavigationClick}
               >
                 {GetTranslationsReplaced('alm.custom.page.not.found.action', { pageName })}
-                <span>{LEFT_ARROW_SVG('--prime-color-link')}</span>
+                <span>{<LEFT_ARROW_SVG cssVariable="--prime-color-link" />}</span>
               </a>
             )}
           </div>

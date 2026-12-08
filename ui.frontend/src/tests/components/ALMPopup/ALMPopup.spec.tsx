@@ -9,7 +9,7 @@ the License is distributed on an "AS IS" BASIS, WITHOUT WARRANTIES OR REPRESENTA
 OF ANY KIND, either express or implied. See the License for the specific language
 governing permissions and limitations under the License.
 */
-import React, { useRef } from 'react';
+import React, { useLayoutEffect, useRef } from 'react';
 import { render, screen, fireEvent } from '@testing-library/react';
 import '@testing-library/jest-dom';
 import { Provider as SpectrumProvider, defaultTheme } from '@adobe/react-spectrum';
@@ -157,6 +157,32 @@ describe('ALMPopup', () => {
   });
 
   describe('TriggerRef Handling', () => {
+    it('positions the popup before the parent layout effect and updates its alignment', () => {
+      const positions: Array<{ top: string; right: string; left: string }> = [];
+      const TestComponent = ({ position }: { position: 'left' | 'right' }) => {
+        const triggerRef = useRef<HTMLDivElement>(null);
+        useLayoutEffect(() => {
+          const popup = document.getElementById('test-popup')!;
+          positions.push({ top: popup.style.top, right: popup.style.right, left: popup.style.left });
+        }, [position]);
+        return (
+          <>
+            <div ref={triggerRef}>Trigger</div>
+            <ALMPopup {...defaultProps} isOpen={true} direction="top" position={position} triggerRef={triggerRef} />
+          </>
+        );
+      };
+      const view = (position: 'left' | 'right') => (
+        <SpectrumProvider theme={defaultTheme}>
+          <DeviceTypeProvider><TestComponent position={position} /></DeviceTypeProvider>
+        </SpectrumProvider>
+      );
+      const { rerender } = render(view('right'));
+      expect(positions[0]).toMatchObject({ top: '76px', right: '0px' });
+      rerender(view('left'));
+      expect(positions[positions.length - 1]).toMatchObject({ top: '76px', left: '0px' });
+    });
+
     it('should not call onClose when clicking on trigger', () => {
       const onClose = jest.fn();
 

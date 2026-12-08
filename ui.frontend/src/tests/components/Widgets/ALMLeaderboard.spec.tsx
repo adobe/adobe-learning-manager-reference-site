@@ -49,13 +49,11 @@ jest.mock('../../../almLib/utils/widgets/utils', () => ({
   getIsCustomPage: jest.fn(),
 }));
 
-jest.mock('../../../almLib/utils/inline_svg', () => ({
-  BRONZE_LEVEL_SVG: () => <svg data-testid="bronze-level" />,
-  SILVER_LEVEL_SVG: () => <svg data-testid="silver-level" />,
-  GOLD_LEVEL_SVG: () => <svg data-testid="gold-level" />,
-  PLATINUM_LEVEL_SVG: () => <svg data-testid="platinum-level" />,
-  EMPTY_STATE_CARD: () => <svg data-testid="empty-state-card" />,
-}));
+jest.mock('../../../almLib/utils/icons/BronzeLevelSvg', () => ({ BRONZE_LEVEL_SVG: () => <svg data-testid="bronze-level" /> }));
+jest.mock('../../../almLib/utils/icons/SilverLevelSvg', () => ({ SILVER_LEVEL_SVG: () => <svg data-testid="silver-level" /> }));
+jest.mock('../../../almLib/utils/icons/GoldLevelSvg', () => ({ GOLD_LEVEL_SVG: () => <svg data-testid="gold-level" /> }));
+jest.mock('../../../almLib/utils/icons/PlatinumLevelSvg', () => ({ PLATINUM_LEVEL_SVG: () => <svg data-testid="platinum-level" /> }));
+jest.mock('../../../almLib/utils/icons/EmptyStateCard', () => ({ EMPTY_STATE_CARD: () => <svg data-testid="empty-state-card" /> }));
 
 jest.mock('../../../almLib/components/CustomPages/ALMStripWidgetHeader/ALMStripWidgetHeader', () => ({
   __esModule: true,

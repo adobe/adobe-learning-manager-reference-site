@@ -15,7 +15,8 @@ import { Portal } from '../Portal';
 import { widgetRegistry } from './widgetRegistry';
 import { WidgetType, WIDGET_REF_TO_TYPE, WidgetTypeNew } from '../../utils/widgets/common';
 import { setIsCustomPage } from '../../utils/widgets/utils';
-import { Provider, lightTheme } from '@adobe/react-spectrum';
+import { Provider } from '@react-spectrum/provider';
+import { theme as lightTheme } from '@react-spectrum/theme-light';
 import { handleCommaSeparatedValues } from './almWidgetUtils';
 
 export interface ALMWidgetProps {

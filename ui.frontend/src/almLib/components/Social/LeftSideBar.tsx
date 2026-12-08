@@ -20,7 +20,8 @@ import SectionLine from './SectionLine';
 import { LEADERBOARD, SKILLS, FAVOURITES, FOLLOW } from '../../utils/constants';
 import { getALMObject } from '../../utils/global';
 import { useIntl } from 'react-intl';
-import { Grid, View } from '@adobe/react-spectrum';
+import { Grid } from '@react-spectrum/layout';
+import { View } from '@react-spectrum/view';
 import { useEffect } from 'react';
 const BoardHtml = (props: any) => {
   const { formatMessage } = useIntl();

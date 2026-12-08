@@ -333,13 +333,6 @@ const CATALOG_PAGE_LINK = {
 export function GetCatalogPageLink() {
   return addToPrimeLinksMap(CATALOG_PAGE_LINK);
 }
-const CATALOG_PAGE_LINK_WITH_BOOKMARKS = {
-  refLink_lxpv: 'primelink:catalogPageLink',
-  desktopLink_lxpv: LEARNER_PREFIX + '#/catalog/index?bookmarks=true',
-};
-export function GetCatalogPageLinkWithBookmarks() {
-  return addToPrimeLinksMap(CATALOG_PAGE_LINK_WITH_BOOKMARKS);
-}
 const PRL_CATALOG_PAGE_LINK = {
   refLink_lxpv: 'primelink:catalogPrlPageLink',
   desktopLink_lxpv:
@@ -380,6 +373,14 @@ const MY_LEARNING_PAGE_LINK = {
 };
 export function GetMyLearningPageLink() {
   return addToPrimeLinksMap(MY_LEARNING_PAGE_LINK);
+}
+
+const SAVED_BY_ME_PAGE_LINK = {
+  refLink_lxpv: 'primelink:savedByMePageLink',
+  desktopLink_lxpv: LEARNER_PREFIX + '#/savedByMe',
+};
+export function GetSavedByMePageLink() {
+  return addToPrimeLinksMap(SAVED_BY_ME_PAGE_LINK);
 }
 
 const BADGES_PAGE_LINK = {

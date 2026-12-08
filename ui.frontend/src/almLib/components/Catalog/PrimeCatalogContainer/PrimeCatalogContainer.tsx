@@ -10,7 +10,13 @@ the License is distributed on an "AS IS" BASIS, WITHOUT WARRANTIES OR REPRESENTA
 OF ANY KIND, either express or implied. See the License for the specific language
 governing permissions and limitations under the License.
 */
-import { Divider, Heading, Item, lightTheme, ListBox, Provider, View } from '@adobe/react-spectrum';
+import { Divider } from '@react-spectrum/divider';
+import { Heading } from '@react-spectrum/text';
+import { Item } from '@react-stately/collections';
+import { ListBox } from '@react-spectrum/listbox';
+import { Provider } from '@react-spectrum/provider';
+import { View } from '@react-spectrum/view';
+import { theme as lightTheme } from '@react-spectrum/theme-light';
 import Filter from '@spectrum-icons/workflow/Filter';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useIntl } from 'react-intl';
@@ -25,7 +31,9 @@ import {
   setTrainingsLayout,
   updateURLParams,
 } from '../../../utils/global';
-import { CLOSE_SVG, EXTERNAL_LEARNING_ICON } from '../../../utils/inline_svg';
+
+import { CLOSE_SVG } from '../../../utils/icons/CloseSvg';
+import { EXTERNAL_LEARNING_ICON } from '../../../utils/icons/ExternalLearningIcon';
 import {
   GetTranslation,
   GetTranslationReplaced,
@@ -442,7 +450,7 @@ const PrimeCatalogContainer = (props: any) => {
       data-automationid="closeSearch"
       aria-label={clearButtonTitle}
     >
-      {CLOSE_SVG()}
+      {<CLOSE_SVG />}
     </button>
   );
 
@@ -538,7 +546,7 @@ const PrimeCatalogContainer = (props: any) => {
                   className={styles.externalLearningBtn}
                   onClick={() => getALMObject().navigateToExternalLearningPage()}
                 >
-                  {EXTERNAL_LEARNING_ICON()}
+                  {<EXTERNAL_LEARNING_ICON />}
                   {GetTranslation('alm.text.externalLearning', true)}
                 </button>
               )}
@@ -551,7 +559,7 @@ const PrimeCatalogContainer = (props: any) => {
                     className={styles.externalLearningBtn}
                     onClick={() => getALMObject().navigateToExternalLearningPage()}
                   >
-                    {EXTERNAL_LEARNING_ICON()}
+                    {<EXTERNAL_LEARNING_ICON />}
                     {GetTranslation('alm.text.externalLearning', true)}
                   </button>
                 </div>

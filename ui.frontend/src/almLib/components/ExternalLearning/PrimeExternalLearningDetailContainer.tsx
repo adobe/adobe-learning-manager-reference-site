@@ -11,7 +11,8 @@ governing permissions and limitations under the License.
 */
 import { useCallback, useState } from 'react';
 import { ToastContainer } from '@react-spectrum/toast';
-import { lightTheme, Provider } from '@adobe/react-spectrum';
+import { Provider } from '@react-spectrum/provider';
+import { theme as lightTheme } from '@react-spectrum/theme-light';
 import { ALMErrorBoundary } from '../Common/ALMErrorBoundary';
 import { ALMLoader } from '../Common/ALMLoader';
 import { getALMConfig, getALMObject } from '../../utils/global';
@@ -25,6 +26,7 @@ import { StickyActionBar } from '../Common/StickyActionBar';
 import StatusBadge from './StatusBadge';
 import InlineEditForm from './InlineEditForm';
 import AttachmentPreviewDialog from './AttachmentPreviewDialog';
+import { Heading } from '@react-spectrum/text';
 import {
   buildInitialFormState,
   getFieldLabel,

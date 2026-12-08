@@ -9,13 +9,11 @@ the License is distributed on an "AS IS" BASIS, WITHOUT WARRANTIES OR REPRESENTA
 OF ANY KIND, either express or implied. See the License for the specific language
 governing permissions and limitations under the License.
 */
-import {
-  SOCIAL_LIKE_SVG,
-  SOCIAL_LIKE_FILLED_SVG,
-  SOCIAL_DISLIKE_SVG,
-  SOCIAL_DISLIKE_FILLED_SVG,
-  DOWNLOAD_ICON,
-} from '../../../utils/inline_svg';
+import { DOWNLOAD_ICON } from '../../../utils/inline_svg';
+import { SOCIAL_LIKE_SVG } from '../../../utils/icons/SocialLikeSvg';
+import { SOCIAL_LIKE_FILLED_SVG } from '../../../utils/icons/SocialLikeFilledSvg';
+import { SOCIAL_DISLIKE_SVG } from '../../../utils/icons/SocialDislikeSvg';
+import { SOCIAL_DISLIKE_FILLED_SVG } from '../../../utils/icons/SocialDislikeFilledSvg';
 import { useIntl } from 'react-intl';
 import styles from './PrimeCommunityObjectActions.module.css';
 import { COMMENT, REPLY } from '../../../utils/constants';
@@ -61,11 +59,11 @@ const PrimeCommunityObjectActions = (props: any) => {
             </button>
           )}
           <button className={styles.primeObjectUpVoteIcon} onClick={upVoteButtonClickHandler}>
-            {props.myUpVoteStatus === true ? SOCIAL_LIKE_FILLED_SVG() : SOCIAL_LIKE_SVG()}
+            {props.myUpVoteStatus === true ? <SOCIAL_LIKE_FILLED_SVG /> : <SOCIAL_LIKE_SVG />}
             <span className={styles.primeObjectUpVoteCount}>{props.upVoteCount}</span>
           </button>
           <button className={styles.primeObjectDownVoteIcon} onClick={downVoteButtonClickHandler}>
-            {props.myDownVoteStatus ? SOCIAL_DISLIKE_FILLED_SVG() : SOCIAL_DISLIKE_SVG()}{' '}
+            {props.myDownVoteStatus ? <SOCIAL_DISLIKE_FILLED_SVG /> : <SOCIAL_DISLIKE_SVG />}{' '}
             <span className={styles.primeObjectDownVoteCount}>{props.downVoteCount}</span>
           </button>
           {props.object && props.object.id === props.answerCommentId && (

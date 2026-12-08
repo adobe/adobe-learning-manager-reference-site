@@ -176,7 +176,13 @@ export function formatTime(dateString: string, locale: string) {
   return time;
 }
 
-export function GetFormattedDate(dateStr: string, getUserLocale: string) {
+/** Shared date-parsing/formatting logic for GetFormattedDate and GetFormattedDateDayFirst —
+ *  only the final Western-locale word order differs between the two public functions. */
+function formatLocalizedDate(
+  dateStr: string,
+  getUserLocale: string,
+  formatWestern: (month: string, day: string, year: string) => string
+): string {
   if (isNaN(Date.parse(dateStr))) {
     return '';
   }
@@ -186,7 +192,9 @@ export function GetFormattedDate(dateStr: string, getUserLocale: string) {
     day: '2-digit',
     year: 'numeric',
   });
-  let month, day, year;
+  let month = '',
+    day = '',
+    year = '';
   dateTimeFormat.formatToParts(date).forEach(elem => {
     if (elem.type === 'month') {
       month = elem.value;
@@ -196,13 +204,32 @@ export function GetFormattedDate(dateStr: string, getUserLocale: string) {
       year = elem.value;
     }
   });
-  //chinese needs space in between the characters
+  // CJK locales are character-glyph based, unaffected by day/month order.
   if (getUserLocale === 'zh-CN') {
     return `${year} 年 ${month} 月 ${day} 日`;
   } else if (getUserLocale === 'ja-JP') {
     return `${year}年${month}月${day}日`;
   }
-  return `${month} ${day}, ${year}`;
+  return formatWestern(month, day, year);
+}
+
+export function GetFormattedDate(dateStr: string, getUserLocale: string) {
+  return formatLocalizedDate(
+    dateStr,
+    getUserLocale,
+    (month, day, year) => `${month} ${day}, ${year}`
+  );
+}
+
+/** Day-first variant of GetFormattedDate (e.g. "30 Sep, 2026" instead of "Sep 30, 2026") —
+ *  kept separate since GetFormattedDate is shared across ~15 other call sites. Used by
+ *  PrimeEvaluationResultDialog per its Figma spec. */
+export function GetFormattedDateDayFirst(dateStr: string, getUserLocale: string) {
+  return formatLocalizedDate(
+    dateStr,
+    getUserLocale,
+    (month, day, year) => `${day} ${month}, ${year}`
+  );
 }
 
 export function getDateString(dateString: string) {

@@ -19,13 +19,12 @@ import {
   GetTranslationReplaced,
   GetTranslationsReplaced,
 } from '../../../utils/translationService';
-import {
-  BRONZE_LEVEL_SVG,
-  GOLD_LEVEL_SVG,
-  EMPTY_STATE_CARD,
-  PLATINUM_LEVEL_SVG,
-  SILVER_LEVEL_SVG,
-} from '../../../utils/inline_svg';
+
+import { BRONZE_LEVEL_SVG } from '../../../utils/icons/BronzeLevelSvg';
+import { GOLD_LEVEL_SVG } from '../../../utils/icons/GoldLevelSvg';
+import { EMPTY_STATE_CARD } from '../../../utils/icons/EmptyStateCard';
+import { PLATINUM_LEVEL_SVG } from '../../../utils/icons/PlatinumLevelSvg';
+import { SILVER_LEVEL_SVG } from '../../../utils/icons/SilverLevelSvg';
 import { CARD_HEIGHT } from '../../../utils/widgets/common';
 import { getIsCustomPage } from '../../../utils/widgets/utils';
 import { useUserContext } from '../../../contextProviders/userContextProvider';
@@ -141,17 +140,17 @@ const ALMLeaderboard = (props: any) => {
             nextLevelStr = GetTranslation('lb.bronze');
             break;
           case 1:
-            prevLevelImg = BRONZE_LEVEL_SVG();
+            prevLevelImg = <BRONZE_LEVEL_SVG />;
             prevLevelStr = GetTranslation('lb.bronze');
             nextLevelStr = GetTranslation('lb.silver');
             break;
           case 2:
-            prevLevelImg = SILVER_LEVEL_SVG();
+            prevLevelImg = <SILVER_LEVEL_SVG />;
             prevLevelStr = GetTranslation('lb.silver');
             nextLevelStr = GetTranslation('lb.gold');
             break;
           case 3:
-            prevLevelImg = GOLD_LEVEL_SVG();
+            prevLevelImg = <GOLD_LEVEL_SVG />;
             prevLevelStr = GetTranslation('lb.gold');
             nextLevelStr = GetTranslation('lb.platinum');
             break;
@@ -280,12 +279,12 @@ const ALMLeaderboard = (props: any) => {
           data-automationid="ALMAllLevelsAchievedSvgGroup"
         >
           <div>
-            {BRONZE_LEVEL_SVG()}
-            {SILVER_LEVEL_SVG()}
+            {<BRONZE_LEVEL_SVG />}
+            {<SILVER_LEVEL_SVG />}
           </div>
           <div>
-            {GOLD_LEVEL_SVG()}
-            {PLATINUM_LEVEL_SVG()}
+            {<GOLD_LEVEL_SVG />}
+            {<PLATINUM_LEVEL_SVG />}
           </div>
         </div>
         <div
@@ -363,7 +362,7 @@ const ALMLeaderboard = (props: any) => {
             data-automationid="ALMNoCompetitorsContainer"
           >
             <div className={styles.noCompetitorSvg} data-automationid="ALMExploreLeaderboardSvg">
-              {EMPTY_STATE_CARD()}
+              {<EMPTY_STATE_CARD />}
             </div>
             <div
               data-automationid="ALMLbLeadWayText"

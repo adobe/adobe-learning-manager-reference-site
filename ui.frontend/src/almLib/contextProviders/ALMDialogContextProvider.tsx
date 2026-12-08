@@ -12,7 +12,7 @@ governing permissions and limitations under the License.
 import React, { createContext, useContext, useMemo, useState, ReactNode } from 'react';
 
 // Define the shape of the context
-interface DialogContextType {
+export interface DialogContextType {
   isOpen: (id: string) => boolean;
   openDialog: (id: string) => void;
   closeDialog: (id: string) => void;
@@ -79,9 +79,16 @@ export const DialogProvider: React.FC<DialogProviderProps> = ({ children }) => {
   );
 };
 
+// Non-throwing variant of useDialog — returns undefined when rendered outside a
+// DialogProvider instead of throwing. Used by ALMDialog's prop-controlled (isOpen)
+// mode, which doesn't require a DialogProvider ancestor; the legacy `id` mode still
+// goes through useDialog() below (which throws), since a provider is genuinely
+// required there and a missing one should fail loudly, not silently.
+export const useOptionalDialog = (): DialogContextType | undefined => useContext(DialogContext);
+
 // Hook to use Dialog context
 export const useDialog = (): DialogContextType => {
-  const context = useContext(DialogContext);
+  const context = useOptionalDialog();
   if (!context) {
     throw new Error('useDialog must be used within a DialogProvider');
   }

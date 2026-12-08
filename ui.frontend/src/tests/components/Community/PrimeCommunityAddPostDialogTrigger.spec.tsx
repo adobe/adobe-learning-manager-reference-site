@@ -23,9 +23,15 @@ jest.mock('../../../almLib/utils/uploadUtils', () => ({
   getUploadInfo: () => mockGetUploadInfo(),
 }));
 
-jest.mock('@adobe/react-spectrum', () => ({
+jest.mock('@react-spectrum/provider', () => ({
   Provider: ({ children }: any) => <div>{children}</div>,
-  lightTheme: {},
+}));
+
+jest.mock('@react-spectrum/theme-light', () => ({
+  theme: {},
+}));
+
+jest.mock('@react-spectrum/dialog', () => ({
   DialogTrigger: ({ children }: any) => {
     const childArray = Array.isArray(children) ? children : [children];
     const button = childArray[0];
@@ -38,6 +44,9 @@ jest.mock('@adobe/react-spectrum', () => ({
       </div>
     );
   },
+}));
+
+jest.mock('@react-spectrum/button', () => ({
   ActionButton: ({ id, UNSAFE_className, onPress, isDisabled, children }: any) => (
     <button
       id={id}

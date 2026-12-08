@@ -38,7 +38,6 @@ import {
   ACTIVE,
   CPE,
 } from '../../utils/constants';
-import { ExternalSkillGraphComponent } from './ExternalSkillGraph';
 import { ALMLoader } from '../Common/ALMLoader';
 import Search from '@spectrum-icons/workflow/Search';
 import ChevronDown from '@spectrum-icons/workflow/ChevronDown';
@@ -59,8 +58,11 @@ import {
 import Close from '@spectrum-icons/workflow/Close';
 import { Item, TabList, TabPanels, Tabs } from '@react-spectrum/tabs';
 import { ALMErrorBoundary } from '../Common/ALMErrorBoundary';
-import { Key, lightTheme, Provider } from '@adobe/react-spectrum';
-import { NO_SKILL_INTEREST_SVG } from '../../utils/inline_svg';
+import { Provider } from '@react-spectrum/provider';
+import { theme as lightTheme } from '@react-spectrum/theme-light';
+import type { Key } from '@react-types/shared';
+
+import { NO_SKILL_INTEREST_SVG } from '../../utils/icons/NoSkillInterestSvg';
 import CheckmarkCircle from '@spectrum-icons/workflow/CheckmarkCircle';
 
 const ALMSkillComponent = () => {
@@ -644,7 +646,7 @@ const ALMSkillComponent = () => {
     return (
       <>
         <div className={styles.noSkillsContainer}>
-          {NO_SKILL_INTEREST_SVG()}
+          {<NO_SKILL_INTEREST_SVG />}
           <div>{GetTranslation(key, true)}</div>
         </div>
       </>
@@ -683,14 +685,14 @@ const ALMSkillComponent = () => {
     return iframeDoc;
   };
 
-  const loadExternalSkillFrame = () => {
+  const loadExternalSkillFrame = async () => {
     if (!iframeRef.current) return;
     const iframeDoc = getNewIframe();
     addBodyStyles(iframeDoc);
     addExternalFontLink(iframeDoc);
     addExternalSkillFrameCss(iframeDoc, stylesExternal);
     copyStyleSheetsToChildFrame(iframeDoc);
-    // Render the component into the iframe's root element
+    const { ExternalSkillGraphComponent } = await import('./ExternalSkillGraph');
     ReactDOM.render(
       <ExternalSkillGraphComponent
         selectedExternalInterest={selectedExternalInterest}

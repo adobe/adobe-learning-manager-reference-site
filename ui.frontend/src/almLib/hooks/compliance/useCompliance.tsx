@@ -27,6 +27,7 @@ import { JsonApiParse } from '../../utils/jsonAPIAdapter';
 import { QueryParams, RestAdapter } from '../../utils/restAdapter';
 import { ALL_DEADLINES, ONTRACK, OVERDUE, UPCOMING, Widget } from '../../utils/widgets/common';
 import { splitStringIntoArray } from '../../utils/catalog';
+import { COURSE } from '../../utils/constants';
 import { GetTranslation } from '../../utils/translationService';
 import { AlertType } from '../../common/Alert/AlertDialog';
 import { useAlert } from '../../common/Alert/useAlert';
@@ -247,6 +248,12 @@ export const useCompliance = (
       params['sort'] = 'dueDate';
       params['page[limit]'] = 100;
       params['includeHierarchicalEnrollments'] = true;
+      // Only for multi-instance-enabled accounts: also count the learner's multi-instance course
+      // enrollments, which the server unions into this same call. Omitted otherwise, so behavior
+      // is unchanged for accounts without multi-instance enrollment.
+      if (account?.multienrollmentEnabled) {
+        params['includeMultiInstanceEnrollments'] = true;
+      }
 
       let response: any = await RestAdapter.get({
         url: `${getALMConfig().primeApiURL}/enrollments`,
@@ -508,7 +515,9 @@ export const useCompliance = (
   // API call to get batch(10) enrollments of selected category
   async function fetchEnrollments(enrollmentIds: string[]) {
     const params: QueryParams = {
-      include: 'learningObject',
+      // loInstance carries the enrolled instance's (localized) name so multi-instance
+      // course cards can show which instance the enrollment is for.
+      include: 'learningObject,loInstance',
       'page[limit]': 10,
       sort: 'dueDate',
       ids: enrollmentIds,
@@ -634,6 +643,10 @@ export const useCompliance = (
   const totalEnrollmentCount =
     complianceData.OVERDUE.count + complianceData.UPCOMING.count + complianceData.ONTRACK.count;
 
+  // Show the instance name on COURSE cards only (by loType). Learning programs and certifications
+  // are excluded.
+  const showInstanceName = (loType: string) => loType === COURSE;
+
   return {
     isEnrollmentsOverLimit,
     getDeadlineCategory,
@@ -652,5 +665,6 @@ export const useCompliance = (
     selectedComplianceValueId,
     reloadDonutForNewCategory,
     totalEnrollmentCount,
+    showInstanceName,
   };
 };

@@ -10,7 +10,7 @@ OF ANY KIND, either express or implied. See the License for the specific languag
 governing permissions and limitations under the License.
 */
 import React from 'react';
-import { render, screen, fireEvent } from '@testing-library/react';
+import { render, screen, fireEvent, act } from '@testing-library/react';
 import { waitFor } from '@testing-library/dom';
 import '@testing-library/jest-dom';
 import { IntlProvider } from 'react-intl';
@@ -44,9 +44,7 @@ jest.mock('@components/Common/ALMErrorBoundary', () => ({
   ALMErrorBoundary: ({ children }: any) => <>{children}</>,
 }));
 
-jest.mock('@utils/inline_svg', () => ({
-  SOCIAL_CANCEL_SVG: jest.fn(() => null),
-}));
+jest.mock('../../../almLib/utils/icons/SocialCancelSvg', () => ({ SOCIAL_CANCEL_SVG: () => null }));
 
 const defaultUser = {
   name: 'John Doe',
@@ -108,6 +106,22 @@ describe('ALMUserProfile', () => {
     const img = container.querySelector('img') as HTMLImageElement;
     expect(img.getAttribute('src')).toBe('https://example.com/avatar.jpg');
     expect(img.getAttribute('alt')).toBe('profile');
+  });
+
+  it('userName_longName_exposesFullNameAsTooltipOnClampedHeading', () => {
+    const longName = 'Alexander Maximilian de Villeneuve-Esclapon-Fontenille-Villeneu '
+      .repeat(4)
+      .trim();
+    hooks.useProfile.mockReturnValue({
+      profileAttributes: { user: { ...defaultUser, name: longName } },
+      updateProfileImage: mockUpdateProfileImage,
+      deleteProfileImage: mockDeleteProfileImage,
+    });
+    renderComponent();
+
+    const heading = screen.getByRole('heading', { level: 2, name: longName });
+    expect(heading).toHaveClass('name');
+    expect(heading).toHaveAttribute('title', longName);
   });
 
   describe('image state transitions', () => {
@@ -221,6 +235,158 @@ describe('ALMUserProfile', () => {
         expect(container.textContent).toContain('Change image');
         expect(container.textContent).not.toContain('Uploading...');
       });
+    });
+  });
+
+  describe('upload completion', () => {
+    const imageFile = () => new File(['dummy'], 'photo.jpg', { type: 'image/jpeg' });
+
+    it('imageUpload_resolves_returnsToNormalStateAndStopsShowingUploading', async () => {
+      const { container } = renderComponent();
+
+      triggerFileChange(container, [imageFile()]);
+
+      await waitFor(() => {
+        expect(container.textContent).toContain('Change image');
+        expect(container.textContent).not.toContain('Uploading...');
+      });
+    });
+
+    it('imageUpload_resolvesWhileInEditState_leavesEditStateBackToChangeImage', async () => {
+      const { container } = renderComponent();
+      userEvent.click(screen.getByText('Change image'));
+      expect(container.textContent).toContain('Edit image');
+
+      triggerFileChange(container, [imageFile()]);
+
+      await waitFor(() => {
+        expect(container.textContent).toContain('Change image');
+        expect(container.textContent).not.toContain('Edit image');
+      });
+    });
+
+    // BLOCKED on a production bug: with no image/* file selected (drag-drop / programmatic input),
+    // `file` stays undefined and `file.name` throws, so nothing guards the upload. Unskip once
+    // imageUploaded returns early when no image file is found.
+    it.skip('imageUpload_noImageFileSelected_doesNotUploadOrCrash', async () => {
+      const { container } = renderComponent();
+
+      triggerFileChange(container, [new File(['txt'], 'doc.txt', { type: 'text/plain' })]);
+      await act(async () => {});
+
+      expect(mockUpdateProfileImage).not.toHaveBeenCalled();
+      expect(container.textContent).not.toContain('Uploading...');
+    });
+  });
+
+  describe('upload progress', () => {
+    const progressState = (uploadProgress: number) => ({
+      fileUpload: { uploadProgress, fileName: 'test.jpg' },
+    });
+    const imageFile = () => new File(['dummy'], 'test.jpg', { type: 'image/jpeg' });
+    const progressValues = (container: HTMLElement) =>
+      Array.from(container.querySelectorAll('[role="progressbar"]')).map(el =>
+        el.getAttribute('aria-valuenow')
+      );
+
+    beforeEach(() => {
+      mockUpdateProfileImage.mockReturnValue(new Promise(() => {}));
+    });
+
+    it('uploadStart_resetsProgressToZeroEvenIfStoreHeldStaleValue', async () => {
+      mockStore.getState.mockReturnValue(progressState(80));
+      const { container } = renderComponent();
+
+      triggerFileChange(container, [imageFile()]);
+      await waitFor(() => expect(container.textContent).toContain('Uploading...'));
+
+      expect(progressValues(container)).toEqual(['0', '0']);
+    });
+
+    it('polling_every500ms_pullsLatestStoreProgressIntoBothProgressBars', async () => {
+      const { container } = renderComponent();
+      triggerFileChange(container, [imageFile()]);
+      await waitFor(() => expect(container.textContent).toContain('Uploading...'));
+
+      mockStore.getState.mockReturnValue(progressState(40));
+      act(() => { jest.advanceTimersByTime(499); });
+      expect(progressValues(container)).toEqual(['0', '0']);
+
+      act(() => { jest.advanceTimersByTime(1); });
+      expect(progressValues(container)).toEqual(['40', '40']);
+
+      mockStore.getState.mockReturnValue(progressState(75));
+      act(() => { jest.advanceTimersByTime(500); });
+      expect(progressValues(container)).toEqual(['75', '75']);
+    });
+
+    it('polling_afterUploadResolves_intervalIsCleared', async () => {
+      mockUpdateProfileImage.mockResolvedValue({});
+      const { container } = renderComponent();
+      triggerFileChange(container, [imageFile()]);
+      await waitFor(() => expect(container.textContent).toContain('Change image'));
+      mockStore.getState.mockClear();
+
+      act(() => { jest.advanceTimersByTime(5000); });
+
+      expect(mockStore.getState).not.toHaveBeenCalled();
+    });
+
+    it('uploading_rendersDesktopAndMobileProgressAreasWithTheirOwnCancelButtons', async () => {
+      const { cancelUploadFile } = require('@utils/uploadUtils');
+      const { container } = renderComponent();
+      triggerFileChange(container, [imageFile()]);
+      await waitFor(() => expect(container.textContent).toContain('Uploading...'));
+
+      expect(container.querySelector('.progressArea')).not.toBeNull();
+      expect(container.querySelector('.progressAreaMobile')).not.toBeNull();
+      const cancelButtons = container.querySelectorAll('button[title="Remove upload"]');
+      expect(cancelButtons).toHaveLength(2);
+
+      fireEvent.click(container.querySelector('.progressAreaMobile button') as HTMLElement);
+
+      expect(cancelUploadFile).toHaveBeenCalledWith('test.jpg');
+      await waitFor(() => {
+        expect(container.querySelector('.progressAreaMobile')).toBeNull();
+        expect(container.textContent).toContain('Change image');
+      });
+    });
+
+    it('notUploading_noProgressAreasRendered', () => {
+      const { container } = renderComponent();
+
+      expect(container.querySelector('.progressArea')).toBeNull();
+      expect(container.querySelector('.progressAreaMobile')).toBeNull();
+    });
+  });
+
+  describe('details container padding', () => {
+    it('normalState_usesPlainDetailsContainer', () => {
+      const { container } = renderComponent();
+
+      expect(container.querySelector('.detailsContainer')).not.toBeNull();
+      expect(container.querySelector('.detailsContainerWithBottomPadding')).toBeNull();
+    });
+
+    it('editImageState_usesBottomPaddedDetailsContainer', () => {
+      const { container } = renderComponent();
+
+      userEvent.click(screen.getByText('Change image'));
+
+      expect(container.querySelector('.detailsContainerWithBottomPadding')).not.toBeNull();
+      expect(container.querySelector('.detailsContainer')).toBeNull();
+    });
+
+    it('uploadingWhileInEditState_backToPlainDetailsContainer', async () => {
+      mockUpdateProfileImage.mockReturnValue(new Promise(() => {}));
+      const { container } = renderComponent();
+      userEvent.click(screen.getByText('Change image'));
+
+      triggerFileChange(container, [new File(['d'], 'a.jpg', { type: 'image/jpeg' })]);
+      await waitFor(() => expect(container.textContent).toContain('Uploading...'));
+
+      expect(container.querySelector('.detailsContainer')).not.toBeNull();
+      expect(container.querySelector('.detailsContainerWithBottomPadding')).toBeNull();
     });
   });
 

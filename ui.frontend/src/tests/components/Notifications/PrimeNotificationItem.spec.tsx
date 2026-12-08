@@ -22,6 +22,12 @@ jest.mock('@components/Notifications/PrimeNotificationText', () => ({
 }));
 
 jest.mock('../../../almLib/assets/images/announce.svg', () => 'announce.svg');
+jest.mock('@spectrum-icons/workflow/Alert', () => () => <svg data-testid="alert-icon" />);
+jest.mock('@spectrum-icons/workflow/AlertCircleFilled', () => () => (
+  <svg data-testid="alert-circle-filled-icon" />
+));
+jest.mock('@spectrum-icons/workflow/EditCircle', () => () => <svg data-testid="edit-circle-icon" />);
+jest.mock('@spectrum-icons/workflow/Star', () => () => <svg data-testid="star-icon" />);
 
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
@@ -80,6 +86,22 @@ describe('PrimeNotificationItem', () => {
     it('does not render announcement icon for non-announcement channels', () => {
       const { container } = renderItem();
       expect(container.querySelector('img[alt="AnnouncementIcon"]')).toBeNull();
+    });
+
+    it.each([
+      'course::teamFormed',
+      'course::teamMembershipChanged',
+      'course::teamSetUpdated',
+      'course::teamSubmissionSubmitted',
+      'course::activitySubmissionApproved',
+      'course::activitySubmissionRejected',
+      'course::teamSubmissionUnsubmitted',
+    ])('renders the star icon for %s', channel => {
+      renderItem({
+        notification: { ...baseNotification, channel },
+      });
+
+      expect(screen.getByTestId('star-icon')).toBeInTheDocument();
     });
   });
 

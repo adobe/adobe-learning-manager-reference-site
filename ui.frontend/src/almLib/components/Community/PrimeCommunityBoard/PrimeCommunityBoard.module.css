@@ -109,6 +109,17 @@ governing permissions and limitations under the License.
   color: var(--prime-color-nc3);
 }
 
+/* Clamp only the creator's name (not the "Created on ... by" sentence) so a long
+   name shows an ellipsis + tooltip instead of overflowing the activity panel. */
+.primeBoardCreatorName {
+  display: inline-block;
+  max-width: 150px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  vertical-align: bottom;
+}
+
 .primeActivityStatsIcon {
   width: 15px;
   color: var(--prime-color-nc3);

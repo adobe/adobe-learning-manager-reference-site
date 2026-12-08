@@ -252,4 +252,33 @@ describe('ALMEffectivenessDialog', () => {
     expect(onClose).toHaveBeenCalledTimes(1);
     jest.useRealTimers();
   });
+
+  it('hideDialog_onCloseNotYetCalledUntilTimerRuns', () => {
+    jest.useFakeTimers();
+    const onClose = jest.fn();
+
+    renderComponent({ onClose });
+    act(() => { capturedOnDismiss!(); });
+
+    expect(onClose).not.toHaveBeenCalled();
+    act(() => { jest.advanceTimersByTime(0); });
+    expect(onClose).toHaveBeenCalledTimes(1);
+    jest.useRealTimers();
+  });
+
+  it.each([[undefined], [null], ['not-a-function']])(
+    'hideDialog_onCloseIs_%s_stillEnablesNavAndDoesNotThrow',
+    onClose => {
+      jest.useFakeTimers();
+
+      renderComponent({ onClose });
+
+      expect(() => {
+        act(() => { capturedOnDismiss!(); });
+        act(() => { jest.advanceTimersByTime(0); });
+      }).not.toThrow();
+      expect(mockSendEvent).toHaveBeenCalledWith('ALM_ENABLE_NAV_CONTROLS');
+      jest.useRealTimers();
+    }
+  );
 });

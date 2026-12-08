@@ -12,7 +12,9 @@ governing permissions and limitations under the License.
 import {
   JsonApiResponse,
   PrimeCatalog,
+  PrimeEvaluationResult,
   PrimeLearningObject,
+  PrimeRubricAssessment,
   PrimeUserBadge,
   WidgetTrainingFilters,
   WidgetRecommendationFilters,
@@ -55,6 +57,15 @@ export default interface ICustomHooks {
     trainingId: string,
     instanceId: string
   ): Promise<JsonApiResponse | null>;
+  getRubricAssessment(
+    loId: string,
+    loResourceId: string,
+    locale?: string
+  ): Promise<PrimeRubricAssessment | null>;
+  getEvaluationResult(
+    loResourceGradeId: string,
+    locale?: string
+  ): Promise<PrimeEvaluationResult | null>;
   getFilters(): void;
   enrollToTraining(
     params: QueryParams,

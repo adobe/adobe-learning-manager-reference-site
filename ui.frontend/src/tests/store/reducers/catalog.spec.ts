@@ -197,7 +197,60 @@ describe('catalog reducer', () => {
       expect(state.offlineTrainings).toHaveLength(2);
     });
 
-    it('should update offline catalogs on UPDATE_OFFLINE_CATALOGS', () => {
+    it('should skip items with no loOverviewAPIResponse on LOAD_OFFLINE_CATALOGS', () => {
+      const mockData = [
+        { loOverviewAPIResponse: { id: 'course:1', loType: 'course' } },
+        { loOverviewAPIResponse: null },
+        {},
+      ];
+
+      const action = {
+        type: AppEvents.LOAD_OFFLINE_CATALOGS,
+        data: mockData,
+      };
+      const state = catalog(undefined, action);
+
+      expect(state.offlineTrainings).toHaveLength(1);
+      expect(state.offlineTrainings![0].id).toBe('course:1');
+    });
+
+    it('should skip items whose learningObject fails to parse on LOAD_OFFLINE_CATALOGS', () => {
+      (JsonApiParse as jest.Mock).mockImplementationOnce(() => {
+        throw new Error('parse error');
+      });
+      const mockData = [
+        { loOverviewAPIResponse: { id: 'course:1', loType: 'course' } },
+        { loOverviewAPIResponse: { id: 'course:2', loType: 'course' } },
+      ];
+
+      const action = {
+        type: AppEvents.LOAD_OFFLINE_CATALOGS,
+        data: mockData,
+      };
+      const state = catalog(undefined, action);
+
+      expect(state.offlineTrainings).toHaveLength(1);
+      expect(state.offlineTrainings![0].id).toBe('course:2');
+    });
+
+    it('should skip items whose parsed learningObject is undefined on LOAD_OFFLINE_CATALOGS', () => {
+      (JsonApiParse as jest.Mock).mockImplementationOnce(() => ({ learningObject: undefined }));
+      const mockData = [
+        { loOverviewAPIResponse: { id: 'course:1', loType: 'course' } },
+        { loOverviewAPIResponse: { id: 'course:2', loType: 'course' } },
+      ];
+
+      const action = {
+        type: AppEvents.LOAD_OFFLINE_CATALOGS,
+        data: mockData,
+      };
+      const state = catalog(undefined, action);
+
+      expect(state.offlineTrainings).toHaveLength(1);
+      expect(state.offlineTrainings![0].id).toBe('course:2');
+    });
+
+    it('should add a new learning object on UPDATE_OFFLINE_CATALOGS', () => {
       const existingLO = { id: 'course:1', loType: 'course' };
       const newLO = { id: 'course:2', loType: 'course' };
 
@@ -210,12 +263,94 @@ describe('catalog reducer', () => {
       const updateAction = {
         type: AppEvents.UPDATE_OFFLINE_CATALOGS,
         data: {
-          loOverviewAPIResponse: { data: newLO },
+          loOverviewAPIResponse: newLO,
         },
       };
       state = catalog(state, updateAction);
 
       expect(state.offlineTrainings).toHaveLength(2);
+      expect(state.offlineTrainings!.map(item => item.id)).toEqual(['course:1', 'course:2']);
+    });
+
+    it('should replace an existing entry instead of duplicating it on UPDATE_OFFLINE_CATALOGS', () => {
+      const existingLO = { id: 'course:1', loType: 'course', downloadStatus: 'STARTED' };
+      const updatedLO = { id: 'course:1', loType: 'course', downloadStatus: 'COMPLETED' };
+
+      const loadAction = {
+        type: AppEvents.LOAD_OFFLINE_CATALOGS,
+        data: [{ loOverviewAPIResponse: existingLO }],
+      };
+      let state = catalog(undefined, loadAction);
+
+      const updateAction = {
+        type: AppEvents.UPDATE_OFFLINE_CATALOGS,
+        data: {
+          loOverviewAPIResponse: updatedLO,
+        },
+      };
+      state = catalog(state, updateAction);
+
+      expect(state.offlineTrainings).toHaveLength(1);
+      expect(state.offlineTrainings![0]).toEqual(updatedLO);
+    });
+
+    it('should preserve list order when replacing an existing entry on UPDATE_OFFLINE_CATALOGS', () => {
+      const loadAction = {
+        type: AppEvents.LOAD_OFFLINE_CATALOGS,
+        data: [
+          { loOverviewAPIResponse: { id: 'course:1', loType: 'course' } },
+          { loOverviewAPIResponse: { id: 'course:2', loType: 'course' } },
+          { loOverviewAPIResponse: { id: 'course:3', loType: 'course' } },
+        ],
+      };
+      let state = catalog(undefined, loadAction);
+
+      const updateAction = {
+        type: AppEvents.UPDATE_OFFLINE_CATALOGS,
+        data: {
+          loOverviewAPIResponse: { id: 'course:2', loType: 'course', downloadStatus: 'COMPLETED' },
+        },
+      };
+      state = catalog(state, updateAction);
+
+      expect(state.offlineTrainings!.map(item => item.id)).toEqual([
+        'course:1',
+        'course:2',
+        'course:3',
+      ]);
+      expect((state.offlineTrainings![1] as any).downloadStatus).toBe('COMPLETED');
+    });
+
+    it('should create a new list on UPDATE_OFFLINE_CATALOGS when state is null', () => {
+      const newLO = { id: 'course:1', loType: 'course' };
+
+      const updateAction = {
+        type: AppEvents.UPDATE_OFFLINE_CATALOGS,
+        data: {
+          loOverviewAPIResponse: newLO,
+        },
+      };
+      const state = catalog(undefined, updateAction);
+
+      expect(state.offlineTrainings).toEqual([newLO]);
+    });
+
+    it('should leave state unchanged on UPDATE_OFFLINE_CATALOGS when loOverviewAPIResponse is missing', () => {
+      const existingLO = { id: 'course:1', loType: 'course' };
+      const loadAction = {
+        type: AppEvents.LOAD_OFFLINE_CATALOGS,
+        data: [{ loOverviewAPIResponse: existingLO }],
+      };
+      let state = catalog(undefined, loadAction);
+
+      const updateAction = {
+        type: AppEvents.UPDATE_OFFLINE_CATALOGS,
+        data: {},
+      };
+      state = catalog(state, updateAction);
+
+      expect(state.offlineTrainings).toHaveLength(1);
+      expect(state.offlineTrainings![0].id).toBe('course:1');
     });
 
     it('should delete download on DELETE_DOWNLOAD', () => {

@@ -9,13 +9,14 @@ the License is distributed on an "AS IS" BASIS, WITHOUT WARRANTIES OR REPRESENTA
 OF ANY KIND, either express or implied. See the License for the specific language
 governing permissions and limitations under the License.
 */
-import { Link } from '@adobe/react-spectrum';
+import { Link } from '@react-spectrum/link';
 import HelpOutline from '@spectrum-icons/workflow/HelpOutline';
+import CheckmarkCircle from '@spectrum-icons/workflow/CheckmarkCircle';
+import AlertCircle from '@spectrum-icons/workflow/AlertCircle';
 import CloseCircle from '@spectrum-icons/workflow/CloseCircle';
 import React from 'react';
 import { PrimeLearningObject } from '../../../models/PrimeModels';
-import { GRADEBOOK_LEARN_MORE_GO_URL } from '../../../utils/constants';
-import { GradebookSummaryState } from '../../../utils/gradebookUtils';
+import { GradebookSummaryState, getGradebookLearnMoreUrl } from '../../../utils/gradebookUtils';
 import { GetTranslation, GetTranslationsReplaced } from '../../../utils/translationService';
 import { GradebookPassedIcon, GradebookCompletionPendingIcon } from '../../../utils/inline_svg';
 import styles from './PrimeTrainingGradebookSummary.module.css';
@@ -168,7 +169,7 @@ const GradebookAggregateTooltip: React.FC = () => {
           <p className={styles.aggregateTooltipPara}>
             {GetTranslation('alm.overview.gradebook.aggregateScore.tooltipPara2', true)}
           </p>
-          <Link href={GRADEBOOK_LEARN_MORE_GO_URL} target="_blank" rel="noopener noreferrer">
+          <Link href={getGradebookLearnMoreUrl()} target="_blank" rel="noopener noreferrer">
             {GetTranslation('alm.text.learnMore', true)}
           </Link>
         </div>

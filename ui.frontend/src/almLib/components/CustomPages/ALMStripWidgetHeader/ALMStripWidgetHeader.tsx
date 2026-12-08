@@ -11,7 +11,8 @@ governing permissions and limitations under the License.
 */
 import React from 'react';
 import { GetTranslation } from '../../../utils/translationService';
-import { LEFT_ARROW_SVG } from '../../../utils/inline_svg';
+
+import { LEFT_ARROW_SVG } from '../../../utils/icons/LeftArrowSvg';
 import styles from './ALMStripWidgetHeader.module.css';
 
 interface StripHeaderProps {
@@ -52,7 +53,7 @@ const StripHeader: React.FC<StripHeaderProps> = StripHeaderProps => {
           onClick={() => rollAPage(false)}
           className={`${styles.navIcon} ${styles.left}`}
         >
-          {LEFT_ARROW_SVG()}
+          {<LEFT_ARROW_SVG />}
         </button>
         <button
           id={rightArrowId}
@@ -63,7 +64,7 @@ const StripHeader: React.FC<StripHeaderProps> = StripHeaderProps => {
           onClick={() => rollAPage(true)}
           className={`${styles.navIcon}`}
         >
-          {LEFT_ARROW_SVG()}
+          {<LEFT_ARROW_SVG />}
         </button>
       </div>
     );

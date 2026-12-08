@@ -1,0 +1,281 @@
+/*
+Copyright 2021 Adobe. All rights reserved.
+This file is licensed to you under the Apache License, Version 2.0 (the "License");
+you may not use this file except in compliance with the License. You may obtain a copy
+of the License at http://www.apache.org/licenses/LICENSE-2.0
+
+Unless required by applicable law or agreed to in writing, software distributed under
+the License is distributed on an "AS IS" BASIS, WITHOUT WARRANTIES OR REPRESENTATIONS
+OF ANY KIND, either express or implied. See the License for the specific language
+governing permissions and limitations under the License.
+*/
+.overlay {
+  position: fixed;
+  inset: 0;
+  background: var(--prime-color-overlay-scrim);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: var(--prime-modal-z-index);
+}
+.dialog {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  background: var(--prime-color-white);
+  border-radius: 16px;
+  padding: 32px;
+  width: 636px;
+  max-width: min(636px, calc(100vw - 64px));
+  /* Height fits content (≈339 for comments-only) and caps at 814 for the full
+     rubric, with the body scrolling. */
+  height: auto;
+  max-height: min(814px, calc(100vh - 32px));
+  overflow: hidden;
+}
+.header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--prime-color-neutral-3);
+}
+/* Bottom-sheet drag handle + extra dividers — hidden on desktop/tablet; shown (and the
+   equivalent inline borders hidden) on mobile via the max-width:449px block below. */
+.handle {
+  display: none;
+}
+.headerDivider,
+.metaDivider,
+.footerDivider {
+  display: none;
+}
+.title {
+  font-size: var(--prime-font-size-22);
+  font-weight: var(--prime-font-weight-700);
+  line-height: 26px;
+  color: var(--prime-color-heading);
+}
+.close {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border: none;
+  background: none;
+  cursor: pointer;
+  padding: 0;
+}
+.close svg {
+  width: 24px;
+  height: 24px;
+}
+.meta {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+}
+.metaInfo {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.metaBlock {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.metaBlock .fieldLabel {
+  margin-top: 0;
+}
+.fieldLabel {
+  font-size: var(--prime-font-size-14);
+  font-weight: var(--prime-font-weight-400);
+  line-height: 150%;
+  color: var(--prime-color-neutral-1);
+  margin-top: 12px;
+}
+.fieldValue {
+  font-size: var(--prime-font-size-16);
+  line-height: 150%;
+  color: var(--prime-color-gray-800);
+}
+.metaValue {
+  font-size: var(--prime-font-size-14);
+  line-height: 150%;
+}
+.metaStrong {
+  font-weight: var(--prime-font-weight-600);
+  color: var(--prime-color-gray-800);
+}
+.metaMuted {
+  font-weight: var(--prime-font-weight-400);
+  color: var(--prime-color-neutral-1);
+}
+.downloadButton {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 32px;
+  padding: 0 12px;
+  border: none;
+  border-radius: 8px;
+  background: var(--prime-color-gray-100);
+  cursor: pointer;
+  font-size: var(--prime-font-size-14);
+}
+.downloadButton svg {
+  width: 20px;
+  height: 20px;
+}
+/* DownloadIconWithoutCircle hardcodes blue fill for its other (catalog) consumer —
+   override to Figma's neutral dark fill scoped to just this dialog. */
+.downloadButton svg path {
+  fill: var(--prime-color-gray-900);
+}
+.body {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 36px;
+  padding-top: 12px;
+  border-radius: 5px;
+}
+.sectionHeading {
+  font-size: var(--prime-font-size-20);
+  font-weight: var(--prime-font-weight-700);
+  line-height: 100%;
+  color: var(--prime-color-gray-800);
+  margin-bottom: 8px;
+}
+.parameter {
+  display: flex;
+  flex-direction: column;
+}
+.paramDivider {
+  border-bottom: 1px solid var(--prime-color-neutral-3);
+  margin: 16px 0;
+}
+/* Body sections (params / additional remarks) are separated by the body's 36px
+   gap, so .additionalRemarks needs no extra top padding. */
+.noCommentsPlaceholder {
+  font-size: var(--prime-font-size-14);
+  font-weight: var(--prime-font-weight-400);
+  font-style: italic;
+  line-height: 20px;
+  color: var(--prime-color-neutral-1);
+}
+.footer {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding-top: 24px;
+  border-top: 1px solid var(--prime-color-neutral-2);
+}
+.approvedPill {
+  display: inline-flex;
+  align-items: center;
+  height: 32px;
+  padding: 0 12px;
+  border-radius: 8px;
+  color: var(--prime-color-white);
+  font-size: var(--prime-font-size-14);
+  font-weight: var(--prime-font-weight-700);
+  background: var(--prime-color-pill-green);
+}
+.score {
+  font-size: var(--prime-font-size-20);
+  font-weight: var(--prime-font-weight-700);
+  color: var(--prime-color-gray-800);
+}
+
+/* Mobile: becomes a bottom sheet — full width, top corners rounded, anchored to the
+   bottom, with a drag handle. Header/meta/footer dividers bleed edge-to-edge via <hr>s;
+   meta stacks vertically instead of the desktop's side-by-side row. */
+@media screen and (max-width: 449px) {
+  .overlay {
+    align-items: flex-end;
+  }
+  .dialog {
+    width: 100%;
+    max-width: 100%;
+    border-radius: 16px 16px 0 0;
+    padding: 16px 20px 24px;
+    height: auto;
+    max-height: calc(100vh - 24px);
+    /* Slide up on open — this dialog is tall/content-heavy, unlike the small
+       submission-details tray, so the motion is worth the extra weight here. */
+    animation: slideUp 0.25s ease-out;
+  }
+  @keyframes slideUp {
+    from {
+      transform: translateY(100%);
+    }
+    to {
+      transform: translateY(0);
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .dialog {
+      animation: none;
+    }
+  }
+  .handle {
+    display: block;
+    width: 36px;
+    height: 4px;
+    border-radius: 2px;
+    background: var(--prime-color-neutral-3);
+    margin: 0 auto 4px;
+  }
+  .header {
+    border-bottom: none;
+    padding-bottom: 0;
+  }
+  .headerDivider,
+  .metaDivider,
+  .footerDivider,
+  .paramDivider {
+    /* Bleed edge-to-edge past the dialog's 20px side padding, matching Figma. */
+    margin-left: -20px;
+    margin-right: -20px;
+    width: calc(100% + 40px);
+  }
+  .headerDivider,
+  .metaDivider,
+  .footerDivider {
+    display: block;
+    border: none;
+    border-top: 1px solid var(--prime-color-neutral-3);
+    margin-top: 0;
+    margin-bottom: 0;
+  }
+  .meta {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 16px;
+  }
+  .downloadButton {
+    width: 100%;
+    justify-content: center;
+  }
+  .footer {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 12px;
+    border-top: none;
+    padding-top: 0;
+  }
+  .approvedPill {
+    width: 100%;
+    justify-content: center;
+  }
+  .score {
+    display: block;
+    width: 100%;
+    text-align: center;
+  }
+}

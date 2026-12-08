@@ -21,6 +21,7 @@ export interface PrimeAccount {
   enableCardIcons: boolean;
   enableEnhancedLp: boolean;
   enableExternalSkills: boolean;
+  enableLaunchMode?: boolean;
   enableOffline: boolean;
   enableSidebar: boolean;
   enableSocialAsHome: boolean;
@@ -458,6 +459,8 @@ export interface PrimeLearningObject {
   loFormat: string;
   loType: string;
   loSubType: string;
+  analysisLaunchUrl?: string;
+  analysisDownloadUrl?: string;
   moduleResetEnabled: boolean;
   multienrollmentEnabled: boolean;
   rootCertificationId: string;
@@ -469,6 +472,13 @@ export interface PrimeLearningObject {
   whoShouldTake?: string[];
   uniqueId: string;
   catalogLabels: PrimeCatalogLables[];
+  seoMetadata?: {
+    metaTitle?: string | null;
+    metaDescription?: string | null;
+    socialTitle?: string;
+    socialDescription?: string;
+    jsonLd?: string;
+  };
   localizedMetadata: PrimeLocalizationMetadata[];
   prequisiteConstraints: PrimePrerequisiteContraints[];
   rating: PrimeRating;
@@ -503,6 +513,80 @@ export interface PrimeLearningObject {
   createdByUserId?: number;
 }
 
+/** The caller's team for an instance, from `?include=team`. memberNames is a flat array of
+ *  display names — no per-member id or email is exposed. Absent => unassigned. */
+export interface PrimeTeam {
+  id: string;
+  name: string;
+  memberNames: string[];
+}
+
+export type PrimeRubricGradingType = 'AUTO_RAW_SUM' | 'MANUAL' | 'NONE';
+
+/** Flat locale-keyed text map, e.g. { en_US: "..." }, used by the rubric/evaluation endpoints. */
+export type PrimeLocaleTextMap = Record<string, string>;
+
+/** Rubric definition for a course_module, fetched via
+ *  GET /learningObjects/{loId}/loResources/{loResourceId}/rubric?locale=. */
+export interface PrimeRubricQuestion {
+  questionId: number;
+  questionText: PrimeLocaleTextMap;
+  rubricType?: 'OBJECTIVE' | 'SUBJECTIVE';
+}
+export interface PrimeRubricDetails {
+  title: PrimeLocaleTextMap;
+  description?: PrimeLocaleTextMap;
+  rubricQuestions: PrimeRubricQuestion[];
+}
+export interface PrimeRubricAssessment {
+  rubricAssessmentId: number;
+  gradingType?: PrimeRubricGradingType;
+  rubricDetails: PrimeRubricDetails;
+}
+
+/** POST-review outcome for one submission, from GET
+ *  /loResourceGrades/{loResourceGradeId}/evaluationResult?locale=. */
+export interface PrimeEvaluationResultRubricGrade {
+  questionId: number;
+  questionText: PrimeLocaleTextMap;
+  remark?: string;
+  selectedOptionId?: number;
+  selectedOptionTitle?: PrimeLocaleTextMap;
+  reviewerText?: string;
+}
+export interface PrimeEvaluationResult {
+  remarks?: string;
+  submissionDate?: number;
+  submittedBy?: string;
+  reviewDate?: number;
+  reviewedBy?: string;
+  submissionState: string;
+  rubricGrades?: PrimeEvaluationResultRubricGrade[];
+}
+
+/** Shared prop signatures for the team-submission/rubric-evaluation data callbacks —
+ *  defined once and reused by every component that passes these down (PrimeModuleItem
+ *  and the 5 containers above it), so a signature change can't silently diverge into
+ *  one properly-typed component and several still declaring `Function`. A downstream
+ *  consumer (newLearnerDashboardReactApp) type-checks this symlinked source with its
+ *  own blocking compiler settings, so any such divergence fails its production build. */
+export type UpdateFileSubmissionUrlFn = (
+  fileUrl: string,
+  loId: string,
+  loInstanceId: string,
+  loResourceId: string,
+  onSubmissionState?: (submissionState: string) => void
+) => Promise<string | undefined>;
+export type GetRubricAssessmentFn = (
+  loId: string,
+  loResourceId: string,
+  locale?: string
+) => Promise<PrimeRubricAssessment | null | undefined>;
+export type GetEvaluationResultFn = (
+  loResourceGradeId: string,
+  locale?: string
+) => Promise<PrimeEvaluationResult | null | undefined>;
+
 export interface PrimeLearningObjectInstance {
   id: string;
   _transient: any;
@@ -510,11 +594,16 @@ export interface PrimeLearningObjectInstance {
   dateCreated: string;
   enabledL1FeedbackForEachCourse: boolean;
   enrollmentDeadline: string;
+  enrollmentOpenDateForAll?: string;
+  enrollmentOpenDateForGroups?: string;
   unenrollmentDeadline: string;
   gamificationEnabled: boolean;
   isDefault: boolean;
   isFlexible: boolean;
   isAET: boolean;
+  /** The caller's team for this instance (requires `include=instances.team`).
+   *  Absent/null => learner not yet assigned to a team. */
+  team?: PrimeTeam | null;
   seatLimit: number;
   state: string;
   type: string;
@@ -588,9 +677,20 @@ export interface PrimeLearningObjectResource {
   multipleAttemptEnabled: boolean;
   resourceSubType: string;
   resourceType: string;
+  analysisLaunchUrl?: string;
+  analysisDownloadUrl?: string;
   submissionEnabled: boolean;
   submissionState: string;
   submissionUrl: string;
+  /** Whether this module uses team submissions (course_module.team_based_activity). */
+  teamBasedActivity?: boolean;
+  /** Pre-submission rubric-plan visibility; gates the "(Evaluation plan)" link/dialog. */
+  canLearnerSeeEvaluationPlan?: boolean;
+  /** The rubric assessment block — no longer populated; use hasRubric instead. */
+  rubric?: PrimeRubricAssessment | null;
+  /** Whether a rubric is attached, independent of canLearnerSeeEvaluationPlan — always
+   *  present unlike `rubric` above, so it's the reliable signal post-evaluation. */
+  hasRubric?: boolean;
   type: string;
   version: number;
   learnerAttemptInfo: LearnerAttemptInfo;
@@ -601,11 +701,13 @@ export interface PrimeLearningObjectResource {
   loInstance: PrimeLearningObjectInstance;
   resources: PrimeResource[];
   previewEnabled: boolean;
+  publicallyConsumable: boolean;
   sessionRecordingInfo: PrimeSessionRecordingInfo[];
   isChecklistMandatory: boolean;
   isExpiredSubmission?: boolean;
   vcHostingSystem: string;
   vcConnectorId?: string;
+  launchMode?: 'EMBED' | 'POPUP';
   timeSlot: PrimeModuleAccessLimit;
   checklistComment?: string;
   showChecklistComment?: boolean;
@@ -669,6 +771,7 @@ export interface PrimeLoInstanceSummary {
   seatLimit: number;
   type: string;
   waitlistCount: number;
+  inReservedGroup?: boolean;
 }
 
 export interface PrimeLocalizationContentdata {

@@ -326,7 +326,7 @@
         }
         console.log("Fetch user");
         const primeApiURL = window.ALM.ALMConfig.primeApiURL;
-        let userUrl = `${primeApiURL}/user?include=account&enforcedFields[account]=extensions`;
+        let userUrl = `${primeApiURL}/user?include=account&enforcedFields[account]=extensions,enableLaunchMode`;
         if (displayType) {
           userUrl = `${userUrl}&filter.displayType=${displayType}`;
         }

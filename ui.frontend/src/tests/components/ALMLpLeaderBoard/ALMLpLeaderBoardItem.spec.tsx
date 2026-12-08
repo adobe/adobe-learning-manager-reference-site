@@ -17,9 +17,7 @@ jest.mock('@utils/translationService', () => ({
   GetTranslationReplaced: (key: string, replacement: any) => `${key}-${replacement}`,
 }));
 
-jest.mock('@utils/inline_svg', () => ({
-  DEFAULT_USER_AVATAR_SVG: () => <svg data-testid="default-avatar" />,
-}));
+jest.mock('../../../almLib/utils/icons/DefaultUserAvatarSvg', () => ({ DEFAULT_USER_AVATAR_SVG: () => <svg data-testid="default-avatar" /> }));
 
 const defaultProps = {
   learnerName: 'John Doe',

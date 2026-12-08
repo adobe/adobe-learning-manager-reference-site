@@ -11,7 +11,7 @@ governing permissions and limitations under the License.
 */
 import { useIntl } from 'react-intl';
 import ChevronLeft from '@spectrum-icons/workflow/ChevronLeft';
-import { ActionButton } from '@adobe/react-spectrum';
+import { ActionButton } from '@react-spectrum/button';
 
 import styles from './ALMBackButton.module.css';
 

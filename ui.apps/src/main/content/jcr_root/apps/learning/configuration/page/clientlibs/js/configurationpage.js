@@ -134,7 +134,9 @@ governing permissions and limitations under the License.
     }
     nomenclatureFetchingInProgress = true;
     const almBaseURL = $("input[name='./almBaseURL']").val();
-    const refreshToken = $("input[name='./refreshToken']").val();
+    const useAdminRefreshToken = $(USAGE_TYPE_INPUT_VALUE_SEL).attr("value") === "aem-commerce"
+      || $(USE_ADMIN_RT_LEARNER_AT_SEL).attr("checked") === 'checked';
+    const refreshToken = $(useAdminRefreshToken ? "input[name='./adminRefreshToken']" : "input[name='./authorRefreshToken']").val();
     const clientId = $("input[name='./clientId']").val();
     const clientSecret = $("input[name='./clientSecret']").val();
     let nomenclatureURL = NOMENCLAURE_URL.replace("{almURL}", almBaseURL);
@@ -163,18 +165,13 @@ governing permissions and limitations under the License.
           .done(function (response, textStatus, jqXHR) {
             if (response.data && response.data.attributes && response.data.attributes.accountTerminologies)
             {
-              let accountData = response.data.attributes;
-              delete accountData.uiLocales;
-              delete accountData.timeZones;
-              delete accountData.learnerHelpLinks;
-              $("input[name='./accountData']").val(JSON.stringify(response));
-              showPopup("Nomenclature Data fetched successfully.", "success", "Success");
+              saveNomenclatureData(response);
             }
             else
             {
               showPopup("Error in  fetching nomenclature data.", "error", "Error");
+              nomenclatureFetchingInProgress = false;
             }
-            nomenclatureFetchingInProgress = false;
           })
           .fail(function (jqxhr, settings, exception) {
             showPopup("Error in  fetching nomenclature data.", "error", "Error");
@@ -187,6 +184,16 @@ governing permissions and limitations under the License.
         nomenclatureFetchingInProgress = false;
       },
     });
+  }
+
+  function saveNomenclatureData(response) {
+    const accountData = response.data.attributes;
+    delete accountData.uiLocales;
+    delete accountData.timeZones;
+    delete accountData.learnerHelpLinks;
+    $("input[name='./accountData']").val(JSON.stringify(response));
+    showPopup("Nomenclature Data fetched successfully.", "success", "Success");
+    nomenclatureFetchingInProgress = false;
   }
 
   function showPopup(errorMsg, variant, header) {
@@ -233,7 +240,7 @@ governing permissions and limitations under the License.
 
   function showAdminRefreshTokenForAEMSites() {
       const selectedUsageOption = $(USAGE_TYPE_INPUT_VALUE_SEL).attr("value");
-      if (selectedUsageOption === "aem-sites") {
+      if (selectedUsageOption === "aem-sites" || selectedUsageOption === "aem-es") {
           if ($(USE_ADMIN_RT_LEARNER_AT_SEL).attr("checked") === 'checked') {
               $(".adminTknLearnerTkn").removeAttr("disabled");
               $(".authorTkn").attr("disabled", '');

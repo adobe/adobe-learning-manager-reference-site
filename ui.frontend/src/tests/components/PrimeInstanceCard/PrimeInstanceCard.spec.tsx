@@ -37,9 +37,7 @@ jest.mock('@utils/price', () => ({
   getFormattedPrice: (price: number) => `$${price}`,
 }));
 
-jest.mock('@utils/inline_svg', () => ({
-  THREE_DOTS_MENU_SVG: () => null,
-}));
+jest.mock('../../../almLib/utils/icons/ThreeDotsMenuSvg', () => ({ THREE_DOTS_MENU_SVG: () => null }));
 
 jest.mock('@contextProviders/userContextProvider', () => ({
   useUserContext: () => ({ user: { contentLocale: 'en-US' } }),
@@ -53,6 +51,7 @@ const intlMessages = {
   'alm.overview.seatsAvailable': '{x} seats available',
   'alm.overview.no.seats.available': 'No seats available',
   'alm.overview.waitlist.position': 'Waitlist position: ',
+  'alm.overview.waitlist.position.enrollmentOrder': 'Waitlist number (Enrollment Order): ',
   'alm.overviewseatsAvailableMsg': 'Seats information not available',
   'alm.catalog.filter.completed': 'Completed',
   'alm.catalog.card.progress.percent': '{0}% complete',
@@ -150,6 +149,36 @@ describe('PrimeInstanceCard', () => {
   });
 
   describe('Seat availability', () => {
+    it('shows the opening message instead of seat availability', () => {
+      renderCard(makeProps({
+        seatLimit: 10, seatsAvailable: 5, enrollmentOpensOnText: 'Enrollment opens tomorrow',
+      }));
+      expect(screen.getByText('Enrollment opens tomorrow')).toBeInTheDocument();
+      expect(screen.queryByText('5 seats available')).toBeNull();
+    });
+
+    it('exposes the full opening message as a tooltip when it is truncated', () => {
+      const message = "Your group's enrollment opens on Oct 29, 2026, 12:00 AM";
+      renderCard(makeProps({ enrollmentOpensOnText: message }));
+      expect(screen.getByText(message)).toHaveAttribute('title', message);
+    });
+
+    it.each([false, true])('treats a personal zero-seat pool as full (CR/VC: %s)', hasCrVcModule => {
+      renderCard(makeProps({
+        isPersonalSeatCount: true, seatLimit: 0, seatsAvailable: 0, hasCrVcModule,
+      }));
+      expect(screen.getByText('No seats available')).toBeInTheDocument();
+      expect(screen.queryByText('Seats information not available')).toBeNull();
+    });
+
+    it('uses enrollment order for a personal-pool waitlist', () => {
+      renderCard(makeProps({
+        isPersonalSeatCount: true, seatLimit: 0, seatsAvailable: 0,
+        enrollment: { state: 'WAITING' }, waitlistPosition: 3,
+      }));
+      expect(screen.getByText(/Waitlist number/).textContent).toBe('Waitlist number (Enrollment Order): 3');
+    });
+
     it('seatsAvailableText_seatLimitWithPositiveCount_showsAvailableSeats', () => {
       renderCard(makeProps({ seatLimit: 10, seatsAvailable: 5 }));
       expect(screen.getByText('5 seats available')).toBeInTheDocument();

@@ -35,9 +35,10 @@ jest.mock('@components/CustomPages/ALMCategoryCard', () => ({
 
 jest.mock('@components/CustomPages/ALMStripWidgetHeader/ALMStripWidgetHeader', () => ({
   __esModule: true,
-  default: ({ heading, showNavIcons }: any) => (
+  default: ({ heading, widgetDescription, showNavIcons }: any) => (
     <div data-testid="strip-header">
       <span data-testid="heading">{heading}</span>
+      <span data-testid="description">{widgetDescription}</span>
       {showNavIcons && <div data-testid="nav-icons" />}
     </div>
   ),
@@ -232,6 +233,74 @@ describe('ALMCategoryWidget', () => {
       } as any);
       renderWidget();
       expect(mockFetchMore).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('heading and description fallback chain', () => {
+    it('translationMissing_usesAttributeTitleAndDescription', () => {
+      mockGetTranslation.mockImplementation(() => '');
+      renderWidget({
+        widget: {
+          ...baseWidget,
+          attributes: { ...baseWidget.attributes, title: 'Attr Title', description: 'Attr Desc' },
+        },
+      });
+
+      expect(screen.getByTestId('heading')).toHaveTextContent('Attr Title');
+      expect(screen.getByTestId('description')).toHaveTextContent('Attr Desc');
+    });
+
+    it('translationPresent_winsOverAttributes', () => {
+      renderWidget({
+        widget: {
+          ...baseWidget,
+          attributes: { ...baseWidget.attributes, title: 'Attr Title', description: 'Attr Desc' },
+        },
+      });
+
+      expect(screen.getByTestId('heading')).toHaveTextContent('Widget Title');
+      expect(screen.getByTestId('description')).toHaveTextContent('Widget Desc');
+    });
+
+    it('translationAndAttributesMissing_rendersEmptyStrings', () => {
+      mockGetTranslation.mockImplementation(() => '');
+      renderWidget();
+
+      expect(screen.getByTestId('heading').textContent).toBe('');
+      expect(screen.getByTestId('description').textContent).toBe('');
+    });
+
+    it('translationKeys_derivedFromWidgetId', () => {
+      renderWidget();
+
+      expect(mockGetTranslation).toHaveBeenCalledWith('w1.title');
+      expect(mockGetTranslation).toHaveBeenCalledWith('w1.description');
+    });
+  });
+
+  describe('itemsPerPage from widgetContainerWidth', () => {
+    it.each([
+      [800, 2],
+      [1000, 3],
+      [906, 3],
+      [616, 2],
+      [0, 0],
+      [undefined as any, 0],
+    ])('widgetContainerWidth_%s_updatesItemsPerPageTo_%s', (width, expected) => {
+      mockUseWidgetInspectMode.mockReturnValue({ ...baseInspectMode, widgetContainerWidth: width });
+      renderWidget();
+
+      expect(mockUpdateItemsPerPage).toHaveBeenLastCalledWith({ itemsPerPage: expected });
+    });
+
+    it('widgetContainerWidthChanges_recomputesItemsPerPage', () => {
+      mockUseWidgetInspectMode.mockReturnValue({ ...baseInspectMode, widgetContainerWidth: 800 });
+      const { rerender } = renderWidget();
+      mockUseWidgetInspectMode.mockReturnValue({ ...baseInspectMode, widgetContainerWidth: 1000 });
+
+      rerender(<ALMCategoryWidget widget={baseWidget as any} />);
+
+      expect(mockUpdateItemsPerPage).toHaveBeenLastCalledWith({ itemsPerPage: 3 });
     });
   });
 });

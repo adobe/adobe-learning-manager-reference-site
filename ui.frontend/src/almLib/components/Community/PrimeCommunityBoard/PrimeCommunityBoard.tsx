@@ -9,12 +9,11 @@ the License is distributed on an "AS IS" BASIS, WITHOUT WARRANTIES OR REPRESENTA
 OF ANY KIND, either express or implied. See the License for the specific language
 governing permissions and limitations under the License.
 */
-import {
-  SOCIAL_MORE_OPTIONS_SVG,
-  SOCIAL_ACTIVITY_INDEX_HIGH_SVG,
-  SOCIAL_ACTIVITY_INDEX_MEDIUM_SVG,
-  SOCIAL_ACTIVITY_INDEX_LOW_SVG,
-} from '../../../utils/inline_svg';
+
+import { SOCIAL_MORE_OPTIONS_SVG } from '../../../utils/icons/SocialMoreOptionsSvg';
+import { SOCIAL_ACTIVITY_INDEX_HIGH_SVG } from '../../../utils/icons/SocialActivityIndexHighSvg';
+import { SOCIAL_ACTIVITY_INDEX_MEDIUM_SVG } from '../../../utils/icons/SocialActivityIndexMediumSvg';
+import { SOCIAL_ACTIVITY_INDEX_LOW_SVG } from '../../../utils/icons/SocialActivityIndexLowSvg';
 import { PrimeCommunityBoardOptions } from '../PrimeCommunityBoardOptions';
 import { GetFormattedDate } from '../../../utils/dateTime';
 import GlobeOutline from '@spectrum-icons/workflow/GlobeOutline';
@@ -133,7 +132,7 @@ const PrimeCommunityBoard = (props: any) => {
               onClick={toggleBoardOptionsHandler}
               id={'prime-board-options-' + board.id}
             >
-              {SOCIAL_MORE_OPTIONS_SVG()}
+              {<SOCIAL_MORE_OPTIONS_SVG />}
               {isBoardOptionsOpen && (
                 <PrimeCommunityBoardOptions
                   board={board}
@@ -193,11 +192,13 @@ const PrimeCommunityBoard = (props: any) => {
           <div className={styles.primeBoardActivityPanel}>
             <div className={styles.primeBoardActivityStats}>
               <div className={styles.primeActivityStatsIcon}>
-                {board.activityLevel === HIGH
-                  ? SOCIAL_ACTIVITY_INDEX_HIGH_SVG()
-                  : board.activityLevel === NORMAL
-                    ? SOCIAL_ACTIVITY_INDEX_MEDIUM_SVG()
-                    : SOCIAL_ACTIVITY_INDEX_LOW_SVG()}
+                {board.activityLevel === HIGH ? (
+                  <SOCIAL_ACTIVITY_INDEX_HIGH_SVG />
+                ) : board.activityLevel === NORMAL ? (
+                  <SOCIAL_ACTIVITY_INDEX_MEDIUM_SVG />
+                ) : (
+                  <SOCIAL_ACTIVITY_INDEX_LOW_SVG />
+                )}
               </div>
               <span className={styles.primeActivityStatsText}>
                 {board.activityLevel === HIGH
@@ -282,12 +283,16 @@ const PrimeCommunityBoard = (props: any) => {
                   id: 'alm.community.board.by.label',
                   defaultMessage: ' by ',
                 })}
-                {board.createdBy.name !== ''
-                  ? board.createdBy.name
-                  : formatMessage({
-                      id: 'alm.community.board.anoymous.label',
-                      defaultMessage: 'Anonymous',
-                    })}
+                {board.createdBy.name !== '' ? (
+                  <span className={styles.primeBoardCreatorName} title={board.createdBy.name}>
+                    {board.createdBy.name}
+                  </span>
+                ) : (
+                  formatMessage({
+                    id: 'alm.community.board.anoymous.label',
+                    defaultMessage: 'Anonymous',
+                  })
+                )}
               </span>
             </div>
           </div>

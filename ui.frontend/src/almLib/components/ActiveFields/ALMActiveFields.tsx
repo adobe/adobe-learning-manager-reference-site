@@ -9,7 +9,12 @@ the License is distributed on an "AS IS" BASIS, WITHOUT WARRANTIES OR REPRESENTA
 OF ANY KIND, either express or implied. See the License for the specific language
 governing permissions and limitations under the License.
 */
-import { Item, lightTheme, Picker, Provider, Switch, TextField } from '@adobe/react-spectrum';
+import { Item } from '@react-stately/collections';
+import { Picker } from '@react-spectrum/picker';
+import { Provider } from '@react-spectrum/provider';
+import { Switch } from '@react-spectrum/switch';
+import { TextField } from '@react-spectrum/textfield';
+import { theme as lightTheme } from '@react-spectrum/theme-light';
 import React from 'react';
 import { useIntl } from 'react-intl';
 import { AccountActiveFields, PrimeUser } from '../../models';

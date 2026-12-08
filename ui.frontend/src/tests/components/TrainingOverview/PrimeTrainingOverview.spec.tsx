@@ -30,21 +30,30 @@ jest.mock('@utils/hooks', () => ({
   hasFlexibleChildLP: () => false,
 }));
 
+let mockLockedTrainingIds: string[] = [];
 jest.mock('@utils/overview', () => ({
-  checkIsTrainingLocked: () => false,
+  checkIsTrainingLocked: (_parentLO: any, training: any) => mockLockedTrainingIds.includes(training.id),
 }));
 
 jest.mock('@components/TrainingOverview/PrimeCourseItemContainer', () => ({
-  PrimeCourseItemContainer: ({ training }: any) => (
-    <div data-testid={`course-container-${training.id}`}>
+  PrimeCourseItemContainer: ({ training, isTrainingLocked, isPartOfFirstChildTraining }: any) => (
+    <div
+      data-testid={`course-container-${training.id}`}
+      data-locked={String(isTrainingLocked)}
+      data-first-child={String(isPartOfFirstChildTraining)}
+    >
       Course: {training.localizedMetadata[0].name}
     </div>
   ),
 }));
 
 jest.mock('@components/TrainingOverview/PrimeLPItemContainer', () => ({
-  PrimeLPItemContainer: ({ training }: any) => (
-    <div data-testid={`lp-container-${training.id}`}>
+  PrimeLPItemContainer: ({ training, isTrainingLocked, isPartOfFirstChildTraining }: any) => (
+    <div
+      data-testid={`lp-container-${training.id}`}
+      data-locked={String(isTrainingLocked)}
+      data-first-child={String(isPartOfFirstChildTraining)}
+    >
       LP: {training.localizedMetadata[0].name}
     </div>
   ),
@@ -139,6 +148,7 @@ const renderComponent = (props: any = {}) =>
 describe('PrimeTrainingOverview', () => {
   beforeEach(() => {
     jest.clearAllMocks();
+    mockLockedTrainingIds = [];
   });
 
   describe('Course Rendering', () => {
@@ -232,6 +242,79 @@ describe('PrimeTrainingOverview', () => {
       course.instances = [];
       renderComponent({ trainings: [course] });
       expect(screen.getByTestId('course-container-c1')).toHaveTextContent('Course: No Instances');
+    });
+  });
+
+  describe('Dispatcher prop passthrough', () => {
+    it('course_lockedAndFirstChild_passesPerTrainingValuesToContainer', () => {
+      mockLockedTrainingIds = ['c1'];
+      renderComponent({
+        trainings: [makeCourse('c1', 'Course 1'), makeCourse('c2', 'Course 2')],
+        firstChildId: 'c2',
+      });
+      const c1 = screen.getByTestId('course-container-c1');
+      const c2 = screen.getByTestId('course-container-c2');
+      expect(c1).toHaveAttribute('data-locked', 'true');
+      expect(c1).toHaveAttribute('data-first-child', 'false');
+      expect(c2).toHaveAttribute('data-locked', 'false');
+      expect(c2).toHaveAttribute('data-first-child', 'true');
+    });
+
+    it('learningProgram_lockedAndFirstChild_passesPerTrainingValuesToContainer', () => {
+      mockLockedTrainingIds = ['lp2'];
+      renderComponent({
+        trainings: [makeLP('lp1', 'LP 1'), makeLP('lp2', 'LP 2')],
+        firstChildId: 'lp1',
+      });
+      const lp1 = screen.getByTestId('lp-container-lp1');
+      const lp2 = screen.getByTestId('lp-container-lp2');
+      expect(lp1).toHaveAttribute('data-locked', 'false');
+      expect(lp1).toHaveAttribute('data-first-child', 'true');
+      expect(lp2).toHaveAttribute('data-locked', 'true');
+      expect(lp2).toHaveAttribute('data-first-child', 'false');
+    });
+  });
+
+  describe('External Learning Object Rendering', () => {
+    const makeExternal = (overrides: any = {}) =>
+      ({
+        ...makeCourse('ext1', 'External Course'),
+        loType: 'externalLearningObject',
+        contentUrl: 'https://example.com/content',
+        imageUrl: 'https://example.com/thumb.png',
+        ...overrides,
+      } as any);
+
+    it('externalLO_withContentUrl_rendersSafeNewTabLinkWithName', () => {
+      renderComponent({ trainings: [makeExternal()] });
+      const link = screen.getByRole('link', { name: /External Course/ });
+      expect(link).toHaveAttribute('href', 'https://example.com/content');
+      expect(link).toHaveAttribute('target', '_blank');
+      expect(link).toHaveAttribute('rel', 'noopener noreferrer');
+      expect(link).toHaveTextContent('External Course');
+    });
+
+    it('externalLO_withImageUrl_rendersThumbnailWithNameAsAlt', () => {
+      renderComponent({ trainings: [makeExternal()] });
+      const img = screen.getByRole('img', { name: 'External Course' });
+      expect(img).toHaveAttribute('src', 'https://example.com/thumb.png');
+    });
+
+    it('externalLO_withoutImageUrl_rendersNoThumbnail', () => {
+      renderComponent({ trainings: [makeExternal({ imageUrl: undefined })] });
+      expect(screen.getByRole('link', { name: /External Course/ })).toBeInTheDocument();
+      expect(screen.queryByRole('img')).toBeNull();
+    });
+
+    it('externalLO_withoutContentUrl_rendersNothing', () => {
+      renderComponent({ trainings: [makeExternal({ contentUrl: undefined })] });
+      expect(screen.queryByRole('link')).toBeNull();
+      expect(screen.queryByText('External Course')).toBeNull();
+    });
+
+    it('externalLO_noLocalizedMetadata_rendersLinkWithEmptyName', () => {
+      renderComponent({ trainings: [makeExternal({ localizedMetadata: [] })] });
+      expect(screen.getByRole('img')).toHaveAttribute('alt', '');
     });
   });
 });

@@ -36,7 +36,7 @@ jest.mock('@spectrum-icons/workflow/CheckmarkCircleOutline', () =>
   }
 );
 
-jest.mock('@adobe/react-spectrum', () => ({
+jest.mock('@react-spectrum/provider', () => ({
   Provider: ({ children }: any) => children,
 }));
 

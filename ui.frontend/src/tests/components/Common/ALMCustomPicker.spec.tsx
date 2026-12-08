@@ -16,7 +16,7 @@ import ALMCustomPicker from '@components/Common/ALMCustomPicker/ALMCustomPicker'
 
 const mockOnSelectionChange = jest.fn();
 
-jest.mock('@adobe/react-spectrum', () => ({
+jest.mock('@react-spectrum/picker', () => ({
   Picker: ({
     children,
     onSelectionChange,
@@ -30,6 +30,9 @@ jest.mock('@adobe/react-spectrum', () => ({
       </div>
     );
   },
+}));
+
+jest.mock('@react-stately/collections', () => ({
   Item: ({ children, 'data-automationid': automationId }: any) => (
     <div data-testid="picker-item" data-automationid={automationId}>
       {children}

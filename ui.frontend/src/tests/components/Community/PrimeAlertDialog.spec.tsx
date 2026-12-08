@@ -10,7 +10,7 @@ OF ANY KIND, either express or implied. See the License for the specific languag
 governing permissions and limitations under the License.
 */
 import React from 'react';
-import { render, screen } from '@testing-library/react';
+import { act, cleanup, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import PrimeAlertDialog from '../../../almLib/components/Community/PrimeAlertDialog/PrimeAlertDialog';
 
@@ -20,6 +20,7 @@ const mockGetModalColorScheme = jest.fn();
 const mockSendEvent = jest.fn();
 const mockOnPrimaryAction = jest.fn();
 const mockOnSecondaryAction = jest.fn();
+let mockDialogOpenChange: (open: boolean) => void;
 
 jest.mock('../../../almLib/utils/global', () => ({
   getALMConfig: () => mockGetALMConfig(),
@@ -35,13 +36,17 @@ jest.mock('../../../almLib/utils/widgets/common', () => ({
   },
 }));
 
-jest.mock('@adobe/react-spectrum', () => ({
+jest.mock('@react-spectrum/provider', () => ({
   Provider: ({ children, theme, colorScheme }: any) => (
     <div data-testid="provider" data-theme={theme} data-color-scheme={colorScheme}>
       {children}
     </div>
   ),
-  DialogTrigger: ({ children }: any) => {
+}));
+
+jest.mock('@react-spectrum/dialog', () => ({
+  DialogTrigger: ({ children, onOpenChange }: any) => {
+    mockDialogOpenChange = onOpenChange;
     const childArray = Array.isArray(children) ? children : [children];
     return (
       <div data-testid="dialog-trigger">
@@ -50,15 +55,19 @@ jest.mock('@adobe/react-spectrum', () => ({
       </div>
     );
   },
-  ActionButton: ({ id, UNSAFE_className }: any) => (
-    <button id={id} className={UNSAFE_className} />
-  ),
-  AlertDialog: ({ onPrimaryAction, onSecondaryAction, UNSAFE_className, children }: any) => (
+  AlertDialog: ({ onPrimaryAction, onSecondaryAction, onCancel, UNSAFE_className, children }: any) => (
     <div data-testid="alert-dialog" className={UNSAFE_className}>
       <div data-testid="dialog-body">{children}</div>
       <button onClick={onPrimaryAction} data-testid="primary-action-btn">Primary</button>
       <button onClick={onSecondaryAction} data-testid="secondary-action-btn">Secondary</button>
+      <button onClick={onCancel} data-testid="dismiss-btn">Close</button>
     </div>
+  ),
+}));
+
+jest.mock('@react-spectrum/button', () => ({
+  ActionButton: ({ id, UNSAFE_className }: any) => (
+    <button id={id} className={UNSAFE_className} />
   ),
 }));
 
@@ -79,6 +88,10 @@ describe('PrimeAlertDialog', () => {
     mockGetALMConfig.mockReturnValue({ themeData: { name: 'light' } });
     mockGetModalTheme.mockReturnValue('lightTheme');
     mockGetModalColorScheme.mockReturnValue('light');
+  });
+
+  afterEach(async () => {
+    await act(async () => { cleanup(); });
   });
 
   it('renders dialog when show is true', () => {
@@ -155,5 +168,49 @@ describe('PrimeAlertDialog', () => {
     render(<PrimeAlertDialog {...defaultProps} />);
     expect(mockGetModalTheme).toHaveBeenCalledWith(undefined);
     expect(mockGetModalColorScheme).toHaveBeenCalledWith(undefined);
+  });
+
+  it('routes escape/overlay closure to cancellation', async () => {
+    render(<PrimeAlertDialog {...defaultProps} />);
+    await act(async () => { mockDialogOpenChange(false); });
+    expect(mockOnSecondaryAction).toHaveBeenCalledTimes(1);
+    expect(mockOnPrimaryAction).not.toHaveBeenCalled();
+    expect(mockSendEvent).toHaveBeenCalledWith('ALM_ENABLE_NAV_CONTROLS');
+  });
+
+  it('restores navigation controls when an open dialog is unmounted', () => {
+    const { unmount } = render(<PrimeAlertDialog {...defaultProps} />);
+    act(() => unmount());
+    expect(mockSendEvent).toHaveBeenCalledWith('ALM_ENABLE_NAV_CONTROLS');
+  });
+
+  it('routes the close action to cancellation only once', async () => {
+    render(<PrimeAlertDialog {...defaultProps} />);
+    await act(async () => {
+      userEvent.click(screen.getByTestId('dismiss-btn'));
+      mockDialogOpenChange(false);
+    });
+    expect(mockOnSecondaryAction).toHaveBeenCalledTimes(1);
+  });
+
+  it('does not treat Spectrum closing before a primary action as cancellation', async () => {
+    render(<PrimeAlertDialog {...defaultProps} />);
+    await act(async () => {
+      mockDialogOpenChange(false);
+      userEvent.click(screen.getByTestId('primary-action-btn'));
+    });
+    expect(mockOnPrimaryAction).toHaveBeenCalledTimes(1);
+    expect(mockOnSecondaryAction).not.toHaveBeenCalled();
+  });
+
+  it('does not apply an earlier close notification to a newly opened dialog', async () => {
+    const { rerender } = render(<PrimeAlertDialog {...defaultProps} />);
+    await act(async () => {
+      mockDialogOpenChange(false);
+      userEvent.click(screen.getByTestId('primary-action-btn'));
+      rerender(<PrimeAlertDialog {...defaultProps} title="Next confirmation" />);
+    });
+    expect(mockOnPrimaryAction).toHaveBeenCalledTimes(1);
+    expect(mockOnSecondaryAction).not.toHaveBeenCalled();
   });
 });

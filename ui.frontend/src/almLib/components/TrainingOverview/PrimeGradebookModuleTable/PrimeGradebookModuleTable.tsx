@@ -10,14 +10,16 @@ OF ANY KIND, either express or implied. See the License for the specific languag
 governing permissions and limitations under the License.
 */
 import React, { useCallback, useLayoutEffect, useRef, useState } from 'react';
-import { ActionButton, Tooltip, TooltipTrigger } from '@adobe/react-spectrum';
+import { ActionButton } from '@react-spectrum/button';
+import { Tooltip, TooltipTrigger } from '@react-spectrum/tooltip';
 import {
   PrimeLearningObjectInstanceEnrollment,
   PrimeLearningObjectResource,
 } from '../../../models/PrimeModels';
 import { ENGLISH_LOCALE } from '../../../utils/constants';
 import { useUserContext } from '../../../contextProviders/userContextProvider';
-import { ALM_TOOLTIP } from '../../../utils/inline_svg';
+
+import { ALM_TOOLTIP } from '../../../utils/icons/AlmTooltip';
 import { GetTranslation } from '../../../utils/translationService';
 import styles from './PrimeGradebookModuleTable.module.css';
 import PrimeGradebookModuleRow from './PrimeGradebookModuleRow';
@@ -160,9 +162,9 @@ const PrimeGradebookModuleTable: React.FC<PrimeGradebookModuleTableProps> = ({
                         isQuiet
                         UNSAFE_className={styles.contributionTooltipTrigger}
                         aria-label={GetTranslation('text.moreInformation', true)}
-                        onPress={() => setIsContributionTooltipOpen(isOpen => !isOpen)}
+                        onPress={() => setIsContributionTooltipOpen((isOpen: boolean) => !isOpen)}
                       >
-                        {ALM_TOOLTIP()}
+                        {<ALM_TOOLTIP />}
                       </ActionButton>
                       <Tooltip>
                         {GetTranslation('alm.overview.gradebook.contribution.tooltip', true)}

@@ -13,7 +13,9 @@ import React, { useEffect, useState } from 'react';
 import { PrimeLearningObject } from '../../../models/PrimeModels';
 import styles from './PrimeTrainingRelatedLO.module.css';
 import { GetTranslation, GetTranslationsReplaced } from '../../../utils/translationService';
-import { BOOKMARK_ICON, BOOKMARKED_ICON } from '../../../utils/inline_svg';
+
+import { BOOKMARK_ICON } from '../../../utils/icons/BookmarkIcon';
+import { BOOKMARKED_ICON } from '../../../utils/icons/BookmarkedIcon';
 import { Skill } from '../../../models';
 import { getALMObject } from '../../../utils/global';
 import { GetTileImageFromId, GetTileColor } from '../../../utils/themes';
@@ -40,7 +42,7 @@ const PrimeTrainingRelatedLO: React.FC<{
   };
   const getBookMarkIcon = (
     <span className={styles.bookMarkIcon}>
-      {isBookMarked ? BOOKMARKED_ICON() : BOOKMARK_ICON()}
+      {isBookMarked ? <BOOKMARKED_ICON /> : <BOOKMARK_ICON />}
     </span>
   );
   const navigateToLoOverview = async () => {
@@ -84,6 +86,13 @@ const PrimeTrainingRelatedLO: React.FC<{
             <a
               className={styles.loName}
               onClick={navigateToLoOverview}
+              onKeyDown={e => {
+                // role="link" has no href, so Enter must be wired explicitly to
+                // make the card navigable by keyboard alone (WCAG 2.1.1).
+                if (e.key === 'Enter') {
+                  navigateToLoOverview();
+                }
+              }}
               role="link"
               aria-label={relatedLOName}
               data-automationid={relatedLOName}
@@ -104,9 +113,10 @@ const PrimeTrainingRelatedLO: React.FC<{
                 className={styles.bookMark}
                 onClick={toggle}
                 data-automationid="bookmark"
-                aria-label={`${GetTranslationsReplaced('alm.text.bookmark.relatedLo', {
-                  relatedLo: relatedLOName,
-                })}`}
+                aria-label={GetTranslationsReplaced(
+                  isBookMarked ? 'alm.text.remove.from.list.aria' : 'alm.text.add.to.list.aria',
+                  { name: relatedLOName }
+                )}
               >
                 {getBookMarkIcon}
               </button>

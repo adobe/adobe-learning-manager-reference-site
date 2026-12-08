@@ -42,11 +42,18 @@ jest.mock('@adobe/react-spectrum', () => {
   };
 });
 
+// Captured lazily (only read inside the mock component's render, never at module-load
+// time) so referencing it from the hoisted jest.mock factory below is safe.
+let mockCapturedOnSelectionChange: ((key: any) => void) | undefined;
+
 jest.mock('@react-spectrum/tabs', () => {
   const React = require('react');
   return {
     __esModule: true,
-    Tabs: ({ children }: any) => React.createElement(React.Fragment, null, children),
+    Tabs: ({ children, onSelectionChange }: any) => {
+      mockCapturedOnSelectionChange = onSelectionChange;
+      return React.createElement(React.Fragment, null, children);
+    },
     TabList: ({ children }: any) => React.createElement('div', { role: 'tablist' }, children),
     TabPanels: ({ children }: any) => React.createElement(React.Fragment, null, children),
     Item: ({ children }: any) => React.createElement(React.Fragment, null, children),
@@ -82,9 +89,7 @@ jest.mock('@components/ALMSkills/ExternalSkillGraph', () => {
   };
 });
 
-jest.mock('@utils/inline_svg', () => ({
-  NO_SKILL_INTEREST_SVG: jest.fn(),
-}));
+jest.mock('../../../almLib/utils/icons/NoSkillInterestSvg', () => ({ NO_SKILL_INTEREST_SVG: jest.fn() }));
 
 jest.mock('@utils/widgets/base/EventHandlingBase', () => ({
   GetHomePageLink: jest.fn(),
@@ -127,7 +132,7 @@ import { GetTranslation } from '@utils/translationService';
 import { useSkills } from '@hooks/profile/useSkills';
 import { useUserSkillInterest } from '@hooks/profile/useUserSkillInterest';
 import { SendLinkEvent, GetHomePageLink } from '@utils/widgets/base/EventHandlingBase';
-import { NO_SKILL_INTEREST_SVG } from '@utils/inline_svg';
+import { NO_SKILL_INTEREST_SVG } from '@utils/icons/NoSkillInterestSvg';
 import ALMSkillComponent from '@components/ALMSkills/ALMSkillComponent';
 
 // ─── Defaults ─────────────────────────────────────────────────────────────────
@@ -313,6 +318,33 @@ describe('ALMSkillComponent', () => {
       // TabList mock renders div[role="tablist"]
       await waitFor(() => {
         expect(container.querySelector('[role="tablist"]')).toBeInTheDocument();
+      });
+    });
+
+    it('selectingExternalTab_loadsExternalSkillFrame_rendersExternalSkillGraph', async () => {
+      (window as any).location = { hash: '#/skills?mode=update' };
+      (getALMAccount as jest.Mock).mockResolvedValue({
+        ...DEFAULT_ACCOUNT,
+        enableExternalSkills: true,
+      });
+
+      await renderSkillComponent();
+
+      await waitFor(() => {
+        expect(mockCapturedOnSelectionChange).toBeDefined();
+      });
+
+      await act(async () => {
+        mockCapturedOnSelectionChange!('external');
+      });
+
+      // ExternalSkillGraphComponent is mounted (via ReactDOM.render) inside the iframe's
+      // own contentDocument — a separate document from the top-level one `screen` queries.
+      await waitFor(() => {
+        const iframe = document.getElementById('external-skill-frame') as HTMLIFrameElement;
+        expect(
+          iframe?.contentDocument?.querySelector('[data-testid="external-skill-graph"]')
+        ).not.toBeNull();
       });
     });
   });

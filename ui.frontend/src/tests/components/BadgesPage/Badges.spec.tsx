@@ -31,9 +31,7 @@ jest.mock('@utils/translationService', () => ({
   GetTranslation: (key: string) => key,
 }));
 
-jest.mock('@utils/inline_svg', () => ({
-  EMPTY_STATE_CARD: () => <svg data-testid="empty-state-icon" />,
-}));
+jest.mock('../../../almLib/utils/icons/EmptyStateCard', () => ({ EMPTY_STATE_CARD: () => <svg data-testid="empty-state-icon" /> }));
 
 jest.mock('@utils/constants', () => ({
   BADGES_EXL_URL: 'https://example.com/badges-info',

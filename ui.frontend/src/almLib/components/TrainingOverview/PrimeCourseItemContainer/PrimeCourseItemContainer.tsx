@@ -9,7 +9,12 @@ the License is distributed on an "AS IS" BASIS, WITHOUT WARRANTIES OR REPRESENTA
 OF ANY KIND, either express or implied. See the License for the specific language
 governing permissions and limitations under the License.
 */
-import { Button } from '@adobe/react-spectrum';
+import { Button } from '@react-spectrum/button';
+import { Picker } from '@react-spectrum/picker';
+import { Item } from '@react-stately/collections';
+import { INFO_ICON } from '../../../utils/icons/InfoIcon';
+import { PrimeTeamMembersDialog } from '../PrimeTeamMembersDialog';
+import TEAM_ACTIVITY_ILLUSTRATION from '../../../assets/images/team_activity_illustration.svg';
 import ChevronDown from '@spectrum-icons/workflow/ChevronDown';
 import ChevronUp from '@spectrum-icons/workflow/ChevronUp';
 import React, { useMemo, useRef, useState } from 'react';
@@ -26,6 +31,7 @@ import { arePrerequisitesEnforcedAndCompleted, checkIsEnrolled } from '../../../
 import {
   GetTranslation,
   GetTranslationReplaced,
+  GetTranslationsReplaced,
   getPreferredLocalizedMetadata,
 } from '../../../utils/translationService';
 import { PrimeCourseOverview } from '../PrimeCourseOverview';
@@ -38,17 +44,23 @@ import {
   PrimeLearningObjectInstance,
   PrimeLearningObjectResource,
   PrimeNote,
+  UpdateFileSubmissionUrlFn,
+  GetRubricAssessmentFn,
+  GetEvaluationResultFn,
 } from '../../../models/PrimeModels';
 import { getEnrollment } from '../../../utils/hooks';
-import { Picker, Item } from '@adobe/react-spectrum';
+
 import CheckmarkCircle from '@spectrum-icons/workflow/CheckmarkCircle';
 import { modifyTime } from '../../../utils/dateTime';
 import {
   checkIfEnrollmentDeadlineNotPassed,
   checkIfUnenrollmentDeadlinePassed,
+  isTeamSubmissionSwitchBlocked,
 } from '../../../utils/instance';
-import { ERROR_ICON_SVG } from '../../../utils/inline_svg';
+
+import { ERROR_ICON_SVG } from '../../../utils/icons/ErrorIconSvg';
 import { getInstanceSummary, checkIsLockedForDisplay } from '../../../utils/lo-utils';
+import { hasTeamBasedActivity } from '../../../utils/instance';
 import { useUserContext } from '../../../contextProviders/userContextProvider';
 
 const PrimeCourseItemContainer: React.FC<{
@@ -62,7 +74,9 @@ const PrimeCourseItemContainer: React.FC<{
   showMandatoryLabel?: boolean;
   isPreviewEnabled: boolean;
   isFlexLPValidationEnabled: boolean;
-  updateFileSubmissionUrl: Function;
+  updateFileSubmissionUrl: UpdateFileSubmissionUrlFn;
+  getRubricAssessment?: GetRubricAssessmentFn;
+  getEvaluationResult?: GetEvaluationResultFn;
   parentLoName: string;
   setTimeBetweenAttemptEnabled: Function;
   timeBetweenAttemptEnabled: boolean;
@@ -108,6 +122,8 @@ const PrimeCourseItemContainer: React.FC<{
     isPreviewEnabled = false,
     isFlexLPValidationEnabled = false,
     updateFileSubmissionUrl,
+    getRubricAssessment,
+    getEvaluationResult,
     isParentLOEnrolled = false,
     isRootLOEnrolled = false,
     isRootLoPreviewEnabled = false,
@@ -148,6 +164,39 @@ const PrimeCourseItemContainer: React.FC<{
     checkIfEntityIsValid(primaryEnrollment) && primaryEnrollment.loInstance;
   const isEnrolled = checkIsEnrolled(primaryEnrollment);
   const state = primaryEnrollment?.state;
+
+  // Inside an LP/certification, a team-based course shows an inline team banner (the
+  // standalone course page shows the "Your team" card instead — PrimeTeamPanel).
+  const hasTeamActivity = hasTeamBasedActivity(trainingInstance);
+  const showTeamBanner = (isPartOfLP || isPartOfCertification) && hasTeamActivity;
+  const team = trainingInstance?.team;
+  const isAssignedToTeam = Boolean(team);
+  const teamName = team?.name ?? '';
+  const teamMembers = team?.memberNames ?? [];
+  const [showTeamMembers, setShowTeamMembers] = useState(false);
+
+  const getTeamAssignedBannerText = () => {
+    // Sentinel marks where ${teamName} falls so only that part gets bolded.
+    const SENTINEL = '\u0000';
+    const parts = GetTranslationsReplaced(
+      'alm.overview.team.assigned.banner',
+      { teamName: SENTINEL },
+      true
+    ).split(SENTINEL);
+    if (parts.length < 2) {
+      return <>{parts[0]}</>;
+    }
+    return (
+      <>
+        {parts.map((part, index) => (
+          <React.Fragment key={index}>
+            {index > 0 && <strong>{teamName}</strong>}
+            {part}
+          </React.Fragment>
+        ))}
+      </>
+    );
+  };
 
   //For ongoing session, once you complete the training, enrollment state takes some time to update to COMPLETED. For that case, we will be checking progress percent.
   const isCompleted = state === COMPLETED || primaryEnrollment?.progressPercent === 100;
@@ -342,7 +391,18 @@ const PrimeCourseItemContainer: React.FC<{
     let isInstanceSwitchAllowed = true;
     resetInstanceMetadataForFlexLP();
 
-    if (isFlexLPValidationEnabled && isNewInstance && instance) {
+    // A team submission on the currently enrolled instance blocks switching away from
+    // it, same rule as the plain (non-flex-LP) enrollment re-selection path — checked
+    // unconditionally here (not gated behind isFlexLPValidationEnabled below) since
+    // accounts without that setting must not be able to bypass it via this picker.
+    if (isNewInstance && isTeamSubmissionSwitchBlocked(enrolledTrainingInstance || undefined)) {
+      isInstanceSwitchAllowed = false;
+      instanceMetadata.current.instanceSwitchErrorMessage = GetTranslationsReplaced(
+        'alm.overview.team.instanceSwitchBlocked',
+        { instanceName: enrolledInstanceName() },
+        true
+      );
+    } else if (isFlexLPValidationEnabled && isNewInstance && instance) {
       isInstanceSwitchAllowed = await handleFlexLPValidations(instance);
     }
 
@@ -410,7 +470,7 @@ const PrimeCourseItemContainer: React.FC<{
     if (instanceMetadata.current.instanceSwitchErrorMessage) {
       return (
         <div className={styles.flexLPSeatLimitError} data-automationid={`${name}-seat-limit-label`}>
-          {ERROR_ICON_SVG()}
+          {<ERROR_ICON_SVG />}
           <span
             dangerouslySetInnerHTML={{
               __html: instanceMetadata.current.instanceSwitchErrorMessage,
@@ -569,6 +629,49 @@ const PrimeCourseItemContainer: React.FC<{
             isTrainingLocked={isLocked()}
             isOrderLocked={isTrainingLocked}
           />
+          {showTeamBanner && (
+            <div className={styles.teamActivityBanner} data-automationid="team-activity-banner">
+              <div className={styles.teamActivityBannerContent}>
+                <INFO_ICON
+                  className={styles.teamActivityBannerIcon}
+                  width={18}
+                  height={18}
+                  aria-hidden="true"
+                />
+                {isAssignedToTeam ? (
+                  <span className={styles.teamActivityBannerText}>
+                    {getTeamAssignedBannerText()}{' '}
+                    <button
+                      className={styles.teamActivityBannerLink}
+                      data-automationid="team-activity-banner-view-team"
+                      onClick={() => setShowTeamMembers(true)}
+                    >
+                      {GetTranslation('alm.overview.team.viewTeam', true)}
+                    </button>
+                  </span>
+                ) : (
+                  <span className={styles.teamActivityBannerText}>
+                    {GetTranslation('alm.overview.team.notStarted', true)}
+                  </span>
+                )}
+              </div>
+              {!isAssignedToTeam && (
+                <img
+                  src={TEAM_ACTIVITY_ILLUSTRATION}
+                  className={styles.teamActivityBannerImage}
+                  alt=""
+                  aria-hidden="true"
+                />
+              )}
+            </div>
+          )}
+          {showTeamMembers && (
+            <PrimeTeamMembersDialog
+              teamName={teamName}
+              teamMembers={teamMembers}
+              onClose={() => setShowTeamMembers(false)}
+            />
+          )}
           {isParentFlexLP && (
             <>
               {filteredInstanceList.length > 0 && getInstancesDropdownContainer()}
@@ -584,6 +687,14 @@ const PrimeCourseItemContainer: React.FC<{
                 variant="overBackground"
                 onPress={() => setIsCollapsed(prevState => !prevState)}
                 data-automationid={`${name}-collapse`}
+                aria-label={GetTranslationsReplaced(
+                  isCollapsed
+                    ? 'alm.training.expandModulesAria'
+                    : 'alm.training.collapseModulesAria',
+                  { name },
+                  true
+                )}
+                aria-expanded={!isCollapsed}
               >
                 {isCollapsed ? <ChevronDown /> : <ChevronUp />}
               </Button>
@@ -611,6 +722,8 @@ const PrimeCourseItemContainer: React.FC<{
               isPartOfCertification={isPartOfCertification}
               isPreviewEnabled={isPreviewEnabled}
               updateFileSubmissionUrl={updateFileSubmissionUrl}
+              getRubricAssessment={getRubricAssessment}
+              getEvaluationResult={getEvaluationResult}
               isParentLOEnrolled={isParentLOEnrolled}
               isRootLOEnrolled={isRootLOEnrolled}
               isRootLoPreviewEnabled={isRootLoPreviewEnabled}

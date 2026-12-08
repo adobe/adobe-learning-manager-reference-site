@@ -65,6 +65,7 @@ export const ContentType = {
   OTHER: 'OTHER',
   LTI: 'LTI',
   ELEARNING: 'Elearning',
+  AI_COACH: 'AI_COACH',
 };
 
 export const NetworkStatus = {

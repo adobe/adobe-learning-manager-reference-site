@@ -74,6 +74,12 @@ class APIService {
   public async getTrainingInstanceSummary(trainingId: string, instanceId: string) {
     return this.customHooks?.getTrainingInstanceSummary(trainingId, instanceId);
   }
+  public async getRubricAssessment(loId: string, loResourceId: string, locale?: string) {
+    return this.customHooks?.getRubricAssessment(loId, loResourceId, locale);
+  }
+  public async getEvaluationResult(loResourceGradeId: string, locale?: string) {
+    return this.customHooks?.getEvaluationResult(loResourceGradeId, locale);
+  }
   public async enrollToTraining(params: QueryParams = {}, headers: Record<string, string> = {}) {
     return this.customHooks?.enrollToTraining(params, headers);
   }

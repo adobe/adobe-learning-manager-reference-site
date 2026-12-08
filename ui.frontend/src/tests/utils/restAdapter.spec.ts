@@ -883,6 +883,67 @@ describe('RestAdapter', () => {
   });
 
   // ==========================================
+  // Offline prependDomain routing (getUrl)
+  // ==========================================
+
+  describe('Offline prependDomain routing', () => {
+    // A remote API URL as the offline bundle emits it (note the // and query).
+    const REMOTE_URL =
+      'https://learningmanagerstage1.adobe.com/primeapi/v2//account?displayType=DESKTOP_HOME_PG';
+    const PREPEND_DOMAIN = 'http://localhost:8080';
+
+    // getUrl() output is what ajax() hands to xhr.open(); inspect that.
+    // The store stays in WEB mode (beforeEach default) so the offline-redirect
+    // guard is skipped and the request reaches xhr.open — isolating getUrl's
+    // routing from that separately tested guard.
+    const openedUrl = () => (xhrInstances[0]?.open as jest.Mock).mock.calls[0][1];
+
+    it('prepends prependDomain to remote API URLs when offline', () => {
+      mockGetQueryParamsFromUrl.mockReturnValue({
+        networkStatus: NetworkStatus.OFFLINE,
+        prependDomain: PREPEND_DOMAIN,
+      });
+
+      RestAdapter.get({ url: REMOTE_URL });
+
+      expect(openedUrl()).toBe(`${PREPEND_DOMAIN}/${REMOTE_URL}`);
+    });
+
+    it('does not prepend when networkStatus is not offline', () => {
+      mockGetQueryParamsFromUrl.mockReturnValue({
+        networkStatus: NetworkStatus.ONLINE,
+        prependDomain: PREPEND_DOMAIN,
+      });
+
+      RestAdapter.get({ url: REMOTE_URL });
+
+      expect(openedUrl()).toBe(REMOTE_URL);
+    });
+
+    it('does not prepend when prependDomain is absent', () => {
+      mockGetQueryParamsFromUrl.mockReturnValue({
+        networkStatus: NetworkStatus.OFFLINE,
+      });
+
+      RestAdapter.get({ url: REMOTE_URL });
+
+      expect(openedUrl()).toBe(REMOTE_URL);
+    });
+
+    it('does not double-prepend URLs already on the local origin', () => {
+      const localUrl = `${PREPEND_DOMAIN}/almLib/i18n/en_US.json`;
+      mockGetQueryParamsFromUrl.mockReturnValue({
+        networkStatus: NetworkStatus.OFFLINE,
+        prependDomain: PREPEND_DOMAIN,
+      });
+
+      RestAdapter.get({ url: localUrl });
+
+      expect(openedUrl()).toBe(localUrl);
+    });
+  });
+
+  // ==========================================
   // Edge Cases
   // ==========================================
 

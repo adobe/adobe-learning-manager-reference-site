@@ -9,59 +9,19 @@ the License is distributed on an "AS IS" BASIS, WITHOUT WARRANTIES OR REPRESENTA
 OF ANY KIND, either express or implied. See the License for the specific language
 governing permissions and limitations under the License.
 */
-import { ApolloClient, ApolloProvider, createHttpLink, InMemoryCache } from '@apollo/client';
-import { setContext } from '@apollo/client/link/context';
-import { onError } from '@apollo/client/link/error';
 import React from 'react';
-import {
-  getALMConfig,
-  getALMObject,
-  getCommerceStoreName,
-  getCommerceToken,
-  redirectToLoginAndAbort,
-} from '../utils/global';
+import { getALMConfig } from '../utils/global';
 
-const uri = getALMConfig().graphqlProxyPath || getALMConfig().commerceURL;
-const httpLink = createHttpLink({
-  uri: uri,
-});
-const authLink = setContext((_, { headers }) => {
-  const signInToken = getCommerceToken();
-  const store = getCommerceStoreName() || 'default';
+const LazyCommerceApolloProvider = React.lazy(() => import('./CommerceApolloProvider'));
 
-  return {
-    headers: {
-      ...headers,
-      authorization: signInToken ? `Bearer ${signInToken}` : '',
-      store,
-    },
-  };
-});
-
-const errorControl = onError(({ networkError, graphQLErrors }) => {
-  if (graphQLErrors) {
-    graphQLErrors.forEach(({ message, locations, path, extensions }) => {
-      if (extensions?.category === 'graphql-authorization') {
-        getALMObject().handleLogOut();
-        redirectToLoginAndAbort(true);
-      }
-    });
+const CommerceContextProviders = ({ children }: React.PropsWithChildren<{}>) => {
+  if (getALMConfig().usageType !== 'aem-commerce') {
+    return <>{children}</>;
   }
-  if (networkError) {
-    console.log(' [Network error]:', networkError);
-  }
-});
-
-export const apolloClient = new ApolloClient({
-  cache: new InMemoryCache(),
-  link: errorControl.concat(authLink.concat(httpLink)),
-});
-
-const CommerceContextProviders = (props: React.PropsWithChildren<{}>) => {
   return (
-    <React.Fragment>
-      <ApolloProvider client={apolloClient}>{props.children}</ApolloProvider>
-    </React.Fragment>
+    <React.Suspense fallback={<>{children}</>}>
+      <LazyCommerceApolloProvider>{children}</LazyCommerceApolloProvider>
+    </React.Suspense>
   );
 };
 

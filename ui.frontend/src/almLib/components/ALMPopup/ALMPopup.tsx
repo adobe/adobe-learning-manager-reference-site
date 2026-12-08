@@ -9,13 +9,13 @@ the License is distributed on an "AS IS" BASIS, WITHOUT WARRANTIES OR REPRESENTA
 OF ANY KIND, either express or implied. See the License for the specific language
 governing permissions and limitations under the License.
 */
-import React, { useEffect, useRef } from 'react';
+import React, { useEffect, useLayoutEffect, useRef } from 'react';
 import styles from './ALMPopup.module.css';
 import {
   DeviceTypeContextType,
   useDeviceTypeContext,
 } from '../../contextProviders/DeviceContextProvider';
-import { Flex } from '@adobe/react-spectrum';
+import { Flex } from '@react-spectrum/layout';
 
 interface ALMPopupProps {
   id: string;
@@ -116,7 +116,7 @@ export const ALMPopup: React.FC<ALMPopupProps> = ({
     };
   };
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     // Position the popup relative to the trigger element when it opens
     if (isOpen && triggerRef?.current) {
       const popup = document.getElementById(id);
@@ -130,7 +130,7 @@ export const ALMPopup: React.FC<ALMPopupProps> = ({
       const styles = getPositionStyles(position, direction, triggerRect, popup.offsetHeight);
       Object.assign(popup.style, styles);
     }
-  }, [isOpen, id, direction, triggerRef]);
+  }, [isOpen, id, direction, position, triggerRef]);
 
   // Click outside handler - only active if closeOnClickOutside is true
   useEffect(() => {

@@ -11,16 +11,13 @@ governing permissions and limitations under the License.
 */
 /* eslint-disable no-script-url */
 /* eslint-disable jsx-a11y/anchor-is-valid */
-import {
-  Button,
-  Divider,
-  Flex,
-  Heading,
-  Link,
-  View,
-  Text,
-  ProgressBar,
-} from '@adobe/react-spectrum';
+import { Button } from '@react-spectrum/button';
+import { Divider } from '@react-spectrum/divider';
+import { Flex } from '@react-spectrum/layout';
+import { Heading, Text } from '@react-spectrum/text';
+import { Link } from '@react-spectrum/link';
+import { View } from '@react-spectrum/view';
+import { ProgressBar } from '@react-spectrum/progress';
 import { INSTANCE_CARD_WIDTH } from '../../../utils/widgets/common';
 import styles from './PrimeInstanceCardMobile.module.css';
 import { COMPLETED, ENGLISH_LOCALE, SEPARATOR, WAITING } from '../../../utils/constants';
@@ -64,6 +61,8 @@ const PrimeInstanceCardMobile = (props: any) => {
     instanceName,
     languageText,
     seatsAvailableText,
+    isPersonalSeatCount,
+    enrollmentOpensOnText,
   } = props;
   const { formatMessage } = useIntl();
 
@@ -105,7 +104,9 @@ const PrimeInstanceCardMobile = (props: any) => {
       enrollment,
       waitlistPosition,
       hasCrVcModule,
-      styles
+      styles,
+      isPersonalSeatCount,
+      enrollmentOpensOnText
     );
   };
 
@@ -170,7 +171,9 @@ const PrimeInstanceCardMobile = (props: any) => {
                   })}
                   {': '}
                 </span>
-                {instructorsName[0]}
+                <span className={styles.instructorName} title={instructorsName[0]}>
+                  {instructorsName[0]}
+                </span>
                 {instructorsName.length > 1 && (
                   <>
                     <span>{SEPARATOR}</span>

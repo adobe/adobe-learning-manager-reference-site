@@ -14,13 +14,36 @@
 
     const ALM_AUTHENTICATION_ERROR_ID = "alm-authentication-validator";
 
+    const externalizeUrl = (url) =>
+        window.Granite && Granite.HTTP && typeof Granite.HTTP.externalize === "function"
+            ? Granite.HTTP.externalize(url)
+            : url;
+
     class AlmLogin {
         constructor() {
         }
 
-         getCpOauthUrl () {
+         getCpOauthUrl ({ registration = false } = {}) {
             const { almBaseURL, clientId, accountId } = window.ALM.ALMConfig;
-            return `${almBaseURL}/oauth/o/authorize?account=${accountId}&client_id=${clientId}&redirect_uri=${window.location.href}&state=${CP_OAUTH_STATE}&scope=learner:read,learner:write&response_type=CODE&client_identifier=aemsite&logoutAfterAuthorize=true`;
+            if (!almBaseURL || !clientId || (!registration && !accountId)) {
+                const error = new Error("Cannot start ALM login: base URL, client ID, and account ID are required");
+                console.error(error.message);
+                throw error;
+            }
+            const oauthUrl = new URL(`${almBaseURL.replace(/\/$/, "")}/oauth/o/authorize`);
+            oauthUrl.search = new URLSearchParams({
+                client_id: clientId,
+                redirect_uri: window.location.href,
+                state: CP_OAUTH_STATE,
+                scope: "learner:read,learner:write",
+                response_type: "CODE",
+                client_identifier: "aemsite",
+                logoutAfterAuthorize: "true",
+            }).toString();
+            if (!registration) {
+                oauthUrl.searchParams.set("account", accountId);
+            }
+            return oauthUrl.href;
           };
 
         makeAjaxRequest(url, method, data) {
@@ -55,49 +78,87 @@
         }
 
         showPopup(errorMsg, variant, header) {
-            let dialogElem = $("#" + ALM_AUTHENTICATION_ERROR_ID);
-            let dialogModal;
-            let bodyClasses = $("body").attr("class").split(/\s+/);
-            let isCoralLightClassPresent = bodyClasses.includes("coral--light");
-            if (!isCoralLightClassPresent) {
-              $("body").addClass("coral--light");
+            if (document.getElementById(ALM_AUTHENTICATION_ERROR_ID)) {
+                return;
             }
-        
-            if(dialogElem.is(":visible"))
-            {
-              return;
+
+            const previouslyFocused = document.activeElement;
+            const titleId = ALM_AUTHENTICATION_ERROR_ID + "-title";
+
+            const dialog = document.createElement("dialog");
+            dialog.id = ALM_AUTHENTICATION_ERROR_ID;
+            dialog.className = "alm-auth-dialog" + (variant === "error" ? " alm-auth-dialog--error" : "");
+            dialog.setAttribute("aria-labelledby", titleId);
+
+            const heading = document.createElement("div");
+            heading.className = "alm-auth-dialog__header";
+
+            const title = document.createElement("h2");
+            title.id = titleId;
+            title.className = "alm-auth-dialog__title";
+            title.textContent = header || "";
+
+            const icon = document.createElement("span");
+            icon.className = "alm-auth-dialog__icon";
+            icon.setAttribute("aria-hidden", "true");
+
+            heading.appendChild(title);
+            heading.appendChild(icon);
+
+            const content = document.createElement("div");
+            content.className = "alm-auth-dialog__content";
+            content.textContent = errorMsg || "";
+
+            const footer = document.createElement("div");
+            footer.className = "alm-auth-dialog__footer";
+
+            const okButton = document.createElement("button");
+            okButton.type = "button";
+            okButton.className = "alm-auth-dialog__button";
+            okButton.textContent = "OK";
+            footer.appendChild(okButton);
+
+            dialog.appendChild(heading);
+            dialog.appendChild(content);
+            dialog.appendChild(footer);
+
+            const close = function () {
+                if (dialog.open && typeof dialog.close === "function") {
+                    dialog.close();
+                } else {
+                    dialog.dispatchEvent(new Event("close"));
+                }
+            };
+
+            dialog.addEventListener("close", function () {
+                dialog.remove();
+                if (previouslyFocused && typeof previouslyFocused.focus === "function") {
+                    previouslyFocused.focus();
+                }
+            });
+            okButton.addEventListener("click", close);
+            dialog.addEventListener("click", function (event) {
+                const rect = dialog.getBoundingClientRect();
+                const outside = event.clientX < rect.left || event.clientX > rect.right ||
+                    event.clientY < rect.top || event.clientY > rect.bottom;
+                if (event.target === dialog && outside) {
+                    close();
+                }
+            });
+
+            document.body.appendChild(dialog);
+            if (typeof dialog.showModal === "function") {
+                dialog.showModal();
+            } else {
+                dialog.setAttribute("open", "");
             }
-        
-            dialogModal = new Coral.Dialog().set({
-              id: ALM_AUTHENTICATION_ERROR_ID,
-              variant: variant,
-              closable: "on",
-              header: {
-                innerHTML: header
-              },
-              content: {
-                innerHTML: errorMsg
-              },
-              footer: {
-                innerHTML: '<button is="coral-button" variant="default" coral-close>OK</button>'
-              }
-            });
-        
-            dialogModal.on('coral-overlay:close', function (event) {
-              if (!isCoralLightClassPresent) {
-                $("body").removeClass("coral--light");
-              }
-              $("#" + ALM_AUTHENTICATION_ERROR_ID).remove();
-            });
-        
-            document.body.appendChild(dialogModal);
-            dialogModal.show();
+            okButton.focus();
         }
 
           // fetch access_token from AEM
         async fetchAccessToken(data) {
 
-            const ACCESS_TOKEN_URL = Granite.HTTP.externalize(CP_ACCESS_TOKEN_URL);
+            const ACCESS_TOKEN_URL = externalizeUrl(CP_ACCESS_TOKEN_URL);
 
             try {
                 const response = await this.makeAjaxRequest(ACCESS_TOKEN_URL, "POST", data);
@@ -122,7 +183,7 @@
 
         async checkALMLoginImpl() {
 
-            const REDIRECT_URL = Granite.HTTP.externalize(CP_ADMIN_RT_LEARNER_RT_TOKEN_URL);
+            const REDIRECT_URL = externalizeUrl(CP_ADMIN_RT_LEARNER_RT_TOKEN_URL);
             const requestData = {
                   _charset_: "UTF-8",
             };
@@ -364,8 +425,15 @@
         }
 
         handleRegister() {
-            const { almBaseURL, clientId, almRegisterUrl } = window.ALM.ALMConfig;
-            document.location.href = `${almBaseURL}/oauth/o/authorize?client_id=${clientId}&redirect_uri=${window.location.href}&state=${ES_REGISTER_STATE}&scope=learner:read,learner:write&response_type=CODE&client_identifier=aemsite&logoutAfterAuthorize=true&loginUrl=${encodeURIComponent(almRegisterUrl)}`;
+            const { almRegisterUrl } = window.ALM.ALMConfig;
+            try {
+                const oauthUrl = new URL(this.getCpOauthUrl({ registration: true }));
+                oauthUrl.searchParams.set("state", ES_REGISTER_STATE);
+                oauthUrl.searchParams.set("loginUrl", almRegisterUrl);
+                document.location.href = oauthUrl.href;
+            } catch (error) {
+                console.error("Unable to start ALM registration", error);
+            }
         }
 
         getAccessToken() {

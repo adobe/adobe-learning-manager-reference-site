@@ -182,6 +182,23 @@ describe('useExternalLearningDetail', () => {
     });
   });
 
+  describe('reviewer lookup failure', () => {
+    it('fetchSuccess_reviewerApiRejects_pageStillLoadsWithEmptyReviewerName', async () => {
+      const submission = makeSubmission({ reviewerUserId: { id: 'user:77' } });
+      mockFetchById.mockResolvedValue({ externalLearning: submission } as any);
+      mockFetchSettings.mockResolvedValue(makeSettings() as any);
+      mockGetUserById.mockRejectedValue(new Error('user service down'));
+
+      let hookResult: any;
+      await act(async () => { hookResult = renderHook(); });
+
+      expect(hookResult.result.current.reviewerName).toBe('');
+      expect(hookResult.result.current.errorCode).toBe('');
+      expect(hookResult.result.current.submission).toEqual(submission);
+      expect(hookResult.result.current.isLoading).toBe(false);
+    });
+  });
+
   describe('field enrichment edge cases', () => {
     it('fieldWithNoSettingsMatch_usesFieldIdAsLabel', async () => {
       const submission = makeSubmission({ fields: [{ id: 'unknown_field', value: 'some value' }] });

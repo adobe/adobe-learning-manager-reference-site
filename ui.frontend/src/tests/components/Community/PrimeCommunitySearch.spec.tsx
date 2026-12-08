@@ -17,9 +17,7 @@ jest.mock('@hooks/community', () => ({
   }),
 }));
 
-jest.mock('@utils/inline_svg', () => ({
-  SEARCH_SVG: () => null,
-}));
+jest.mock('../../../almLib/utils/icons/SearchSvg', () => ({ SEARCH_SVG: () => null }));
 
 import { render, screen, fireEvent, act } from '@testing-library/react';
 import '@testing-library/jest-dom';

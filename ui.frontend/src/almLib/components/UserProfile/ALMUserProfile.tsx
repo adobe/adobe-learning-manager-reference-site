@@ -9,13 +9,17 @@ the License is distributed on an "AS IS" BASIS, WITHOUT WARRANTIES OR REPRESENTA
 OF ANY KIND, either express or implied. See the License for the specific language
 governing permissions and limitations under the License.
 */
-import { Button, lightTheme, ProgressBar, Provider } from '@adobe/react-spectrum';
+import { Button } from '@react-spectrum/button';
+import { ProgressBar } from '@react-spectrum/progress';
+import { Provider } from '@react-spectrum/provider';
+import { theme as lightTheme } from '@react-spectrum/theme-light';
 import Edit from '@spectrum-icons/workflow/Edit';
 import { useRef, useState } from 'react';
 import { useIntl } from 'react-intl';
 import store from '../../../store/APIStore';
 import { useProfile } from '../../hooks';
-import { SOCIAL_CANCEL_SVG } from '../../utils/inline_svg';
+
+import { SOCIAL_CANCEL_SVG } from '../../utils/icons/SocialCancelSvg';
 import { cancelUploadFile } from '../../utils/uploadUtils';
 import ALMBackButton from '../Common/ALMBackButton/ALMBackButton';
 import { ALMErrorBoundary } from '../Common/ALMErrorBoundary';
@@ -176,7 +180,7 @@ const ALMUserProfile = () => {
                         })}
                         onClick={cancelClickHandler}
                       >
-                        {SOCIAL_CANCEL_SVG()}
+                        {<SOCIAL_CANCEL_SVG />}
                       </button>
                     </div>
                   )}
@@ -191,13 +195,15 @@ const ALMUserProfile = () => {
                         })}
                         onClick={cancelClickHandler}
                       >
-                        {SOCIAL_CANCEL_SVG()}
+                        {<SOCIAL_CANCEL_SVG />}
                       </button>
                     </div>
                   )}
                 </div>
                 <div className={styles.details}>
-                  <h2 className={styles.name}>{user.name}</h2>
+                  <h2 className={styles.name} title={user.name}>
+                    {user.name}
+                  </h2>
                   <h3 className={styles.email}>{user.email}</h3>
                 </div>
               </div>

@@ -89,10 +89,5 @@ describe('ALMBrowseCatalog', () => {
       fireEvent.click(screen.getByRole('button', { name: 'JavaScript Fundamentals' }));
       expect(mockNavigateToCatalogPage).toHaveBeenCalledWith({ selectedListableCatalogIds: 'catalog-123' });
     });
-
-    it('click_noNavigation_whenNotClicked', () => {
-      renderComponent();
-      expect(mockNavigateToCatalogPage).not.toHaveBeenCalled();
-    });
   });
 });

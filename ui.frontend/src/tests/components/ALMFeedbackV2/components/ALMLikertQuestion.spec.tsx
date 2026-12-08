@@ -107,6 +107,20 @@ describe('ALMLikertQuestionComponent', () => {
     expect(container.querySelector('.feedback_mandatory')).toBeNull();
   });
 
+  // BLOCKED on a production bug: ALMLikertQuestion's useMemo deps are `[onAnswerChange]` only, so the
+  // scale ignores later changes to screenWidth/disabled/question.required. Unskip once the deps
+  // include `isNarrow`, `disabled`, `question.required` (and the handler it closes over).
+  it.skip('rerender_screenWidthCrossesBreakpoint_updatesOrientation', () => {
+    mockScreenWidth = 800;
+    const { rerender } = render(<ALMLikertQuestionComponent {...defaultProps} />);
+    expect(screen.getByRole('radiogroup').getAttribute('data-orientation')).toBe('horizontal');
+
+    mockScreenWidth = 600;
+    rerender(<ALMLikertQuestionComponent {...defaultProps} />);
+
+    expect(screen.getByRole('radiogroup').getAttribute('data-orientation')).toBe('vertical');
+  });
+
   it('render_order_passedToAriaSpan', () => {
     render(<ALMLikertQuestionComponent {...defaultProps} order={4} />);
 

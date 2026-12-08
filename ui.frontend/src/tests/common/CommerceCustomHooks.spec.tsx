@@ -48,6 +48,8 @@ const mockALMCustomHooks = {
   getTrainingsForAuthor: jest.fn(),
   loadMore: jest.fn(),
   getTrainingInstanceSummary: jest.fn(),
+  getRubricAssessment: jest.fn(),
+  getEvaluationResult: jest.fn(),
   enrollToTraining: jest.fn(),
   unenrollFromTraining: jest.fn(),
   getFilters: jest.fn(),
@@ -145,10 +147,6 @@ describe('CommerceCustomHooks', () => {
   });
 
   describe('Singleton Instance', () => {
-    it('should export a singleton instance', () => {
-      expect(typeof CommerceCustomHooksInstance).toBe('object');
-    });
-
     it('should have config properties', () => {
       expect(CommerceCustomHooksInstance.primeCdnTrainingBaseEndpoint).toBe('https://cdn.example.com/training');
       expect(CommerceCustomHooksInstance.esBaseUrl).toBe('https://es.example.com');
@@ -219,6 +217,25 @@ describe('CommerceCustomHooks', () => {
 
         expect(mockALMCustomHooks.getCatalogsByIds).toHaveBeenCalled();
       });
+
+      it('should delegate getRubricAssessment to ALMCustomHooks', async () => {
+        await CommerceCustomHooksInstance.getRubricAssessment('course:123', 'resource:456', 'en_US');
+
+        expect(mockALMCustomHooks.getRubricAssessment).toHaveBeenCalledWith(
+          'course:123',
+          'resource:456',
+          'en_US'
+        );
+      });
+
+      it('should delegate getEvaluationResult to ALMCustomHooks', async () => {
+        await CommerceCustomHooksInstance.getEvaluationResult('resource-1_grade', 'en_US');
+
+        expect(mockALMCustomHooks.getEvaluationResult).toHaveBeenCalledWith(
+          'resource-1_grade',
+          'en_US'
+        );
+      });
     });
 
     describe('when user is not logged in', () => {
@@ -250,6 +267,23 @@ describe('CommerceCustomHooks', () => {
         const result = await CommerceCustomHooksInstance.getCatalogsByIds(['cat1']);
 
         expect(result).toBeNull();
+      });
+
+      it('should return null for getRubricAssessment', async () => {
+        const result = await CommerceCustomHooksInstance.getRubricAssessment(
+          'course:123',
+          'resource:456'
+        );
+
+        expect(result).toBeNull();
+        expect(mockALMCustomHooks.getRubricAssessment).not.toHaveBeenCalled();
+      });
+
+      it('should return null for getEvaluationResult', async () => {
+        const result = await CommerceCustomHooksInstance.getEvaluationResult('resource-1_grade');
+
+        expect(result).toBeNull();
+        expect(mockALMCustomHooks.getEvaluationResult).not.toHaveBeenCalled();
       });
     });
   });

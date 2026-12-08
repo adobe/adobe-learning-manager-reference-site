@@ -79,6 +79,7 @@ import { act } from '@testing-library/react';
 import { waitFor } from '@testing-library/dom';
 import React from 'react';
 import ReactDOM from 'react-dom';
+import { renderToStaticMarkup } from 'react-dom/server';
 import { IntlProvider } from 'react-intl';
 import { useInstancePage } from '@hooks/instance/useInstancePage';
 import APIServiceInstance from '@common/APIService';
@@ -753,6 +754,39 @@ describe('useInstancePage', () => {
   describe('seatsAvailableText', () => {
     beforeEach(() => {
       mockGetTranslation.mockImplementation((key: string) => key);
+    });
+
+    it('replaces seat counts with the opening message', () => {
+      const { result } = renderHook(() => useInstancePage('training-1'), { wrapper });
+      const element = result.current.seatsAvailableText(
+        10, 5, null, 0, false, { seatNotAvailable: 'not-available' }, false, 'Enrollment opens tomorrow'
+      );
+      expect(renderToStaticMarkup(element)).toBe(
+        '<span class="not-available">Enrollment opens tomorrow</span>'
+      );
+    });
+
+    it.each([false, true])('renders a personal zero-seat pool as full (CR/VC: %s)', hasCrVcModule => {
+      const { result } = renderHook(() => useInstancePage('training-1'), { wrapper });
+      const element = result.current.seatsAvailableText(
+        0, 0, null, 0, hasCrVcModule, { seatNotAvailable: 'not-available' }, true
+      );
+      expect(renderToStaticMarkup(element)).toBe(
+        '<span class="not-available">alm.overview.no.seats.available</span>'
+      );
+    });
+
+    it('uses enrollment-order wording for a personal-pool waitlist', () => {
+      const { result } = renderHook(() => useInstancePage('training-1'), { wrapper });
+      const element = result.current.seatsAvailableText(
+        0, 0, { state: WAITING }, 3, false, {}, true
+      );
+      const html = renderToStaticMarkup(element);
+      expect(html).toContain('alm.overview.waitlist.position.enrollmentOrder');
+      expect(html).toContain('3');
+      expect(mockGetTranslation).toHaveBeenCalledWith(
+        'alm.overview.waitlist.position.enrollmentOrder', true
+      );
     });
 
     it('should show seats available when seats > 0', async () => {

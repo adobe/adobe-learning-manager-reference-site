@@ -80,15 +80,21 @@ governing permissions and limitations under the License.
   height: 164px;
   justify-content: center;
   display: flex;
+  min-width: 0;
 }
 .name {
   font-size: var(--prime-font-size-28);
   font-weight: bold;
-  line-height: 17px;
+  line-height: 30px;
   letter-spacing: 0.54px;
   color: var(--prime-color-nc1);
   opacity: 1;
   margin: 0 0 15px 0;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  word-break: break-word;
 }
 .email {
   font-size: var(--prime-font-size-20);

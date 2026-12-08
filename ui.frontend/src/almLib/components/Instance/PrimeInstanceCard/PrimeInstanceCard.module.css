@@ -42,6 +42,12 @@ governing permissions and limitations under the License.
 .seatNotAvailable {
   color: var(--prime-error-color);
 }
+.truncatedText {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
 
 .mobileOnly {
   display: none;

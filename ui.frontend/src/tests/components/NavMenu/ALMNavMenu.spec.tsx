@@ -34,10 +34,8 @@ jest.mock('@utils/template_icons_svg', () => ({
   getIconByName: (name: string, isSelected: boolean) => mockGetIconByName(name, isSelected),
 }));
 
-jest.mock('@utils/inline_svg', () => ({
-  MORE_ICON: () => <svg data-testid="more-icon" />,
-  CHEVRON_DOWN_ICON: () => <svg data-testid="chevron-down" />,
-}));
+jest.mock('../../../almLib/utils/icons/MoreIcon', () => ({ MORE_ICON: () => <svg data-testid="more-icon" /> }));
+jest.mock('../../../almLib/utils/icons/ChevronDownIcon', () => ({ CHEVRON_DOWN_ICON: () => <svg data-testid="chevron-down" /> }));
 
 (global as any).ResizeObserver = class ResizeObserver {
   observe = mockObserve;

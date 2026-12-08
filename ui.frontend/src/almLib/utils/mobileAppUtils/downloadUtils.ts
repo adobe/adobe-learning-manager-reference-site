@@ -27,6 +27,7 @@ import {
   EXPIRED,
   GET_ABSTRACT_COM,
   HMM,
+  LEARNING_PROGRAM,
   LINKED_IN_LEARNING,
   LO_TYPES,
   RETIRED,
@@ -1097,6 +1098,38 @@ const checkIfThirdPartyCourse = (training: PrimeLearningObject) => {
   return training?.authorNames?.some(authorName => externalAuthors.has(authorName.toLowerCase()));
 };
 
+// True if any resource of the instance has the given content type.
+const hasResourceOfContentType = (
+  loInstance: PrimeLearningObjectInstance,
+  contentType: string
+): boolean =>
+  loInstance.loResources?.some(loResource =>
+    loResource.resources?.some(resource => resource.contentType === contentType)
+  ) ?? false;
+
+// Content types that make a learning object (or sub-LO) ineligible for download.
+const NON_DOWNLOADABLE_CONTENT_TYPES = [ContentType.QUIZ, ContentType.LTI, ContentType.AI_COACH];
+
+const hasNonDownloadableContent = (loInstance: PrimeLearningObjectInstance): boolean =>
+  NON_DOWNLOADABLE_CONTENT_TYPES.some(contentType =>
+    hasResourceOfContentType(loInstance, contentType)
+  );
+
+// Classroom, Virtual Classroom and Activity are live/in-person sessions with no offline content.
+const LIVE_SESSION_CONTENT_TYPES = [ContentType.CR, ContentType.VCR, ContentType.ACTIVITY];
+
+// True if the instance's Content modules have at least one resource that isn't a
+// live-session type, i.e. there is something other than CR/VCR/Activity actually worth
+// downloading.
+const hasDownloadableContent = (loInstance: PrimeLearningObjectInstance): boolean =>
+  loInstance.loResources
+    ?.filter(loResource => loResource.loResourceType === CONTENT)
+    .some(loResource =>
+      loResource.resources?.some(
+        resource => !LIVE_SESSION_CONTENT_TYPES.includes(resource.contentType)
+      )
+    ) ?? false;
+
 export function showDownloadButton(
   account: PrimeAccount,
   lo: PrimeLearningObject,
@@ -1122,25 +1155,12 @@ export function showDownloadButton(
     return false;
   }
 
-  // Check if any loResources have quiz type resources
-  if (
-    loInstance.loResources?.some(loResource =>
-      loResource.resources?.some(resource => resource.contentType === ContentType.QUIZ)
-    )
-  ) {
+  // Quiz, LTI and AI Coach modules are not downloadable.
+  if (hasNonDownloadableContent(loInstance)) {
     return false;
   }
 
-  // Check if any loResources have lti type resources
-  if (
-    loInstance.loResources?.some(loResource =>
-      loResource.resources?.some(resource => resource.contentType === ContentType.LTI)
-    )
-  ) {
-    return false;
-  }
-
-  if (lo.loType === COURSE || lo.loType === CERTIFICATION) {
+  if (lo.loType === LEARNING_PROGRAM || lo.loType === CERTIFICATION) {
     if (lo.isEnhancedLP || loInstance.isFlexible || lo.isExternal) {
       return false;
     }
@@ -1150,18 +1170,10 @@ export function showDownloadButton(
         if (subLo.prerequisiteLOs?.length) {
           return false;
         }
-        if (
-          subLo.instances![0].loResources?.some(loResource =>
-            loResource.resources?.some(resource => resource.contentType === ContentType.LTI)
-          )
-        ) {
+        if (hasNonDownloadableContent(subLo.instances![0])) {
           return false;
         }
-        if (
-          subLo.instances![0].loResources?.some(loResource =>
-            loResource.resources?.some(resource => resource.contentType === ContentType.QUIZ)
-          )
-        ) {
+        if (!hasDownloadableContent(subLo.instances![0])) {
           return false;
         }
       }
@@ -1169,7 +1181,7 @@ export function showDownloadButton(
   } else if (lo.loType === COURSE) {
     const contentModules =
       loInstance.loResources?.filter(res => res.loResourceType === CONTENT) || [];
-    if (contentModules?.length === 0) {
+    if (contentModules?.length === 0 || !hasDownloadableContent(loInstance)) {
       return false;
     }
   }

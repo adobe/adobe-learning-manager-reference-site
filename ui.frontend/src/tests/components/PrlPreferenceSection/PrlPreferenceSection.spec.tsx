@@ -518,12 +518,92 @@ describe('PrlPreferenceSection', () => {
       expect(mockCloseDialog).toHaveBeenCalledWith('alm-prl-section-dialog');
     });
 
+    it('resize_desktopToMobile_clickEditNowOpensDialog', async () => {
+      render(<PrlPreferenceSection />);
+      await waitForAsync();
+
+      setMobileViewport();
+      act(() => {
+        window.dispatchEvent(new Event('resize'));
+      });
+      fireEvent.click(screen.getByText('alm.text.edit'));
+
+      expect(mockOpenDialog).toHaveBeenCalledWith('alm-prl-section-dialog');
+    });
+
+    it('resize_mobileToDesktop_clickEditNoLongerOpensDialog', async () => {
+      setMobileViewport();
+      render(<PrlPreferenceSection />);
+      await waitForAsync();
+
+      setDesktopViewport();
+      act(() => {
+        window.dispatchEvent(new Event('resize'));
+      });
+      fireEvent.click(screen.getByText('alm.text.edit'));
+
+      expect(mockOpenDialog).not.toHaveBeenCalled();
+    });
+
+    it('resize_exactly768_isTreatedAsDesktop', async () => {
+      render(<PrlPreferenceSection />);
+      await waitForAsync();
+
+      Object.defineProperty(window, 'innerWidth', { value: 768, configurable: true });
+      act(() => {
+        window.dispatchEvent(new Event('resize'));
+      });
+      fireEvent.click(screen.getByText('alm.text.edit'));
+
+      expect(mockOpenDialog).not.toHaveBeenCalled();
+    });
+
+    it('unmount_removesTheSameResizeListenerItAdded', async () => {
+      const addSpy = jest.spyOn(window, 'addEventListener');
+      const removeSpy = jest.spyOn(window, 'removeEventListener');
+      const { unmount } = render(<PrlPreferenceSection />);
+      await waitForAsync();
+      const added = addSpy.mock.calls.find(c => c[0] === 'resize')![1];
+
+      act(() => {
+        unmount();
+      });
+
+      expect(removeSpy).toHaveBeenCalledWith('resize', added);
+      addSpy.mockRestore();
+      removeSpy.mockRestore();
+    });
+
     it('desktop_clickEdit_doesNotCallOpenDialog', async () => {
       setDesktopViewport();
       render(<PrlPreferenceSection />);
       await waitForAsync();
       fireEvent.click(screen.getByText('alm.text.edit'));
       expect(mockOpenDialog).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('neither products nor roles enabled', () => {
+    beforeEach(() => {
+      (getALMAccount as jest.Mock).mockResolvedValue({
+        prlCriteria: { enabled: true, products: { enabled: false }, roles: { enabled: false } },
+      });
+    });
+
+    it('heading_isEmpty', async () => {
+      render(<PrlPreferenceSection />);
+      await waitForAsync();
+
+      expect(screen.getByRole('heading').textContent).toBe('');
+    });
+
+    it('editMode_saveButtonStaysDisabledEvenWithSavedSelections', async () => {
+      render(<PrlPreferenceSection />);
+      await waitForAsync();
+
+      fireEvent.click(screen.getByText('alm.text.edit'));
+
+      expect(screen.getByText('alm.text.save')).toBeDisabled();
     });
   });
 });

@@ -34,7 +34,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 public class ConfigurationColumnViewItemTest {
   public static final String CONFIGURATION_PATH =
       "/conf/testing/settings/cloudconfigs/adobe-learning-manager-config";
-  @Rule public AemContext context = new AemContext(ResourceResolverType.JCR_MOCK);
+  @Rule public AemContext context = new AemContext(ResourceResolverType.RESOURCERESOLVER_MOCK);
 
   @BeforeEach
   public void setUp() {

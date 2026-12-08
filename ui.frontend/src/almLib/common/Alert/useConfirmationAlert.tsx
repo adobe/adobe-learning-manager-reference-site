@@ -9,8 +9,8 @@ the License is distributed on an "AS IS" BASIS, WITHOUT WARRANTIES OR REPRESENTA
 OF ANY KIND, either express or implied. See the License for the specific language
 governing permissions and limitations under the License.
 */
-import { useCallback, useEffect, useState } from 'react';
-import { render } from 'react-dom';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { render, unmountComponentAtNode } from 'react-dom';
 import { PrimeAlertDialog } from '../../components/Community/PrimeAlertDialog';
 
 export enum VariantType {
@@ -21,13 +21,18 @@ export enum VariantType {
   WARNING = 'warning',
 }
 
-let alertTitle: String;
-let alertBody: String;
-let alertPrimaryActionLabel: String;
-let alertSecondaryActionLabel: String;
-let primaryActionHandler: Function;
-let secondaryActionHandler: Function;
-let variant: string;
+interface Confirmation {
+  title: String;
+  body: any;
+  primaryActionLabel: String;
+  secondaryActionLabel?: String;
+  onPrimaryAction?: Function;
+  onSecondaryAction?: Function;
+  variant: string;
+}
+
+// Confirmations share one DOM container; replacing one must cancel its pending action.
+let dismissActiveConfirmation: (() => void) | undefined;
 
 const useConfirmationAlert = (): [
   (
@@ -40,12 +45,25 @@ const useConfirmationAlert = (): [
     variantType?: string
   ) => void,
 ] => {
-  const [showConfirmation, setShowConfirmation] = useState<boolean>(false);
+  const [confirmation, setConfirmation] = useState<Confirmation | null>(null);
+  const pendingConfirmation = useRef<Confirmation | null>(null);
 
-  const handleShowConfirmation = useCallback((value: boolean) => {
-    setShowConfirmation(value);
-    const backgroundEvent = new Event(value ? 'almDisableBackground' : 'almEnableBackground');
-    document.dispatchEvent(backgroundEvent);
+  const onPrimaryActionHandler = useCallback(() => {
+    const pending = pendingConfirmation.current;
+    if (!pending) return;
+    pendingConfirmation.current = null;
+    setConfirmation(null);
+    document.dispatchEvent(new Event('almEnableBackground'));
+    pending.onPrimaryAction?.();
+  }, []);
+
+  const onSecondaryActionHandler = useCallback(() => {
+    const pending = pendingConfirmation.current;
+    if (!pending) return;
+    pendingConfirmation.current = null;
+    setConfirmation(null);
+    document.dispatchEvent(new Event('almEnableBackground'));
+    pending.onSecondaryAction?.();
   }, []);
 
   const almConfirmationAlert = useCallback(
@@ -58,53 +76,62 @@ const useConfirmationAlert = (): [
       onSecondaryAction?: Function,
       variantType?: string
     ) => {
-      alertTitle = title;
-      alertBody = body;
-      alertPrimaryActionLabel = primaryActionLabel;
-      alertSecondaryActionLabel = secondaryActionLabel || '';
-      primaryActionHandler = onPrimaryAction || function () {};
-      secondaryActionHandler = onSecondaryAction || function () {};
-      handleShowConfirmation(true);
-      variant = variantType || VariantType.CONFIRMATION;
+      dismissActiveConfirmation?.();
+      dismissActiveConfirmation = onSecondaryActionHandler;
+      const nextConfirmation = {
+        title,
+        body,
+        primaryActionLabel,
+        secondaryActionLabel: secondaryActionLabel || '',
+        onPrimaryAction,
+        onSecondaryAction,
+        variant: variantType || VariantType.CONFIRMATION,
+      };
+      pendingConfirmation.current = nextConfirmation;
+      setConfirmation(nextConfirmation);
+      document.dispatchEvent(new Event('almDisableBackground'));
     },
-    [handleShowConfirmation]
+    [onSecondaryActionHandler]
   );
 
-  const onPrimaryActionHandler = useCallback(() => {
-    handleShowConfirmation(false);
-    if (typeof primaryActionHandler === 'function') {
-      primaryActionHandler();
-    }
-  }, [handleShowConfirmation]);
-
-  const onSecondaryActionHandler = useCallback(() => {
-    handleShowConfirmation(false);
-    if (typeof secondaryActionHandler === 'function') {
-      secondaryActionHandler();
-    }
-  }, [handleShowConfirmation]);
-
   useEffect(() => {
+    if (dismissActiveConfirmation !== onSecondaryActionHandler) return;
     const alertDialogContainer = document.getElementById('alertDialog');
     if (!alertDialogContainer) return;
 
-    if (showConfirmation || alertDialogContainer.hasChildNodes()) {
+    if (confirmation || alertDialogContainer.hasChildNodes()) {
       render(
         <PrimeAlertDialog
-          variant={variant}
-          title={alertTitle}
-          body={alertBody}
-          primaryActionLabel={alertPrimaryActionLabel}
-          secondaryActionLabel={alertSecondaryActionLabel}
+          variant={confirmation?.variant}
+          title={confirmation?.title}
+          body={confirmation?.body}
+          primaryActionLabel={confirmation?.primaryActionLabel}
+          secondaryActionLabel={confirmation?.secondaryActionLabel}
           onPrimaryAction={onPrimaryActionHandler}
           onSecondaryAction={onSecondaryActionHandler}
-          show={showConfirmation}
+          show={Boolean(confirmation)}
           classes="confirmationAlert"
         />,
         alertDialogContainer
       );
     }
-  }, [showConfirmation, onPrimaryActionHandler, onSecondaryActionHandler]);
+  }, [confirmation, onPrimaryActionHandler, onSecondaryActionHandler]);
+
+  useEffect(
+    () => () => {
+      if (dismissActiveConfirmation !== onSecondaryActionHandler) return;
+      dismissActiveConfirmation = undefined;
+      const pending = pendingConfirmation.current;
+      pendingConfirmation.current = null;
+      const container = document.getElementById('alertDialog');
+      if (container) unmountComponentAtNode(container);
+      if (pending) {
+        document.dispatchEvent(new Event('almEnableBackground'));
+        pending.onSecondaryAction?.();
+      }
+    },
+    [onSecondaryActionHandler]
+  );
 
   return [almConfirmationAlert];
 };

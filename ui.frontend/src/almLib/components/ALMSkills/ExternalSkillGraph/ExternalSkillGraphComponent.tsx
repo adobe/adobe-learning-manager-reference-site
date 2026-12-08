@@ -31,7 +31,8 @@ import styles from './ExternalSkillGraphComponent.module.css';
 import { getALMAccount, getALMConfig } from '../../../utils/global';
 import React, { useEffect, useImperativeHandle, useRef } from 'react';
 import loadingImage from '../../../assets/images/LoadingButton.gif';
-import { RESET_ICON_SVG } from '../../../utils/inline_svg';
+
+import { RESET_ICON_SVG } from '../../../utils/icons/ResetIconSvg';
 import { EXTERNAL_SKILL_IFRAME_ID } from '../../../utils/constants';
 const TWEEN = require('@tweenjs/tween.js').default;
 import Close from '@spectrum-icons/workflow/Close';

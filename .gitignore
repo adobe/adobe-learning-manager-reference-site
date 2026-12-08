@@ -108,9 +108,12 @@ CLAUDE.md
 .claude/
 .agents/
 .cursor/
+.scout/
 ui.frontend/ARCHITECTURE.md
 ui.frontend/ai/
 ui.frontend/docs/
 ui.frontend/memory-bank.md
 ui.frontend/memory-bank/
+ui.frontend/src/Validate_audit/
+ui.frontend/.test-audit/
 

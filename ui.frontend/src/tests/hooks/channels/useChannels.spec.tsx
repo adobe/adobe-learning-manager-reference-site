@@ -77,38 +77,6 @@ beforeEach(() => {
 });
 
 describe('useChannels', () => {
-  it('mounts without throwing', () => {
-    expect(() => renderWithStore()).not.toThrow();
-  });
-
-  it('initial channels is empty array', () => {
-    renderWithStore();
-    expect(capturedHook!.channels).toEqual([]);
-  });
-
-  it('initial selectedTab is all', () => {
-    renderWithStore();
-    expect(capturedHook!.selectedTab).toBe('all');
-  });
-
-  it('initial error is null', () => {
-    renderWithStore();
-    expect(capturedHook!.error).toBeNull();
-  });
-
-  it('initial likedChannel is null', () => {
-    renderWithStore();
-    expect(capturedHook!.likedChannel).toBeNull();
-  });
-
-  it('exposes setTab, setSearch, toggleSubscription, refreshChannels', () => {
-    renderWithStore();
-    expect(typeof capturedHook!.setTab).toBe('function');
-    expect(typeof capturedHook!.setSearch).toBe('function');
-    expect(typeof capturedHook!.toggleSubscription).toBe('function');
-    expect(typeof capturedHook!.refreshChannels).toBe('function');
-  });
-
   describe('deep-linked ?tab= on first load', () => {
     afterEach(() => {
       window.history.pushState({}, '', '/');

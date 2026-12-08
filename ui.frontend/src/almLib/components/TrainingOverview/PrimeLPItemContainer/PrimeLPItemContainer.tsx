@@ -9,7 +9,7 @@ the License is distributed on an "AS IS" BASIS, WITHOUT WARRANTIES OR REPRESENTA
 OF ANY KIND, either express or implied. See the License for the specific language
 governing permissions and limitations under the License.
 */
-import { Button } from '@adobe/react-spectrum';
+import { Button } from '@react-spectrum/button';
 import ChevronDown from '@spectrum-icons/workflow/ChevronDown';
 import ChevronUp from '@spectrum-icons/workflow/ChevronUp';
 import React, { useEffect, useMemo, useState } from 'react';
@@ -21,9 +21,15 @@ import {
   PrimeLocalizationMetadata,
   PrimeNote,
   PrimeSections,
+  UpdateFileSubmissionUrlFn,
+  GetRubricAssessmentFn,
+  GetEvaluationResultFn,
 } from '../../../models';
 import { filterTrainingInstance, getCourseInstanceMapping } from '../../../utils/hooks';
-import { getPreferredLocalizedMetadata } from '../../../utils/translationService';
+import {
+  getPreferredLocalizedMetadata,
+  GetTranslationsReplaced,
+} from '../../../utils/translationService';
 import { PrimeCourseItemContainer } from '../PrimeCourseItemContainer';
 import { PrimeTrainingItemContainerHeader } from '../PrimeTrainingItemContainerHeader';
 import styles from './PrimeLPItemContainer.module.css';
@@ -41,7 +47,9 @@ const PrimeLPItemContainer: React.FC<{
   isPreviewEnabled: boolean;
   isFlexLPValidationEnabled: boolean;
   flexLPTraining: boolean;
-  updateFileSubmissionUrl: Function;
+  updateFileSubmissionUrl: UpdateFileSubmissionUrlFn;
+  getRubricAssessment?: GetRubricAssessmentFn;
+  getEvaluationResult?: GetEvaluationResultFn;
   parentLoName: string;
   setTimeBetweenAttemptEnabled: Function;
   timeBetweenAttemptEnabled: boolean;
@@ -85,6 +93,8 @@ const PrimeLPItemContainer: React.FC<{
     isFlexLPValidationEnabled = false,
     flexLPTraining = false,
     updateFileSubmissionUrl,
+    getRubricAssessment,
+    getEvaluationResult,
     isParentLOEnrolled,
     isRootLOEnrolled,
     isRootLoPreviewEnabled = false,
@@ -222,6 +232,8 @@ const PrimeLPItemContainer: React.FC<{
                   isPreviewEnabled={isPreviewEnabled}
                   isFlexLPValidationEnabled={isFlexLPValidationEnabled}
                   updateFileSubmissionUrl={updateFileSubmissionUrl}
+                  getRubricAssessment={getRubricAssessment}
+                  getEvaluationResult={getEvaluationResult}
                   isParentLOEnrolled={training.enrollment ? true : false}
                   isRootLOEnrolled={isRootLOEnrolled}
                   isRootLoPreviewEnabled={isRootLoPreviewEnabled}
@@ -293,6 +305,12 @@ const PrimeLPItemContainer: React.FC<{
           isQuiet
           onPress={clickHandler}
           data-automationid={`${name}-collapse`}
+          aria-label={GetTranslationsReplaced(
+            isCollapsed ? 'alm.training.expandModulesAria' : 'alm.training.collapseModulesAria',
+            { name },
+            true
+          )}
+          aria-expanded={!isCollapsed}
         >
           {isCollapsed ? <ChevronDown /> : <ChevronUp />}
         </Button>

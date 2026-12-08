@@ -9,22 +9,18 @@ the License is distributed on an "AS IS" BASIS, WITHOUT WARRANTIES OR REPRESENTA
 OF ANY KIND, either express or implied. See the License for the specific language
 governing permissions and limitations under the License.
 */
-import {
-  Checkbox,
-  DatePicker,
-  DateRangePicker,
-  Item,
-  Picker,
-  Radio,
-  RadioGroup,
-  TextField,
-} from '@adobe/react-spectrum';
+import { Checkbox } from '@react-spectrum/checkbox';
+import { DatePicker, DateRangePicker } from '@react-spectrum/datepicker';
+import { Item } from '@react-stately/collections';
+import { Picker } from '@react-spectrum/picker';
+import { Radio, RadioGroup } from '@react-spectrum/radio';
+import { TextField } from '@react-spectrum/textfield';
 import { Button as AriaButton, DropZone, FileTrigger } from 'react-aria-components';
+import { FILE_UPLOAD_ICON } from '../../utils/icons/FileUploadIcon';
 import { CalendarDate } from '@internationalized/date';
 import { DateValue } from '@react-types/datepicker';
 import { RangeValue } from '@react-types/shared';
 import {
-  FILE_UPLOAD_ICON,
   FILE_UPLOAD_LOADING_ICON,
   FILE_UPLOADED_IMAGE_ICON,
   FILE_UPLOADED_PDF_ICON,
@@ -348,7 +344,7 @@ const ExternalLearningFormFields = ({ form, state }: Props) => {
               </>
             ) : (
               <>
-                {FILE_UPLOAD_ICON()}
+                {<FILE_UPLOAD_ICON />}
                 <p className={styles.fileUploadText}>
                   {GetTranslation('text.externallearning.dragDropFile')}
                 </p>

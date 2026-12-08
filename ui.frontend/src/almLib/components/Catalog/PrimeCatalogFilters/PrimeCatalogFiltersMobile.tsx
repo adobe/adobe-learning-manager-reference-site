@@ -11,7 +11,10 @@ governing permissions and limitations under the License.
 */
 import React, { useEffect, useMemo, useState } from 'react';
 import { ALMDialog, ALMDialogContent, ALMDialogFooter, ALMDialogHeader } from '../../ALMDialog';
-import { Button, Flex, Heading, View } from '@adobe/react-spectrum';
+import { Button } from '@react-spectrum/button';
+import { Flex } from '@react-spectrum/layout';
+import { Heading } from '@react-spectrum/text';
+import { View } from '@react-spectrum/view';
 import PrimeCatalogFilterListItem from './PrimeCatalogFilterListItem';
 import { useDeviceTypeContext } from '../../../contextProviders/DeviceContextProvider';
 import styles from './PrimeCatalogFilters.module.css';

@@ -14,7 +14,8 @@ import { useLocation } from 'react-router-dom';
 import styles from './ALMSidebar.module.css';
 import { getALMObject } from '../../utils/global';
 import { CATALOG_PAGE_PATH } from '../../utils/constants';
-import { CHEVRON_RIGHT_ICON } from '../../utils/inline_svg';
+
+import { CHEVRON_RIGHT_ICON } from '../../utils/icons/ChevronRightIcon';
 import { getIconByName } from '../../utils/template_icons_svg';
 import { GetTranslation } from '../../utils/translationService';
 
@@ -111,6 +112,7 @@ const ALMSidebar = ({ menuItems, showIcons = true, className = '' }: ALMSidebarP
 
     return (
       <button
+        role="menuitem"
         className={linkClassName}
         onClick={e => handleItemClick(item, e)}
         title={item.label}
@@ -189,13 +191,11 @@ const ALMSidebar = ({ menuItems, showIcons = true, className = '' }: ALMSidebarP
 
   return (
     <>
-      <aside
-        id="navigation-sidebar"
-        className={sidebarClassName}
-        role="navigation"
-        aria-label={GetTranslation('alm.sidebar.navigation', true)}
-      >
-        <nav className={styles.sidebarNav}>
+      <aside id="navigation-sidebar" className={sidebarClassName}>
+        <nav
+          className={styles.sidebarNav}
+          aria-label={GetTranslation('alm.sidebar.navigation', true)}
+        >
           <ul className={styles.sidebarMenu} role="menubar">
             {menuItems.map(item => (
               <li

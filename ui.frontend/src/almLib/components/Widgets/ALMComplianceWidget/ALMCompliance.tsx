@@ -28,18 +28,25 @@ import {
   GetTranslation,
   GetTranslationReplaced,
   GetTranslationsReplaced,
+  getPreferredLocalizedMetadata,
 } from '../../../utils/translationService';
 import React from 'react';
 import { useCompliance } from '../../../hooks/compliance';
-import { EMPTY_STATE_CARD, COMPLIANCE_MORE_ENROLLMENTS } from '../../../utils/inline_svg';
+
+import { EMPTY_STATE_CARD } from '../../../utils/icons/EmptyStateCard';
+import { COMPLIANCE_MORE_ENROLLMENTS } from '../../../utils/icons/ComplianceMoreEnrollments';
 import {
   getDonutDimensions,
   GetFormattedDateForCompliance,
   getIsCustomPage,
 } from '../../../utils/widgets/utils';
 import { GetTileColor, GetTileImageFromId } from '../../../utils/themes';
-import { Divider, Item, Picker, StatusLight } from '@adobe/react-spectrum';
-import { getALMObject } from '../../../utils/global';
+import { Divider } from '@react-spectrum/divider';
+import { Item } from '@react-stately/collections';
+import { Picker } from '@react-spectrum/picker';
+import { StatusLight } from '@react-spectrum/statuslight';
+import { getALMConfig, getALMObject } from '../../../utils/global';
+import { getLocalizedData } from '../../../utils/hooks';
 import { useUserContext } from '../../../contextProviders/userContextProvider';
 import ALMStripWidgetHeader from '../../CustomPages/ALMStripWidgetHeader/ALMStripWidgetHeader';
 import { useWidgetLayout, UseWidgetLayoutReturn } from '../../../hooks/widgets/useWidgetLayout';
@@ -47,9 +54,11 @@ import ALMWidgetLoader from '../../CustomPages/ALMWidgetLoader/ALMWidgetLoader';
 import ALMWidgetInspectMode from '../../CustomPages/ALMWidgetInspectMode/ALMWidgetInspectMode';
 import { useWidgetInspectMode } from '../../../hooks/customPages/useALMInspectMode';
 import { SendMessageToParent } from '../../../utils/widgets/base/EventHandlingBase';
-import { ALM_LEARNER_UPDATE_URL } from '../../../utils/constants';
+import { ALM_LEARNER_UPDATE_URL, ENGLISH_LOCALE } from '../../../utils/constants';
 
 export const COMPLIANCE_WIDGET_NAME = 'compliance-widget';
+
+const MIN_LABEL_VERTICAL_SPACE_PX = 60; // Leaves room for several 10px text lines.
 
 const ALMCompliance = (props: any) => {
   const { widget, doRefresh, disableLinks = false, isInspectMode = false } = props;
@@ -70,6 +79,7 @@ const ALMCompliance = (props: any) => {
 
   const { user } = useUserContext() || {};
   const account = user?.account as PrimeAccount;
+  const contentLocale = user?.contentLocale || ENGLISH_LOCALE;
   const isComplianceLabelEnabled = account?.showComplianceLabel || false;
   const complianceLabelDefaultValueId = account?.complianceLabelDefaultValueId || '';
 
@@ -90,6 +100,7 @@ const ALMCompliance = (props: any) => {
     selectedComplianceValueId,
     reloadDonutForNewCategory,
     totalEnrollmentCount,
+    showInstanceName,
   } = useCompliance(isComplianceLabelEnabled, complianceLabelDefaultValueId);
 
   const { locale } = useIntl();
@@ -269,7 +280,7 @@ const ALMCompliance = (props: any) => {
         data-automationid="compliance-empty-state"
         key="compliance-empty-state"
       >
-        <div>{EMPTY_STATE_CARD()}</div>
+        <div>{<EMPTY_STATE_CARD />}</div>
         <div className={styles.emptyBodyText}>{emptyMessage}</div>
       </div>
     );
@@ -330,7 +341,7 @@ const ALMCompliance = (props: any) => {
 
   useEffect(() => {
     generateDetailView();
-  }, [allEnrollmentsData.enrollmentList, complianceData, widgetId]);
+  }, [allEnrollmentsData.enrollmentList, complianceData, contentLocale, widgetId]);
 
   function generateDetailView() {
     const detailViewTemplate = [];
@@ -364,6 +375,15 @@ const ALMCompliance = (props: any) => {
         true
       )} : ${GetTranslation(`cpw.training.${enrollment.enrollmentSource}`, true)}`;
 
+      // Instance name shown on course cards only; localized via the shared locale helper.
+      const instanceName = showInstanceName(enrollment.learningObject.loType)
+        ? getLocalizedData(enrollment.loInstance?.localizedMetadata || [], getALMConfig().locale)
+            .name
+        : '';
+      const courseName =
+        getPreferredLocalizedMetadata(enrollment.learningObject.localizedMetadata, contentLocale)
+          ?.name || '';
+
       const deadlineCategory = getDeadlineCategory(enrollment.completionDeadline);
       const iconSvg = (
         <StatusLight
@@ -396,10 +416,7 @@ const ALMCompliance = (props: any) => {
               <img
                 className={previewImageClass}
                 src={imageUrl}
-                alt={GetTranslationReplaced(
-                  'cw.aria.label.image.of.course',
-                  enrollment.learningObject.localizedMetadata[0].name
-                )}
+                alt={GetTranslationReplaced('cw.aria.label.image.of.course', courseName)}
               />
             ) : (
               ''
@@ -409,19 +426,32 @@ const ALMCompliance = (props: any) => {
             <span className={styles.courseDetails}>
               <button
                 className={`${styles.loName} ${styles.overflowEllipsis} trainingLink`}
-                data-automationid={enrollment.learningObject.localizedMetadata[0].name}
+                data-automationid={courseName}
                 onClick={() => handleClickOnSessions(enrollment)}
                 onKeyDown={(event: any) => {
                   if (event.key === 'Enter') {
                     handleClickOnSessions(enrollment);
                   }
                 }}
-                title={enrollment.learningObject.localizedMetadata[0].name}
+                title={courseName}
                 tabIndex={0}
               >
-                {enrollment.learningObject.localizedMetadata[0].name}
+                {courseName}
               </button>
             </span>
+
+            {instanceName ? (
+              <span
+                className={`${styles.overflowEllipsis} ${styles.courseDetails}`}
+                data-automationid={`instance-name-${index.toString()}`}
+              >
+                <span className="instanceName" title={instanceName}>
+                  {instanceName}
+                </span>
+              </span>
+            ) : (
+              ''
+            )}
 
             <span
               className={`${styles.overflowEllipsis} ${styles.courseDetails}`}
@@ -560,7 +590,7 @@ const ALMCompliance = (props: any) => {
 
     return (
       <div className={styles.moreEnrollments} data-automationid="view-more-enrollments">
-        <div className={styles.moreEnrollmentsIcon}>{COMPLIANCE_MORE_ENROLLMENTS()}</div>
+        <div className={styles.moreEnrollmentsIcon}>{<COMPLIANCE_MORE_ENROLLMENTS />}</div>
         <div
           className={styles.moreEnrollmentsText}
           data-automationid="compliance-more-enrollments-text"
@@ -640,16 +670,10 @@ const ALMCompliance = (props: any) => {
       let isLeftSlice = midAngle > 180 && midAngle <= 360;
       let lineStart, lineEnd, slantingLineStart, slantingLineEnd, textX;
 
-      const annotationText = new String(
-        GetTranslation(`cpw.donut.${slice.name.toLowerCase()}`, true)
-      );
-      const annotationLength = annotationText.length;
+      // Label length must not shrink the connector — that pulled long-label
+      // annotations (German/Russian) onto the donut circle.
       const lineLength =
-        midAngle < 30 || midAngle > 330 || (midAngle < 210 && midAngle > 150)
-          ? 40
-          : annotationLength > 8
-            ? 18 - annotationLength
-            : 20;
+        midAngle < 30 || midAngle > 330 || (midAngle < 210 && midAngle > 150) ? 40 : 20;
 
       const isOverlapping = previousTextY && Math.abs(midAngle - previousTextY) <= MAX_TEXT_SPACING;
 
@@ -693,7 +717,6 @@ const ALMCompliance = (props: any) => {
             x: overdueSlice.donutStyles.slantingLineEnd.x - increasedLength - TEXT_X_OFFSET,
             y: overdueSlice.donutStyles.slantingLineEnd.y + TEXT_Y_OFFSET,
           };
-
           overdueSlice.donutStyles.isLeftSlice = true;
 
           //for upcoming slice
@@ -746,6 +769,7 @@ const ALMCompliance = (props: any) => {
 
     const emptyComplianceState = complianceDataObject.every(data => data.count === 0);
     const donutDimensions = getDonutDimensions(isComplianceLabelEnabled);
+    const donutLabelLocale = getALMConfig().locale?.replace(/_/g, '-') || 'en';
 
     // Calculate donut width based on page type and compliance count
     const getDonutWidth = () => {
@@ -757,6 +781,10 @@ const ALMCompliance = (props: any) => {
     };
 
     const donutWidth = getDonutWidth();
+    // The donut <g> is translated by donutWidth (= half the card width), so in
+    // group coords the card edges sit at ±donutWidth. Reused as the label width
+    // budget and computed at render time so a resize never leaves a stale box.
+    const halfCardWidth = donutWidth;
 
     return (
       <svg
@@ -772,11 +800,41 @@ const ALMCompliance = (props: any) => {
             <path className={styles.emptyDonut} d={donutDimensions.fullDonutSvgPath}></path>
           ) : (
             complianceDataObject.map(data => {
-              return data.count > 0 ? (
+              if (data.count <= 0) return null;
+
+              const label = GetTranslation(`cpw.donut.${data.name.toLowerCase()}`, true);
+              const labelWidth = Math.max(
+                1,
+                (data.donutStyles.isLeftSlice
+                  ? data.donutStyles.annotationPosition.x + halfCardWidth
+                  : halfCardWidth - data.donutStyles.annotationPosition.x) - 4
+              );
+              const labelY = data.donutStyles.annotationPosition.y;
+              const svgBottom = donutDimensions.svgHeight - donutDimensions.transformY;
+              // Near the bottom edge, place the label toward the donut center
+              // so CSS-wrapped lines use the available vertical space.
+              const labelAboveCount = labelY + 1 > svgBottom - MIN_LABEL_VERTICAL_SPACE_PX;
+              const labelX = data.donutStyles.isLeftSlice
+                ? data.donutStyles.annotationPosition.x - labelWidth
+                : data.donutStyles.annotationPosition.x;
+              const labelForeignObjectY = labelAboveCount
+                ? -donutDimensions.transformY
+                : labelY + 1;
+              const labelForeignObjectHeight = Math.max(
+                1,
+                labelAboveCount
+                  ? labelY - 10 + donutDimensions.transformY
+                  : svgBottom - labelForeignObjectY
+              );
+
+              return (
                 <g
                   key={data.name}
                   data-automationid={`prime-compliance-${data.name}`}
                   onClick={(e: any) => showDetailView(e, data.name, true)}
+                  role="img"
+                  aria-label={`${data.count} ${label}`}
+                  lang={donutLabelLocale}
                 >
                   <g className={`slice-text-${data.name}`}>
                     <line
@@ -799,7 +857,11 @@ const ALMCompliance = (props: any) => {
                       r="3.5"
                       fill={data.donutStyles.color}
                     />
-                    <text fontSize="10" textAnchor={data.donutStyles.isLeftSlice ? 'end' : 'start'}>
+                    <text
+                      fontSize="10"
+                      textAnchor={data.donutStyles.isLeftSlice ? 'end' : 'start'}
+                      aria-hidden="true"
+                    >
                       <tspan
                         x={data.donutStyles.annotationPosition.x}
                         y={data.donutStyles.annotationPosition.y}
@@ -808,14 +870,32 @@ const ALMCompliance = (props: any) => {
                       >
                         {data.count}
                       </tspan>
-                      <tspan
-                        x={data.donutStyles.annotationPosition.x}
-                        y={data.donutStyles.annotationPosition.y}
-                        dy="1em"
-                      >
-                        {GetTranslation(`cpw.donut.${data.name.toLowerCase()}`, true)}
-                      </tspan>
                     </text>
+                    <foreignObject
+                      x={labelX}
+                      y={labelForeignObjectY}
+                      width={labelWidth}
+                      height={labelForeignObjectHeight}
+                      aria-hidden="true"
+                    >
+                      <div
+                        className={`${styles.donutLabelBox} ${
+                          labelAboveCount ? styles.donutLabelBoxAbove : styles.donutLabelBoxBelow
+                        }`}
+                      >
+                        <span
+                          lang={donutLabelLocale}
+                          dir="auto"
+                          className={`${styles.donutLabel} ${
+                            data.donutStyles.isLeftSlice
+                              ? styles.donutLabelLeft
+                              : styles.donutLabelRight
+                          }`}
+                        >
+                          {label}
+                        </span>
+                      </div>
+                    </foreignObject>
                   </g>
                   <path
                     className={styles.donutSlice}
@@ -824,8 +904,6 @@ const ALMCompliance = (props: any) => {
                     d={data.donutStyles.pathData}
                   ></path>
                 </g>
-              ) : (
-                ''
               );
             })
           )}

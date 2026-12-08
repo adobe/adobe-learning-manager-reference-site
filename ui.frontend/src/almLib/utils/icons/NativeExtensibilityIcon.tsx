@@ -1,0 +1,36 @@
+/**
+Copyright 2021 Adobe. All rights reserved.
+This file is licensed to you under the Apache License, Version 2.0 (the "License");
+you may not use this file except in compliance with the License. You may obtain a copy
+of the License at http://www.apache.org/licenses/LICENSE-2.0
+
+Unless required by applicable law or agreed to in writing, software distributed under
+the License is distributed on an "AS IS" BASIS, WITHOUT WARRANTIES OR REPRESENTATIONS
+OF ANY KIND, either express or implied. See the License for the specific language
+governing permissions and limitations under the License.
+*/
+
+import type { SVGProps } from 'react';
+
+export function NATIVE_EXTENSIBILITY_ICON({ className, ...rest }: SVGProps<SVGSVGElement>) {
+  return (
+    <svg
+      width="20"
+      height="20"
+      viewBox="0 0 20 20"
+      fill="none"
+      xmlns="http://www.w3.org/2000/svg"
+      className={className}
+      {...rest}
+    >
+      <path
+        d="M10.0005 13.5C9.5703 13.5 9.14062 13.377 8.76513 13.1309L2.72949 9.16505C2.09424 8.74806 1.71484 8.04591 1.71484 7.28614C1.71435 6.5254 2.09375 5.82227 2.729 5.4043L8.76513 1.43848C9.51513 0.946288 10.4849 0.946288 11.2358 1.43848L17.2715 5.4043C17.9072 5.82227 18.2866 6.52539 18.2861 7.28614C18.2861 8.04591 17.9067 8.74805 17.2715 9.16505L11.2358 13.1309C10.8608 13.377 10.4307 13.5 10.0005 13.5ZM9.58837 11.877C9.83837 12.041 10.1626 12.041 10.4126 11.877L16.4482 7.91114C16.6631 7.77052 16.7861 7.542 16.7861 7.28516C16.7861 7.02832 16.6631 6.79981 16.4477 6.65821L10.4126 2.69239C10.1626 2.52833 9.83836 2.52833 9.58836 2.69239L3.55272 6.65821C3.33788 6.79981 3.21483 7.02833 3.21483 7.28516C3.21483 7.54199 3.33788 7.77051 3.55272 7.91114L9.58837 11.877Z"
+        fill="var(--prime-icon-color)"
+      />
+      <path
+        d="M10.0002 19C9.57 19 9.14032 18.877 8.76483 18.6309L2.72919 14.6651C2.15204 14.2861 1.78681 13.6748 1.72821 12.9903C1.66864 12.2959 1.92499 11.626 2.43133 11.1514C2.73358 10.8692 3.20867 10.8848 3.49139 11.1865C3.77459 11.4893 3.75897 11.9639 3.45672 12.2471C3.28777 12.4043 3.20281 12.6289 3.22283 12.8614C3.23406 12.9932 3.29168 13.2403 3.55242 13.4112L9.58806 17.377C9.83806 17.541 10.1623 17.541 10.4123 17.377L16.4479 13.4112C16.7087 13.2403 16.7668 12.9932 16.778 12.8614C16.798 12.6289 16.7126 12.4053 16.5436 12.2471C16.2414 11.9639 16.2257 11.4893 16.5089 11.1865C16.7921 10.8848 17.2672 10.8692 17.569 11.1514C18.0758 11.626 18.3322 12.2959 18.2726 12.9903C18.2135 13.6758 17.8483 14.2862 17.2712 14.6651L11.2355 18.6309C10.8605 18.877 10.4303 19 10.0002 19Z"
+        fill="var(--prime-icon-color)"
+      />
+    </svg>
+  );
+}

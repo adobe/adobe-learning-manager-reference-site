@@ -56,6 +56,8 @@ import {
   checkLoResourceForModuleLocking,
   checkIsTrainingLocked,
   notifyParentToCleanModuleParams,
+  getModuleNumericId,
+  isNLModulePreviewable,
 } from '@utils/overview';
 import * as globalUtils from '@utils/global';
 import * as loUtils from '@utils/lo-utils';
@@ -81,6 +83,9 @@ import {
 
 const mockGetALMObject = globalUtils.getALMObject as jest.MockedFunction<
   typeof globalUtils.getALMObject
+>;
+const mockGetALMConfig = globalUtils.getALMConfig as jest.MockedFunction<
+  typeof globalUtils.getALMConfig
 >;
 const mockUpdateURLParams = globalUtils.updateURLParams as jest.MockedFunction<
   typeof globalUtils.updateURLParams
@@ -1039,6 +1044,67 @@ describe('overview.ts', () => {
 
       expect(replaceStateSpy).not.toHaveBeenCalled();
       expect(postMessageSpy).toHaveBeenCalledWith({ type: 'ALM_CLEAR_MODULE_ID' }, '*');
+    });
+  });
+
+  // ==========================================
+  // getModuleNumericId
+  // ==========================================
+
+  describe('getModuleNumericId', () => {
+    it('underscoreDelimitedId_returnsThirdSegment', () => {
+      expect(getModuleNumericId('course:9220953_9402513_3654370_0')).toBe('3654370');
+    });
+
+    it('idWithoutThirdSegment_returnsOriginalId', () => {
+      expect(getModuleNumericId('course:9220953_9402513')).toBe('course:9220953_9402513');
+    });
+
+    it('emptyOrUndefinedId_returnsInputUnchanged', () => {
+      expect(getModuleNumericId('')).toBe('');
+      expect(getModuleNumericId(undefined as unknown as string)).toBeUndefined();
+    });
+  });
+
+  // ==========================================
+  // isNLModulePreviewable
+  // ==========================================
+
+  describe('isNLModulePreviewable', () => {
+    const training = { id: 'course:123' } as PrimeLearningObject;
+
+    it('nlContentConsumptionEnabledAndResourcePublic_returnsTrue', () => {
+      mockGetALMConfig.mockReturnValue({
+        nlPublicContentConfig: { nlContentConsumption: true },
+      } as any);
+      const loResource = { publicallyConsumable: true } as PrimeLearningObjectResource;
+
+      expect(isNLModulePreviewable(training, loResource)).toBe(true);
+    });
+
+    it('nlContentConsumptionDisabled_returnsFalseEvenIfResourcePublic', () => {
+      mockGetALMConfig.mockReturnValue({
+        nlPublicContentConfig: { nlContentConsumption: false },
+      } as any);
+      const loResource = { publicallyConsumable: true } as PrimeLearningObjectResource;
+
+      expect(isNLModulePreviewable(training, loResource)).toBe(false);
+    });
+
+    it('resourceNotPubliclyConsumable_returnsFalseEvenIfConfigEnabled', () => {
+      mockGetALMConfig.mockReturnValue({
+        nlPublicContentConfig: { nlContentConsumption: true },
+      } as any);
+      const loResource = { publicallyConsumable: false } as PrimeLearningObjectResource;
+
+      expect(isNLModulePreviewable(training, loResource)).toBe(false);
+    });
+
+    it('missingNlPublicContentConfig_returnsFalse', () => {
+      mockGetALMConfig.mockReturnValue({} as any);
+      const loResource = { publicallyConsumable: true } as PrimeLearningObjectResource;
+
+      expect(isNLModulePreviewable(training, loResource)).toBe(false);
     });
   });
 });

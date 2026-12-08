@@ -249,3 +249,77 @@ governing permissions and limitations under the License.
   height: 30px;
   fill: var(--prime-error-color);
 }
+
+/* Inline "not yet assigned to a team" banner shown between an LP course's description
+   and its module list (subtle blue #E5F0FE, radius 10, icon/text gap). */
+.teamActivityBanner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  /* Gap between the icon+text group and the (decorative) illustration. */
+  gap: 24px;
+  max-width: 576px;
+  min-width: 240px;
+  /* Align the banner's left edge with the course title/description, which sit past the
+     72px thumbnail + 12px gap. Top gap matches the title→description spacing (4px). */
+  margin: 4px 0 16px 84px;
+  padding: 16px 24px;
+  border-radius: 10px;
+  background-color: var(--prime-color-team-banner-bg);
+}
+
+/* Icon + text group: icon top-aligned with the first line of text, 8px gap between them. */
+.teamActivityBannerContent {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+}
+
+.teamActivityBannerIcon {
+  flex-shrink: 0;
+  width: 18px;
+  height: 18px;
+  /* Offset the line-height leading (150% of 14px) so the icon top lines up with the
+     top of the first line of text rather than the top of the line box. */
+  margin-top: 3px;
+}
+
+.teamActivityBannerText {
+  color: var(--prime-color-gray-900);
+  font-size: var(--prime-font-size-14);
+  font-weight: var(--prime-font-weight-400);
+  line-height: 1.5;
+}
+
+/* "View team" inline link in the assigned-state banner. */
+.teamActivityBannerLink {
+  padding: 0;
+  border: none;
+  background: none;
+  cursor: pointer;
+  font: inherit;
+  color: var(--prime-color-link);
+  white-space: nowrap;
+}
+
+/* Decorative team illustration on the right of the banner. */
+.teamActivityBannerImage {
+  flex-shrink: 0;
+  width: 48px;
+  height: 49.6px;
+}
+
+/* Mobile: the banner spans full width instead of the desktop's indented, capped box —
+   there's no thumbnail column to align past. The illustration is dropped for space. */
+@media screen and (max-width: 449px) {
+  .teamActivityBanner {
+    max-width: 100%;
+    min-width: 240px;
+    margin-left: 0;
+    margin-right: 0;
+    justify-content: flex-start;
+  }
+  .teamActivityBannerImage {
+    display: none;
+  }
+}

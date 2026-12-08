@@ -12,7 +12,9 @@ governing permissions and limitations under the License.
 import React from 'react';
 import { GetTranslation } from '../../../utils/translationService';
 import styles from './ALMErrorBoundary.module.css';
-import { Button, Provider, lightTheme } from '@adobe/react-spectrum';
+import { Button } from '@react-spectrum/button';
+import { Provider } from '@react-spectrum/provider';
+import { theme as lightTheme } from '@react-spectrum/theme-light';
 import { SendMessageToParent } from '../../../utils/widgets/base/EventHandlingBase';
 import { PrimeEvent } from '../../../utils/widgets/common';
 import {

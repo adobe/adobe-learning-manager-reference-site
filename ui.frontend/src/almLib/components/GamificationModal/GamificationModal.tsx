@@ -13,7 +13,10 @@ import styles from './GamificationModal.module.css';
 import { GetTranslation, GetTranslationReplaced } from '../../utils/translationService';
 import { getALMObject } from '../../utils/global';
 import GAMIFICATION_ICON from '../../assets/images/gamificationModalPoints.svg';
-import { ActionButton, Provider, Dialog, Content, DialogContainer } from '@adobe/react-spectrum';
+import { ActionButton } from '@react-spectrum/button';
+import { Provider } from '@react-spectrum/provider';
+import { Dialog, DialogContainer } from '@react-spectrum/dialog';
+import { Content } from '@react-spectrum/view';
 import { getALMConfig, getModalTheme } from '../../utils/global';
 const GamificationModal: React.FC<{
   awardedPoints: number;

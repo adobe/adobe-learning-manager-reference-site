@@ -11,7 +11,8 @@
  |   governing permissions and limitations under the License.
 -->
 <workspaceFilter version="1.0">
-    <filter root="/apps/learning"/>
+    <filter root="/apps/learning/clientlibs"/>
+    <filter root="/apps/learning/tests"/>
     <filter root="/apps/learning/components"/>
     <filter root="/apps/learning/content"/>
     <filter root="/apps/learning/install"/>

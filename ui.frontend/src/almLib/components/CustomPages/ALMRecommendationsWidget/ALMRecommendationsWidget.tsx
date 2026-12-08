@@ -20,7 +20,8 @@ import {
   createAoiStripWidget,
   createInitialAoiStrips,
 } from './recommendations.helper';
-import { DOWN_ARROW_FILLED } from '../../../utils/inline_svg';
+
+import { DOWN_ARROW_FILLED } from '../../../utils/icons/DownArrowFilled';
 import { RestAdapter } from '../../../utils/restAdapter';
 import { CPENEW, update, VIEW } from '../../../utils/constants';
 import { useUserContext } from '../../../contextProviders/userContextProvider';
@@ -199,7 +200,7 @@ const ALMRecommendationsWidget: React.FC<{
     return (
       <button className={styles.loadMoreButton} onClick={handleLoadMore}>
         {GetTranslation('viewMore')}
-        {DOWN_ARROW_FILLED()}
+        {<DOWN_ARROW_FILLED />}
       </button>
     );
   }, [allRecommendationCriteriaStripList.length, handleLoadMore]);
@@ -236,7 +237,7 @@ const ALMRecommendationsWidget: React.FC<{
               <div className={styles.loadMoreButtonContainer}>
                 <button className={styles.loadMoreButton} onClick={handleAoiLoadMore}>
                   {GetTranslation('viewMore')}
-                  {DOWN_ARROW_FILLED()}
+                  {<DOWN_ARROW_FILLED />}
                 </button>
               </div>
             </div>

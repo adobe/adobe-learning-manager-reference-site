@@ -18,6 +18,7 @@ import {
   getWidgetConfig,
   getWindowObject,
   navigateToLo,
+  isUserLoggedIn,
 } from '../../../utils/global';
 import {
   ACTIVE,
@@ -86,7 +87,7 @@ export const canStart = (
   account: PrimeAccount
 ): boolean => {
   if (
-    getALMConfig()?.guest ||
+    !isUserLoggedIn() ||
     training.isMqaEnabled ||
     (!training.enrollment && canShowPrice(training, account)) ||
     (isLinkedinLO(training) && getWidgetConfig()?.isLoadedInsideApp) ||

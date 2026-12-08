@@ -11,7 +11,7 @@ governing permissions and limitations under the License.
 */
 /* eslint-disable jsx-a11y/anchor-is-valid */
 /* eslint-disable jsx-a11y/aria-role */
-import { ProgressBar } from '@adobe/react-spectrum';
+import { ProgressBar } from '@react-spectrum/progress';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useIntl } from 'react-intl';
 import { useTrainingCard } from '../../../hooks/catalog/useTrainingCard';
@@ -22,27 +22,32 @@ import {
   PrimeAccount,
   PrimeLearningObject,
   PrimeLearningObjectInstance,
+  PrimeLearningObjectInstanceEnrollment,
+  PrimeLoInstanceSummary,
   PrimeRecommendations,
   PrimeUser,
   PrimeTemplateConfig,
 } from '../../../models/PrimeModels';
-import { convertSecondsToHourAndMinsText, modifyTimeDDMMYY } from '../../../utils/dateTime';
 import {
-  ADDED_TICK_SVG,
-  ADD_BUTTON_SVG,
-  BOOKMARK_ICON,
-  BOOKMARKED_ICON,
-  ERROR_ICON_SVG,
-  HEART_IN_CIRCLE,
-  SKILL_SVG,
-  JOBAID_CARD_REMOVE,
-  JOBAID_ICON_REMOVE,
-  DOWNLOAD_ICON_ROUNDED,
-  STANDARD_COMPLETION_ICON,
-  ALTERNATE_COMPLETION_ICON,
-  DOT_SEPERATOR_ICON,
-  VIRTUAL_COACH_JOB_AID_ICON,
-} from '../../../utils/inline_svg';
+  convertSecondsToHourAndMinsText,
+  modifyTime,
+  modifyTimeDDMMYY,
+} from '../../../utils/dateTime';
+
+import { ADDED_TICK_SVG } from '../../../utils/icons/AddedTickSvg';
+import { ADD_BUTTON_SVG } from '../../../utils/icons/AddButtonSvg';
+import { BOOKMARK_ICON } from '../../../utils/icons/BookmarkIcon';
+import { BOOKMARKED_ICON } from '../../../utils/icons/BookmarkedIcon';
+import { ERROR_ICON_SVG } from '../../../utils/icons/ErrorIconSvg';
+import { HEART_IN_CIRCLE } from '../../../utils/icons/HeartInCircle';
+import { SKILL_SVG } from '../../../utils/icons/SkillSvg';
+import { JOBAID_CARD_REMOVE } from '../../../utils/icons/JobaidCardRemove';
+import { JOBAID_ICON_REMOVE } from '../../../utils/icons/JobaidIconRemove';
+import { DOWNLOAD_ICON_ROUNDED } from '../../../utils/icons/DownloadIconRounded';
+import { STANDARD_COMPLETION_ICON } from '../../../utils/icons/StandardCompletionIcon';
+import { ALTERNATE_COMPLETION_ICON } from '../../../utils/icons/AlternateCompletionIcon';
+import { DOT_SEPERATOR_ICON } from '../../../utils/icons/DotSeperatorIcon';
+import { VIRTUAL_COACH_JOB_AID_ICON } from '../../../utils/icons/VirtualCoachJobAidIcon';
 import {
   formatMap,
   GetTranslation,
@@ -51,7 +56,14 @@ import {
   ReplaceAccountTerminology,
 } from '../../../utils/translationService';
 import styles from './PrimeTrainingCardV2.module.css';
-import { PrimeEvent, Widget, WidgetType, WidgetTypeNew } from '../../../utils/widgets/common';
+import {
+  JsonApiDataRef,
+  PrimeEvent,
+  Widget,
+  WidgetType,
+  WidgetTypeNew,
+} from '../../../utils/widgets/common';
+import { GetStore, JsonApiRelationshipUpdate, ObjectWrapper } from '../../../utils/jsonAPIAdapter';
 import {
   CONTINUE,
   CPENEW,
@@ -65,6 +77,11 @@ import {
   COMPLETED,
   AI_COACH,
   ENGLISH_LOCALE,
+  COURSE,
+  ENROLLED,
+  STARTED,
+  WAITING,
+  PENDING_APPROVAL,
 } from '../../../utils/constants';
 import { InvocationType, getExtension } from '../../../utils/native-extensibility';
 import {
@@ -89,6 +106,7 @@ import {
   getTrainingTypeLabel,
 } from '../../../utils/lo-utils';
 import { ALMEffectivenessDialog } from '../../Common/ALMEffectivenessDialog';
+import { ALMSessionAnalysisLink } from '../../Common/ALMSessionAnalysisLink';
 import { GetPrimeObj } from '../../../utils/widgets/windowWrapper';
 import { getFormattedPrice } from '../../../utils/price';
 import { getConflictingSessions, useRatingsTemplate } from '../../../utils/hooks';
@@ -100,6 +118,8 @@ import { useJobAids } from '../../../hooks/useJobAids';
 import { useAlert } from '../../../common/Alert/useAlert';
 import { downloadFile } from '../../../utils/widgets/utils';
 import { clearBreadcrumbPathDetails } from '../../../utils/breadcrumbUtils';
+import APIServiceInstance from '../../../common/APIService';
+import { getEnrollmentWindowState } from '../../../utils/instance';
 
 const UNDO_ACTIONS = {
   unSaved: 'unSaved',
@@ -118,7 +138,42 @@ const LEVELS_NAME_MAP: Record<string, string> = {
 };
 
 const FORMAT_ICON_MAP: Record<string, JSX.Element | null> = {
-  [AI_COACH]: VIRTUAL_COACH_JOB_AID_ICON(),
+  [AI_COACH]: <VIRTUAL_COACH_JOB_AID_ICON />,
+};
+
+const LEARNING_OBJECT_TYPE = 'learningObject';
+const ENROLLMENT_TYPE = 'learningObjectInstanceEnrollment';
+
+// Prime JSON:API trainings are ObjectWrapper proxies whose fields are not own enumerable properties,
+// so spreading them drops every field (including `id`). For those, point the store record's
+// `enrollment` relationship at the given enrollment and re-wrap the latest record (enrollment
+// handlers may have refreshed it, leaving `training` on a stale copy). Plain trainings
+// (ES/Commerce) spread safely.
+const withEnrollment = (
+  training: PrimeLearningObject,
+  enrollment: PrimeLearningObjectInstanceEnrollment
+): PrimeLearningObject => {
+  if (Object.getPrototypeOf(training) === Object.prototype) {
+    return { ...training, enrollment };
+  }
+  const store = GetStore();
+  if (
+    !enrollment.id ||
+    training.enrollment?.id === enrollment.id ||
+    !store.get(LEARNING_OBJECT_TYPE, training.id)?.relationships
+  ) {
+    return training;
+  }
+  JsonApiRelationshipUpdate(
+    new JsonApiDataRef(LEARNING_OBJECT_TYPE, training.id),
+    new JsonApiDataRef(ENROLLMENT_TYPE, enrollment.id),
+    'enrollment'
+  );
+  return ObjectWrapper.GetWrapper(
+    LEARNING_OBJECT_TYPE,
+    training.id,
+    store
+  ) as unknown as PrimeLearningObject;
 };
 
 const PrimeTrainingCardV2: React.FC<{
@@ -213,6 +268,8 @@ const PrimeTrainingCardV2: React.FC<{
   const [loadingType, setLoadingType] = useState('');
   const [showEnrolledButton, setShowEnrolledButton] = useState(false);
   const [enrollErrorMssage, setEnrollErrorMssage] = useState('');
+  const enrollmentInProgress = useRef(false);
+  const latestEnrollment = useRef<PrimeLearningObjectInstanceEnrollment>();
 
   const [showEffectivenessDialog, setShowEffectivenessDialog] = useState<boolean>(false);
   const [showExtraActions, setExtraActions] = useState<boolean>(false);
@@ -221,6 +278,8 @@ const PrimeTrainingCardV2: React.FC<{
   const downloadLabel = GetTranslation('alm.text.download');
   const ratingTemplate = useRatingsTemplate(styles, formatMessage, training);
   const isJobAid = training.loType === JOBAID;
+  const previewAnalysisLaunchUrl = training.analysisLaunchUrl;
+  const DownloadAnalysisurl = training.analysisDownloadUrl;
   const classForAddOrRemoveFromList = loadingType === LOADING_TYPE.enroll ? styles.hidden : '';
   const actionButtonId = `actionButton-${name}-${widget?.type || ''}`;
   const isRatingEffectivenessEnabled = showRating || showEffectivenessIndex;
@@ -514,7 +573,7 @@ const PrimeTrainingCardV2: React.FC<{
       const skill = skillNames ? splitStringIntoArray(skillNames)[0] : '';
       const skillLabel = `${GetTranslation('alm.catalog.filter.skills.label', true)}: ${skill}`;
       if (skill) {
-        return getSkillsOrPRLElement(SKILL_SVG(), `primelxp-skill-${skill}`, skill, skillLabel);
+        return getSkillsOrPRLElement(<SKILL_SVG />, `primelxp-skill-${skill}`, skill, skillLabel);
       }
     }
     if (showPRLInfo && checkIfRecoOrCPENEWDiscoveryStrip(widget!, account)) {
@@ -535,13 +594,13 @@ const PrimeTrainingCardV2: React.FC<{
           }
         }
 
-        return getSkillsOrPRLElement(SKILL_SVG(), `primelxp-skill-${skill}`, skill);
+        return getSkillsOrPRLElement(<SKILL_SVG />, `primelxp-skill-${skill}`, skill);
       }
       if (recommendationList.size === 0) {
         return '';
       }
       const skill = recommendationListById.get(firstParameterId)?.name;
-      return getSkillsOrPRLElement(HEART_IN_CIRCLE(), `primelxp-skill-${skill}`, skill);
+      return getSkillsOrPRLElement(<HEART_IN_CIRCLE />, `primelxp-skill-${skill}`, skill);
     }
     return null;
   };
@@ -590,6 +649,8 @@ const PrimeTrainingCardV2: React.FC<{
         id="loader"
         data-automationid={`${name}-loader`}
         className={`${styles.loader} ${className}`}
+        role="status"
+        aria-label={GetTranslation('alm.loading.label', true)}
       ></span>
     );
   };
@@ -601,7 +662,7 @@ const PrimeTrainingCardV2: React.FC<{
         data-automationid={`${name}-enrolled`}
         className={`${styles.actionIcon} ${showEnrolledButton ? styles.enrolled : ''}`}
       >
-        {ADDED_TICK_SVG('white')}
+        {<ADDED_TICK_SVG fill="white" />}
       </span>
     );
   };
@@ -614,26 +675,160 @@ const PrimeTrainingCardV2: React.FC<{
         title={message}
         aria-label={message}
       >
-        {ERROR_ICON_SVG()}
+        {<ERROR_ICON_SVG />}
       </span>
     );
   };
 
-  const checkConflictingSessions = async () => {
+  const finishEnrollment = () => {
+    enrollmentInProgress.current = false;
+    setLoadingType('');
+  };
+
+  const checkConflictingSessions = async (launchAfterEnrollment = false) => {
+    if (enrollmentInProgress.current) {
+      return;
+    }
+    if (!getALMObject().isPrimeUserLoggedIn()) {
+      handleRedirectionForNonLoggedIn(training, getActiveInstances(training));
+      return;
+    }
     const activeInstance = getActiveInstance(training);
-    const conflictingSessions = await getConflictingSessions(training.id, activeInstance?.id!);
-    if (!conflictingSessions || conflictingSessions.length === 0) {
-      handleEnroll(activeInstance);
+    if (
+      training.enrollment ||
+      latestEnrollment.current ||
+      training.instances?.some(instance => instance.enrollment)
+    ) {
+      handleRedirectionForLoggedIn(training, getActiveInstances(training));
+      return;
+    }
+    if (!activeInstance) {
+      handleRedirectionForLoggedIn(training, getActiveInstances(training));
+      return;
+    }
+    if (typeof handleLoEnrollment !== 'function') {
+      console.error('Quick enrollment requires handleLoEnrollment', training.id);
+      almAlert(true, GetTranslation('alm.enrollment.error'), AlertType.error);
       return;
     }
 
-    SessionConflictDialog({
-      conflictingSessionsList: conflictingSessions,
-      locale: locale,
-      handleEnrollment: handleEnroll,
-      confirmationDialog: almConfirmationAlert,
-      delay: 0,
-    });
+    enrollmentInProgress.current = true;
+    setLoadingType(LOADING_TYPE.enroll);
+    const showPreflightError = () => {
+      finishEnrollment();
+      almAlert(true, GetTranslation('alm.card.enrollment.summaryError', true), AlertType.error);
+    };
+    let confirmed = false;
+    const proceed = async () => {
+      if (confirmed) return;
+      confirmed = true;
+      await handleEnroll(activeInstance, launchAfterEnrollment);
+    };
+    const showConflictDialog = (conflictingSessions: any[], enrollmentInfo?: React.ReactNode) =>
+      SessionConflictDialog({
+        conflictingSessionsList: conflictingSessions,
+        locale,
+        handleEnrollment: proceed,
+        handleCancel: finishEnrollment,
+        confirmationDialog: almConfirmationAlert,
+        delay: 0,
+        enrollmentInfo,
+      });
+
+    let enrollmentInfo: React.ReactNode;
+    if (training.loType === COURSE) {
+      const hasSeatLimit = activeInstance.seatLimit != null && activeInstance.seatLimit > 0;
+      // The learner summary is only needed for seat counts or the reserved-group opening date.
+      // Other instances (e.g. self-paced or activity courses without a seat limit) skip the call.
+      let summary: PrimeLoInstanceSummary | undefined;
+      if (hasSeatLimit || activeInstance.enrollmentOpenDateForGroups) {
+        let response;
+        try {
+          response = await APIServiceInstance.getTrainingInstanceSummary(
+            training.id,
+            activeInstance.id
+          );
+        } catch (error) {
+          console.error('Failed to fetch quick enrollment summary', error);
+          showPreflightError();
+          return;
+        }
+        summary = response?.loInstanceSummary;
+        if (!summary) {
+          console.error('Missing quick enrollment summary', training.id, activeInstance.id);
+          showPreflightError();
+          return;
+        }
+      }
+      const windowState = getEnrollmentWindowState(activeInstance, summary);
+      if (!windowState.isOpen) {
+        finishEnrollment();
+        almConfirmationAlert(
+          GetTranslation('text.warning'),
+          formatMessage(
+            {
+              id: windowState.isGroupOpenDate
+                ? 'alm.training.overview.enrollmentOpensOn.reservedGroup'
+                : 'alm.training.overview.enrollmentOpensOn',
+            },
+            { x: modifyTime(windowState.opensOn!, locale) }
+          ),
+          GetTranslation('text.ok')
+        );
+        return;
+      }
+      // inReservedGroup is only returned for courses with group enrollment. Other courses keep the
+      // legacy quick enrollment without a seat confirmation (seats are shown on the overview page).
+      if (summary && hasSeatLimit && summary.inReservedGroup !== undefined) {
+        if (!Number.isFinite(summary.seatLimit) || !Number.isFinite(summary.enrollmentCount)) {
+          console.error('Incomplete quick enrollment summary', training.id, activeInstance.id);
+          showPreflightError();
+          return;
+        }
+        const seatsAvailable = Math.max(0, summary.seatLimit - summary.enrollmentCount);
+        enrollmentInfo = (
+          <>
+            <p>{name}</p>
+            <p>
+              {seatsAvailable === 0
+                ? GetTranslation('alm.overview.to.be.waitlisted', true)
+                : formatMessage(
+                    { id: 'alm.overview.seatsAvailable.personal' },
+                    { x: seatsAvailable }
+                  )}
+            </p>
+          </>
+        );
+      }
+    }
+    let conflictingSessions;
+    try {
+      conflictingSessions = await getConflictingSessions(training.id, activeInstance.id);
+    } catch (error) {
+      console.error('Failed to check quick enrollment session conflicts', error);
+      finishEnrollment();
+      almAlert(true, GetTranslation('alm.card.enrollment.conflictError', true), AlertType.error);
+      return;
+    }
+    if (conflictingSessions?.length) {
+      showConflictDialog(conflictingSessions, enrollmentInfo);
+      return;
+    }
+    if (!enrollmentInfo) {
+      await proceed();
+    } else {
+      almConfirmationAlert(
+        GetTranslation('alm.community.board.confirmationRequired'),
+        <>
+          {enrollmentInfo}
+          <p>{GetTranslation('alm.card.enrollment.confirm', true)}</p>
+        </>,
+        GetTranslation('alm.overview.button.enroll'),
+        GetTranslation('alm.overview.cancel'),
+        proceed,
+        finishEnrollment
+      );
+    }
   };
 
   const handleClickWithDisableCheck = (handler: any) => {
@@ -651,27 +846,23 @@ const PrimeTrainingCardV2: React.FC<{
     IconToDisplay: JSX.Element
   ) => {
     return (
-      <a
-        href="javascript:void(0)"
-        role="button"
+      <button
+        type="button"
+        className={`${styles.actionIcon} ${classForAddOrRemoveFromList}`}
+        aria-label={`${GetTranslation(titleForIcon)} ${name}`}
         onClick={handleClickWithDisableCheck(actionToPerform)}
       >
-        <div
-          className={`${styles.actionIcon} ${classForAddOrRemoveFromList}`}
-          title={GetTranslation(titleForIcon)}
-        >
-          {IconToDisplay}
-        </div>
-      </a>
+        {IconToDisplay}
+      </button>
     );
   };
   const jobAidIconTemplate = () => {
     return isEnrolled
-      ? getJobAidDetails(unenroll, 'alm.overview.job.aid.remove.from.list', JOBAID_CARD_REMOVE())
+      ? getJobAidDetails(unenroll, 'alm.overview.job.aid.remove.from.list', <JOBAID_CARD_REMOVE />)
       : getJobAidDetails(
           handleJobAidEnroll,
           'alm.overview.job.aid.add.from.list',
-          ADD_BUTTON_SVG()
+          <ADD_BUTTON_SVG />
         );
   };
   const getIconTemplate = () => {
@@ -690,7 +881,7 @@ const PrimeTrainingCardV2: React.FC<{
       return getEnrolledIconTemplate();
     }
     if (loadingType === LOADING_TYPE.enroll) {
-      return getLoadingIconTemplate();
+      return getLoadingIconTemplate(styles.actionLoader);
     }
     if (enrollErrorMssage) {
       return getErrorIconTemplate(enrollErrorMssage);
@@ -701,10 +892,10 @@ const PrimeTrainingCardV2: React.FC<{
         data-automationid={`${name}-enroll`}
         title={GetTranslation('locard.enroll', true)}
         className={`${styles.actionIcon} ${classForAddOrRemoveFromList}`}
-        onClick={handleClickWithDisableCheck(checkConflictingSessions)}
+        onClick={handleClickWithDisableCheck(() => checkConflictingSessions())}
         disabled={showExtraActions}
       >
-        {ADD_BUTTON_SVG()}
+        {<ADD_BUTTON_SVG />}
       </button>
     );
   };
@@ -768,17 +959,62 @@ const PrimeTrainingCardV2: React.FC<{
     }
   };
 
-  const handleEnroll = async (instance?: PrimeLearningObjectInstance) => {
-    const instanceId = instance?.id || getActiveInstance(training)?.id;
-    if (handleLoEnrollment) {
-      try {
-        setLoadingType(LOADING_TYPE.enroll);
-        await handleLoEnrollment(training.id, instanceId);
-        setShowEnrolledButton(true);
-      } catch (reason: any) {
-        setEnrollErrorMssage(reason.message);
+  const handleEnroll = async (
+    instance: PrimeLearningObjectInstance,
+    launchAfterEnrollment: boolean
+  ) => {
+    try {
+      const result: PrimeLearningObject | PrimeLearningObjectInstanceEnrollment | undefined =
+        await handleLoEnrollment(training.id, instance.id);
+      // JsonApiParse returns ObjectWrapper proxies; the `in` operator does not see their fields.
+      const updatedTraining = (result as PrimeLearningObject | undefined)?.loType
+        ? (result as PrimeLearningObject)
+        : undefined;
+      const enrolled = (result as PrimeLearningObjectInstanceEnrollment | undefined)?.state
+        ? (result as PrimeLearningObjectInstanceEnrollment)
+        : (result as PrimeLearningObject | undefined)?.enrollment;
+      const instanceEnrollment = enrolled?.state ? enrolled : training.enrollment;
+      latestEnrollment.current = instanceEnrollment;
+      const enrollmentState = instanceEnrollment?.state;
+      setShowEnrolledButton(
+        Boolean(enrollmentState && [ENROLLED, STARTED, COMPLETED].includes(enrollmentState))
+      );
+      if (enrollmentState && [ENROLLED, STARTED, COMPLETED].includes(enrollmentState)) {
+        almAlert(
+          true,
+          formatMessage({ id: 'alm.card.enrollment.success' }, { name }),
+          AlertType.success
+        );
+      } else if (enrollmentState === WAITING) {
+        almAlert(
+          true,
+          formatMessage({ id: 'alm.card.enrollment.waitlisted' }, { name }),
+          AlertType.success
+        );
+      } else if (enrollmentState === PENDING_APPROVAL) {
+        almAlert(
+          true,
+          formatMessage({ id: 'alm.card.enrollment.pendingApproval' }, { name }),
+          AlertType.success
+        );
       }
-      setLoadingType('');
+      if (
+        launchAfterEnrollment &&
+        instanceEnrollment &&
+        [ENROLLED, STARTED, COMPLETED].includes(instanceEnrollment.state)
+      ) {
+        handlePlayerLaunch &&
+          handlePlayerLaunch(updatedTraining || withEnrollment(training, instanceEnrollment));
+      } else if (launchAfterEnrollment) {
+        handleRedirectionForLoggedIn(training, getActiveInstances(training));
+      }
+    } catch (reason) {
+      const message =
+        reason instanceof Error ? reason.message : GetTranslation('alm.enrollment.error');
+      setEnrollErrorMssage(message);
+      almAlert(true, message, AlertType.error);
+    } finally {
+      finishEnrollment();
     }
   };
   const handleJobAidEnroll = async () => {
@@ -830,13 +1066,14 @@ const PrimeTrainingCardV2: React.FC<{
       return;
     }
     if (canStart(training, isEnrollExtensionPresent, account)) {
-      try {
-        //if Already enrolled, then Launch Player directly, else Enroll and launch player
-        if (!enrollment) {
-          await checkConflictingSessions();
-        }
-        handlePlayerLaunch && handlePlayerLaunch(training);
-      } catch (error) {}
+      const currentEnrollment = enrollment || latestEnrollment.current;
+      if (!currentEnrollment) {
+        await checkConflictingSessions(true);
+      } else if ([ENROLLED, STARTED, COMPLETED].includes(currentEnrollment.state)) {
+        handlePlayerLaunch && handlePlayerLaunch(withEnrollment(training, currentEnrollment));
+      } else {
+        handleRedirectionForLoggedIn(training, activeInstances);
+      }
     } else {
       clearBreadcrumbPathDetails(training.id);
       handleRedirectionForLoggedIn(training, activeInstances);
@@ -942,7 +1179,7 @@ const PrimeTrainingCardV2: React.FC<{
             title={unSaveLabel}
             disabled={showExtraActions}
           >
-            {BOOKMARKED_ICON()}
+            {<BOOKMARKED_ICON />}
           </button>
         ) : (
           <button
@@ -955,7 +1192,7 @@ const PrimeTrainingCardV2: React.FC<{
             title={saveLabel}
             disabled={showExtraActions}
           >
-            {BOOKMARK_ICON()}
+            {<BOOKMARK_ICON />}
           </button>
         )}
       </div>
@@ -965,6 +1202,13 @@ const PrimeTrainingCardV2: React.FC<{
   const saveLabel = useMemo(() => GetTranslation('text.save'), []);
   const unSaveLabel = useMemo(() => GetTranslation('text.unsave'), []);
   const trainingTypeLabel = useMemo(() => getTrainingTypeLabel(type), [type]);
+  // Build from non-empty parts: getTrainingTypeLabel returns '' for job aids and
+  // any unmapped type, so interpolating it directly would leave a doubled space
+  // and no type context. Extracted so the two "more options" buttons can't drift.
+  const moreOptionsLabel = useMemo(
+    () => [GetTranslation('text.more.options'), trainingTypeLabel, name].filter(Boolean).join(' '),
+    [trainingTypeLabel, name]
+  );
   const progressBarClass = showProgressBar && !isJobAid ? styles.enrolled : '';
   const duration = training.duration ? convertSecondsToHourAndMinsText(training.duration) : null;
   return (
@@ -1011,14 +1255,14 @@ const PrimeTrainingCardV2: React.FC<{
                   <span className={styles.cardCompletionStatus}>
                     {completionStatus.isStandardCompleted ? (
                       <>
-                        {STANDARD_COMPLETION_ICON()}
+                        {<STANDARD_COMPLETION_ICON />}
                         <span className={styles.cardCompletionText}>
                           {GetTranslation('text.completed')}
                         </span>
                       </>
                     ) : completionStatus.isAlternateCompleted ? (
                       <>
-                        {ALTERNATE_COMPLETION_ICON()}
+                        {<ALTERNATE_COMPLETION_ICON />}
                         <span className={styles.cardCompletionText}>
                           {GetTranslation('text.completedViaAlternate')}
                         </span>
@@ -1031,7 +1275,7 @@ const PrimeTrainingCardV2: React.FC<{
                   duration &&
                   completionStatus.hasCompletionStatus && (
                     <span className={styles.cardDurationBadgeSeparator}>
-                      {DOT_SEPERATOR_ICON()}
+                      {<DOT_SEPERATOR_ICON />}
                     </span>
                   )}
                 {showDurationInfo && duration && (
@@ -1168,6 +1412,13 @@ const PrimeTrainingCardV2: React.FC<{
                   )}
                 </span>
               )}
+              {isJobAid && (previewAnalysisLaunchUrl || DownloadAnalysisurl) && isEnrolled && (
+                <ALMSessionAnalysisLink
+                  analysisLaunchUrl={previewAnalysisLaunchUrl}
+                  analysisDownloadUrl={DownloadAnalysisurl}
+                  heading={name}
+                />
+              )}
             </div>
           )}
           {/* Author Row Ends */}
@@ -1215,6 +1466,7 @@ const PrimeTrainingCardV2: React.FC<{
                     className={styles.showExtraOptions}
                     onClick={handleClickWithDisableCheck(toggleExtraActions)}
                     data-automationid={`${name}-extraOptions`}
+                    aria-label={moreOptionsLabel}
                     disabled={showExtraActions}
                   >
                     {<MoreVertical />}
@@ -1238,7 +1490,7 @@ const PrimeTrainingCardV2: React.FC<{
                         data-automationid={`${name}-dontRecommend`}
                         className={styles.extraActions}
                       >
-                        {JOBAID_ICON_REMOVE('--prime-color-link')}
+                        {<JOBAID_ICON_REMOVE cssVariable="--prime-color-link" />}
                         <span className={styles.extraActionsText}>
                           {GetTranslation('text.dontRecommendThis')}
                         </span>
@@ -1250,7 +1502,7 @@ const PrimeTrainingCardV2: React.FC<{
                         onClick={handleClickWithDisableCheck(handleClickForJobAidDownload)}
                         className={styles.extraActions}
                       >
-                        {DOWNLOAD_ICON_ROUNDED()}
+                        {<DOWNLOAD_ICON_ROUNDED />}
                         <span className={styles.extraActionsText}>
                           {GetTranslation('alm.text.download')}
                         </span>
@@ -1261,6 +1513,7 @@ const PrimeTrainingCardV2: React.FC<{
                     className={styles.showExtraOptions}
                     onClick={handleClickWithDisableCheck(toggleExtraActions)}
                     data-automationid={`${name}-extraOptions`}
+                    aria-label={moreOptionsLabel}
                   >
                     {<MoreVertical />}
                   </button>

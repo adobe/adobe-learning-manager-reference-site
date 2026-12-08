@@ -34,8 +34,8 @@ import { WidgetMap } from '../../models/CustomPages';
 import {
   GetAllCatalogGroupFilterLink,
   GetCatalogPageLink,
-  GetCatalogPageLinkWithBookmarks,
   GetMyLearningPageLink,
+  GetSavedByMePageLink,
   GetSkillsPageLink,
   GetVirtualCoachPageLink,
   SendLinkEvent,
@@ -626,7 +626,7 @@ export function getHeading(
       break;
     case WidgetType.BOOKMARKS:
       name = GetTranslation('myBookmarks', true);
-      link = `${GetCatalogPageLinkWithBookmarks()}`;
+      link = `${GetSavedByMePageLink()}`;
       automationid = 'primelxp-myBookmarks';
       break;
     // case WidgetType.SEARCH:
@@ -716,7 +716,10 @@ export function getHeading(
       break;
     case WidgetType.PERSONALIZED_PATH_STRIP:
       name =
-        GetTranslation('alm.strip.personalizedpath.title', true) || 'Personalized Learning Paths';
+        widget.attributes?.title ||
+        GetTranslation('alm.strip.personalizedpath.title', true) ||
+        'Personalized Learning Paths';
+      description = widget.attributes?.description || '';
       automationid = 'primelxp-personalizedpathstrip';
       break;
   }
@@ -1133,6 +1136,7 @@ const navigateToPageHandler = async (
   const almObject = getALMObject();
   const navigationMap: Record<string, () => void> = {
     MYLEARNING: () => almObject.navigateToMyLearningPage(),
+    SAVED_BY_ME: () => almObject.navigateToSavedByMePage?.(),
     CATALOG: () => almObject.navigateToCatalogPage(),
     SKILLS: () => almObject.navigateToSkillsPage(),
     HOME: () => almObject.navigateToHomePage(),
@@ -1217,7 +1221,7 @@ const extractPaginationFromNextUrl = (
  */
 export const calculatePaginationState = (
   next: string,
-  isSelectedLoIds: boolean,
+  hasMoreSelectedIds: boolean,
   totalFetched: number,
   pageLimit: number,
   maxItemToFetch: number | undefined,
@@ -1231,7 +1235,8 @@ export const calculatePaginationState = (
   let tempCurrentOffset = currentOffset;
   let tempCursorBased = cursorBased;
 
-  if (!next || (maxItemToFetch && tempTotalFetched >= maxItemToFetch)) {
+  // Selected-id queries return no `next` link; keep going while unfetched id slices remain
+  if ((!next && !hasMoreSelectedIds) || (maxItemToFetch && tempTotalFetched >= maxItemToFetch)) {
     tempFetchedAll = true;
   } else {
     const paginationInfo = extractPaginationFromNextUrl(next, cursorBased);

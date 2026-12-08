@@ -15,13 +15,11 @@ import userEvent from '@testing-library/user-event';
 import { IntlProvider } from 'react-intl';
 import PrimeCommunityObjectActions from '@components/Community/PrimeCommunityObjectActions/PrimeCommunityObjectActions';
 
-jest.mock('@utils/inline_svg', () => ({
-  SOCIAL_LIKE_SVG: () => 'UP',
-  SOCIAL_LIKE_FILLED_SVG: () => 'UP-FILLED',
-  SOCIAL_DISLIKE_SVG: () => 'DN',
-  SOCIAL_DISLIKE_FILLED_SVG: () => 'DN-FILLED',
-  DOWNLOAD_ICON: () => '',
-}));
+jest.mock('../../../almLib/utils/icons/SocialLikeSvg', () => ({ SOCIAL_LIKE_SVG: () => 'UP' }));
+jest.mock('../../../almLib/utils/icons/SocialLikeFilledSvg', () => ({ SOCIAL_LIKE_FILLED_SVG: () => 'UP-FILLED' }));
+jest.mock('../../../almLib/utils/icons/SocialDislikeSvg', () => ({ SOCIAL_DISLIKE_SVG: () => 'DN' }));
+jest.mock('../../../almLib/utils/icons/SocialDislikeFilledSvg', () => ({ SOCIAL_DISLIKE_FILLED_SVG: () => 'DN-FILLED' }));
+jest.mock('../../../almLib/utils/icons/DownloadIcon', () => ({ DOWNLOAD_ICON: () => '' }));
 
 jest.mock('@utils/constants', () => ({
   COMMENT: 'comment',

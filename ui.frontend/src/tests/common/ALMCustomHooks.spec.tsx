@@ -233,6 +233,78 @@ describe('ALMCustomHooks', () => {
     });
   });
 
+  describe('getRubricAssessment', () => {
+    it('getRubricAssessment_localePresent_callsUrlWithLocaleParam', async () => {
+      const mockRubricAssessment = { rubricAssessmentId: 1 };
+      mockJsonApiParse.mockReturnValue({ rubricAssessment: mockRubricAssessment });
+
+      const result = await ALMCustomHooksInstance.getRubricAssessment(
+        'course:123',
+        'resource:456',
+        'en_US'
+      );
+
+      expect(mockRestAdapterGet).toHaveBeenCalledWith({
+        url: `${PRIME_API_URL}learningObjects/course:123/loResources/resource:456/rubric`,
+        params: { locale: 'en_US' },
+      });
+      expect(result).toEqual(mockRubricAssessment);
+    });
+
+    it('getRubricAssessment_localeAbsent_callsUrlWithUndefinedParams', async () => {
+      mockJsonApiParse.mockReturnValue({ rubricAssessment: { rubricAssessmentId: 1 } });
+
+      await ALMCustomHooksInstance.getRubricAssessment('course:123', 'resource:456');
+
+      expect(mockRestAdapterGet).toHaveBeenCalledWith({
+        url: `${PRIME_API_URL}learningObjects/course:123/loResources/resource:456/rubric`,
+        params: undefined,
+      });
+    });
+
+    it('getRubricAssessment_responseHasNoRubricAssessment_returnsNull', async () => {
+      mockJsonApiParse.mockReturnValue({});
+
+      const result = await ALMCustomHooksInstance.getRubricAssessment('course:123', 'resource:456');
+
+      expect(result).toBeNull();
+    });
+  });
+
+  describe('getEvaluationResult', () => {
+    it('getEvaluationResult_localePresent_callsUrlWithLocaleParam', async () => {
+      const mockEvaluationResult = { submittedBy: 'Jane Doe' };
+      mockJsonApiParse.mockReturnValue({ evaluationResult: mockEvaluationResult });
+
+      const result = await ALMCustomHooksInstance.getEvaluationResult('resource-1_grade', 'en_US');
+
+      expect(mockRestAdapterGet).toHaveBeenCalledWith({
+        url: `${PRIME_API_URL}loResourceGrades/resource-1_grade/evaluationResult`,
+        params: { locale: 'en_US' },
+      });
+      expect(result).toEqual(mockEvaluationResult);
+    });
+
+    it('getEvaluationResult_localeAbsent_callsUrlWithUndefinedParams', async () => {
+      mockJsonApiParse.mockReturnValue({ evaluationResult: { submittedBy: 'Jane Doe' } });
+
+      await ALMCustomHooksInstance.getEvaluationResult('resource-1_grade');
+
+      expect(mockRestAdapterGet).toHaveBeenCalledWith({
+        url: `${PRIME_API_URL}loResourceGrades/resource-1_grade/evaluationResult`,
+        params: undefined,
+      });
+    });
+
+    it('getEvaluationResult_responseHasNoEvaluationResult_returnsNull', async () => {
+      mockJsonApiParse.mockReturnValue({});
+
+      const result = await ALMCustomHooksInstance.getEvaluationResult('resource-1_grade');
+
+      expect(result).toBeNull();
+    });
+  });
+
   describe('enrollToTraining', () => {
     it('enrollToTraining_callsEnrollmentsEndpoint_withCorrectParamsAndHeaders', async () => {
       const params = { loId: 'course:123' };
@@ -544,6 +616,85 @@ describe('ALMCustomHooks', () => {
       return JSON.parse(call.body);
     };
 
+    it.each(['53227', { id: '53227' }, { id: ['53227', '53228'] }])(
+      'preserves authenticated catalog selection %j without nesting arrays',
+      async sourceDetails => {
+        await ALMCustomHooksInstance.getCoursePathWidgetTrainings(
+          { source: 'CATALOGS', sourceDetails, sort: '-date' },
+          basePagination as any
+        );
+        expect(getPostedBody()['filter.catalogIds']).toEqual(
+          typeof sourceDetails === 'object' && Array.isArray(sourceDetails.id)
+            ? sourceDetails.id : ['53227']
+        );
+      }
+    );
+
+    it.each(['PRODUCTS', 'ROLES'])('supports string/object names for authenticated %s', async source => {
+      for (const sourceDetails of ['Sales', { name: 'Sales' }]) {
+        mockRestAdapterPost.mockClear();
+        await ALMCustomHooksInstance.getCoursePathWidgetTrainings(
+          { source, sourceDetails, sort: '-date' },
+          basePagination as any
+        );
+        const key = source === 'PRODUCTS' ? 'filter.recommendationProducts' : 'filter.recommendationRoles';
+        expect(getPostedBody()[key]).toEqual([{ name: 'Sales', levels: [] }]);
+      }
+    });
+
+    it('does not send an object without a catalog ID as filter.catalogIds', async () => {
+      await ALMCustomHooksInstance.getCoursePathWidgetTrainings(
+        { source: 'CATALOGS', sourceDetails: { name: 'Catalog' }, sort: '-date' },
+        basePagination as any
+      );
+      expect(getPostedBody()['filter.catalogIds']).toEqual([]);
+    });
+
+    it.each(['PRODUCTS', 'ROLES', 'SKILLS'])('preserves multiple authenticated %s selections', async source => {
+      await ALMCustomHooksInstance.getCoursePathWidgetTrainings(
+        { source, sourceDetails: ['Sales, EMEA', { name: 'Ops' }], sort: '-date' },
+        basePagination as any
+      );
+      const body = getPostedBody();
+      if (source === 'SKILLS') {
+        expect(body['filter.skillName']).toEqual(['Sales, EMEA', 'Ops']);
+      } else {
+        const key = source === 'PRODUCTS' ? 'filter.recommendationProducts' : 'filter.recommendationRoles';
+        expect(body[key]).toEqual([
+          { name: 'Sales, EMEA', levels: [] },
+          { name: 'Ops', levels: [] },
+        ]);
+      }
+    });
+
+    it('flattens catalog multi-select strings and objects without sending names as IDs', async () => {
+      await ALMCustomHooksInstance.getCoursePathWidgetTrainings(
+        {
+          source: 'CATALOGS',
+          sourceDetails: ['catalog:1', { id: ['catalog:2', 'catalog:3'] }, { name: 'Not an ID' }],
+          sort: '-date',
+        },
+        basePagination as any
+      );
+      expect(getPostedBody()['filter.catalogIds']).toEqual(['catalog:1', 'catalog:2', 'catalog:3']);
+    });
+
+    it.each(['PRODUCTS', 'ROLES', 'CATALOGS', 'SKILLS'])('preserves empty-selection behavior for authenticated %s', async source => {
+      await ALMCustomHooksInstance.getCoursePathWidgetTrainings(
+        { source, sourceDetails: [], sort: '-date' },
+        basePagination as any
+      );
+      const body = getPostedBody();
+      if (source === 'SKILLS') {
+        expect(body).not.toHaveProperty('filter.skillName');
+      } else if (source === 'CATALOGS') {
+        expect(body['filter.catalogIds']).toEqual([]);
+      } else {
+        const key = source === 'PRODUCTS' ? 'filter.recommendationProducts' : 'filter.recommendationRoles';
+        expect(body[key]).toEqual([{ levels: [] }]);
+      }
+    });
+
     it('SKILLS_source_withStringSourceDetails_setsFilterSkillName', async () => {
       await ALMCustomHooksInstance.getCoursePathWidgetTrainings(
         { source: 'SKILLS', sourceDetails: 'Sales', sort: '-date' } as any,
@@ -570,7 +721,7 @@ describe('ALMCustomHooks', () => {
         basePagination as any
       );
 
-      expect(getPostedBody()).not.toHaveProperty('filter.skillName');
+      expect(Object.keys(getPostedBody())).not.toContain('filter.skillName');
     });
 
     it('SKILLS_source_doesNotSetProductOrRoleOrCatalogFilters', async () => {
@@ -580,9 +731,311 @@ describe('ALMCustomHooks', () => {
       );
 
       const body = getPostedBody();
-      expect(body).not.toHaveProperty('filter.recommendationProducts');
-      expect(body).not.toHaveProperty('filter.recommendationRoles');
-      expect(body).not.toHaveProperty('filter.catalogIds');
+      expect(Object.keys(body)).not.toContain('filter.recommendationProducts');
+      expect(Object.keys(body)).not.toContain('filter.recommendationRoles');
+      expect(Object.keys(body)).not.toContain('filter.catalogIds');
+    });
+
+    it('CATALOGS_source_withStringSourceDetails_setsCatalogIds', async () => {
+      await ALMCustomHooksInstance.getCoursePathWidgetTrainings(
+        { source: 'CATALOGS', sourceDetails: 'catalog:1', sort: '-date' } as any,
+        basePagination as any
+      );
+
+      expect(getPostedBody()['filter.catalogIds']).toEqual(['catalog:1']);
+    });
+
+    it('CATALOGS_source_withObjectSourceDetails_usesId', async () => {
+      await ALMCustomHooksInstance.getCoursePathWidgetTrainings(
+        { source: 'CATALOGS', sourceDetails: { id: 'catalog:2', name: 'N' }, sort: '-date' } as any,
+        basePagination as any
+      );
+
+      expect(getPostedBody()['filter.catalogIds']).toEqual(['catalog:2']);
+    });
+
+    it('CATALOGS_source_emptySourceDetails_sendsEmptyCatalogIds', async () => {
+      await ALMCustomHooksInstance.getCoursePathWidgetTrainings(
+        { source: 'CATALOGS', sourceDetails: undefined, sort: '-date' } as any,
+        basePagination as any
+      );
+
+      expect(getPostedBody()['filter.catalogIds']).toEqual([]);
+    });
+
+    it.each([
+      ['PRODUCTS', 'filter.recommendationProducts'],
+      ['ROLES', 'filter.recommendationRoles'],
+    ])('%s_source_withStringSourceDetails_setsNameAndEmptyLevels', async (source, key) => {
+      await ALMCustomHooksInstance.getCoursePathWidgetTrainings(
+        { source, sourceDetails: 'Sales', sort: '-date' } as any,
+        basePagination as any
+      );
+
+      expect(getPostedBody()[key]).toEqual([{ name: 'Sales', levels: [] }]);
+    });
+
+    it.each([
+      ['PRODUCTS', 'filter.recommendationProducts'],
+      ['ROLES', 'filter.recommendationRoles'],
+    ])('%s_source_withObjectSourceDetails_usesName', async (source, key) => {
+      await ALMCustomHooksInstance.getCoursePathWidgetTrainings(
+        { source, sourceDetails: { name: 'Sales' }, sort: '-date' } as any,
+        basePagination as any
+      );
+
+      expect(getPostedBody()[key]).toEqual([{ name: 'Sales', levels: [] }]);
+    });
+
+    it.each([
+      ['PRODUCTS', 'filter.recommendationProducts'],
+      ['ROLES', 'filter.recommendationRoles'],
+    ])('%s_source_emptySourceDetails_keepsLegacyBodyWithoutName', async (source, key) => {
+      await ALMCustomHooksInstance.getCoursePathWidgetTrainings(
+        { source, sourceDetails: undefined, sort: '-date' } as any,
+        basePagination as any
+      );
+
+      expect(getPostedBody()[key]).toEqual([{ levels: [] }]);
+    });
+
+    it('accountSettingOn_sendsIgnoreHigherOrderLOEnrollmentTrue', async () => {
+      mockGetALMUser.mockResolvedValue({ user: { account: { searchEnrolledChildLo: true } } });
+
+      await ALMCustomHooksInstance.getCoursePathWidgetTrainings(
+        {
+          source: 'SKILLS',
+          sourceDetails: 'Sales',
+          sort: '-date',
+          includeEnrolledChildLOs: true,
+        } as any,
+        basePagination as any
+      );
+
+      expect(getPostedBody()['filter.ignoreHigherOrderLOEnrollment']).toBe(true);
+    });
+
+    it('accountSettingOff_sendsIgnoreHigherOrderLOEnrollmentFalse', async () => {
+      await ALMCustomHooksInstance.getCoursePathWidgetTrainings(
+        {
+          source: 'SKILLS',
+          sourceDetails: 'Sales',
+          sort: '-date',
+          includeEnrolledChildLOs: true,
+        } as any,
+        basePagination as any
+      );
+
+      expect(getPostedBody()['filter.ignoreHigherOrderLOEnrollment']).toBe(false);
+    });
+
+    it('accountSettingMissing_sendsIgnoreHigherOrderLOEnrollmentFalse', async () => {
+      mockGetALMUser.mockResolvedValue({ user: {} });
+
+      await ALMCustomHooksInstance.getCoursePathWidgetTrainings(
+        {
+          source: 'SKILLS',
+          sourceDetails: 'Sales',
+          sort: '-date',
+          includeEnrolledChildLOs: true,
+        } as any,
+        basePagination as any
+      );
+
+      expect(getPostedBody()['filter.ignoreHigherOrderLOEnrollment']).toBe(false);
+    });
+
+    it('loIds_withIncludeEnrolledChildLOs_sendsIgnoreHigherOrderLOEnrollment', async () => {
+      mockGetALMUser.mockResolvedValue({ user: { account: { searchEnrolledChildLo: true } } });
+
+      await ALMCustomHooksInstance.getCoursePathWidgetTrainings(
+        { loIds: ['course:1'], sort: '-date', includeEnrolledChildLOs: true } as any,
+        basePagination as any
+      );
+
+      expect(getPostedBody()['filter.ignoreHigherOrderLOEnrollment']).toBe(true);
+    });
+
+    it('includeEnrolledChildLOsNotSet_omitsIgnoreHigherOrderLOEnrollment', async () => {
+      mockGetALMUser.mockResolvedValue({ user: { account: { searchEnrolledChildLo: true } } });
+
+      await ALMCustomHooksInstance.getCoursePathWidgetTrainings(
+        { source: 'SKILLS', sourceDetails: 'Sales', sort: '-date' } as any,
+        basePagination as any
+      );
+
+      expect(Object.keys(getPostedBody())).not.toContain('filter.ignoreHigherOrderLOEnrollment');
+    });
+
+    it('bookmarks_omitsIgnoreHigherOrderLOEnrollment', async () => {
+      mockGetALMUser.mockResolvedValue({ user: { account: { searchEnrolledChildLo: true } } });
+
+      await ALMCustomHooksInstance.getCoursePathWidgetTrainings(
+        { bookmarks: true, sort: '-date', includeEnrolledChildLOs: true } as any,
+        basePagination as any
+      );
+
+      expect(Object.keys(getPostedBody())).not.toContain('filter.ignoreHigherOrderLOEnrollment');
+    });
+
+    it('defaultFilters_keepLegacyRequestShape', async () => {
+      await ALMCustomHooksInstance.getCoursePathWidgetTrainings(
+        { source: 'SKILLS', sourceDetails: 'Sales', sort: '-recommendationScore' } as any,
+        basePagination as any
+      );
+
+      const params = mockRestAdapterPost.mock.calls[0][0].params;
+      expect(params.sort).toBe('-recommendationScore');
+      expect(params).not.toHaveProperty('preferredSortPartitionOrder');
+      const body = getPostedBody();
+      expect(Object.keys(body)).not.toContain('filter.tagName');
+      expect(Object.keys(body)).not.toContain('filter.learnerState');
+      expect(body).not.toHaveProperty('sortLanguage');
+      expect(Object.keys(body)).not.toContain('filter.ignoreHigherOrderLOEnrollment');
+      expect(body['filter.ignoreEnhancedLP']).toBe(false);
+    });
+
+    it('tagName_setsFilterTagNameList', async () => {
+      await ALMCustomHooksInstance.getCoursePathWidgetTrainings(
+        { source: 'CATALOGS', sourceDetails: 'catalog:1', tagName: ['a', 'b'], sort: '-date' } as any,
+        basePagination as any
+      );
+
+      expect(getPostedBody()['filter.tagName']).toEqual(['a', 'b']);
+    });
+
+    it('emptyTagName_omitsFilterTagName', async () => {
+      await ALMCustomHooksInstance.getCoursePathWidgetTrainings(
+        { source: 'CATALOGS', sourceDetails: 'catalog:1', tagName: [], sort: '-date' } as any,
+        basePagination as any
+      );
+
+      expect(Object.keys(getPostedBody())).not.toContain('filter.tagName');
+    });
+
+    it('learnerState_setsFilterLearnerState', async () => {
+      await ALMCustomHooksInstance.getCoursePathWidgetTrainings(
+        { source: 'CATALOGS', learnerState: ['enrolled', 'started'], sort: '-date' } as any,
+        basePagination as any
+      );
+
+      expect(getPostedBody()['filter.learnerState']).toEqual(['enrolled', 'started']);
+    });
+
+    it('progressSort_withPartitionOrder_sendsPartitionOrderInsteadOfSort', async () => {
+      await ALMCustomHooksInstance.getCoursePathWidgetTrainings(
+        {
+          source: 'CATALOGS',
+          sort: 'progress',
+          preferredSortPartitionOrder: ['enrolled', 'started', 'notenrolled'],
+        } as any,
+        basePagination as any
+      );
+
+      const params = mockRestAdapterPost.mock.calls[0][0].params;
+      expect(params.preferredSortPartitionOrder).toBe('enrolled,started,notenrolled');
+      expect(params).not.toHaveProperty('sort');
+    });
+
+    it('progressSort_withoutPartitionOrder_sendsSort', async () => {
+      await ALMCustomHooksInstance.getCoursePathWidgetTrainings(
+        { source: 'CATALOGS', sort: 'progress' } as any,
+        basePagination as any
+      );
+
+      const params = mockRestAdapterPost.mock.calls[0][0].params;
+      expect(params.sort).toBe('progress');
+      expect(params).not.toHaveProperty('preferredSortPartitionOrder');
+    });
+
+    it('otherSort_ignoresPartitionOrder', async () => {
+      await ALMCustomHooksInstance.getCoursePathWidgetTrainings(
+        { source: 'CATALOGS', sort: 'name', preferredSortPartitionOrder: ['enrolled'] } as any,
+        basePagination as any
+      );
+
+      const params = mockRestAdapterPost.mock.calls[0][0].params;
+      expect(params.sort).toBe('name');
+      expect(params).not.toHaveProperty('preferredSortPartitionOrder');
+    });
+
+    it('nameSort_doesNotSendSortLanguage', async () => {
+      await ALMCustomHooksInstance.getCoursePathWidgetTrainings(
+        { source: 'CATALOGS', sort: 'name' } as any,
+        basePagination as any
+      );
+
+      expect(getPostedBody()).not.toHaveProperty('sortLanguage');
+      expect(mockRestAdapterPost.mock.calls[0][0].params.sort).toBe('name');
+    });
+
+    it('CATALOGS_source_withMultipleSourceDetails_setsAllCatalogIds', async () => {
+      await ALMCustomHooksInstance.getCoursePathWidgetTrainings(
+        { source: 'CATALOGS', sourceDetails: ['catalog:1', 'catalog:2'], sort: '-date' } as any,
+        basePagination as any
+      );
+
+      expect(getPostedBody()['filter.catalogIds']).toEqual(['catalog:1', 'catalog:2']);
+    });
+
+    it.each([
+      ['PRODUCTS', 'filter.recommendationProducts'],
+      ['ROLES', 'filter.recommendationRoles'],
+    ])('%s_source_withMultipleSourceDetails_setsAllNames', async (source, key) => {
+      await ALMCustomHooksInstance.getCoursePathWidgetTrainings(
+        { source, sourceDetails: ['Sales', { name: 'Ops' }], sort: '-date' } as any,
+        basePagination as any
+      );
+
+      expect(getPostedBody()[key]).toEqual([
+        { name: 'Sales', levels: [] },
+        { name: 'Ops', levels: [] },
+      ]);
+    });
+
+    it('SKILLS_source_withMultipleSourceDetails_setsAllSkillNames', async () => {
+      await ALMCustomHooksInstance.getCoursePathWidgetTrainings(
+        { source: 'SKILLS', sourceDetails: ['Sales', 'E-Learning'], sort: '-date' } as any,
+        basePagination as any
+      );
+
+      expect(getPostedBody()['filter.skillName']).toEqual(['Sales', 'E-Learning']);
+    });
+
+    it('SKILLS_source_withEmptyListSourceDetails_omitsFilterSkillName', async () => {
+      await ALMCustomHooksInstance.getCoursePathWidgetTrainings(
+        { source: 'SKILLS', sourceDetails: [], sort: '-date' } as any,
+        basePagination as any
+      );
+
+      expect(Object.keys(getPostedBody())).not.toContain('filter.skillName');
+    });
+
+    it('CATALOGS_source_withEmptyListSourceDetails_matchesLegacyEmptyBody', async () => {
+      await ALMCustomHooksInstance.getCoursePathWidgetTrainings(
+        { source: 'CATALOGS', sourceDetails: [], sort: '-date' } as any,
+        basePagination as any
+      );
+
+      expect(getPostedBody()['filter.catalogIds']).toEqual([]);
+    });
+
+    it('PRODUCTS_source_withEmptyListSourceDetails_matchesLegacyBody', async () => {
+      await ALMCustomHooksInstance.getCoursePathWidgetTrainings(
+        { source: 'PRODUCTS', sourceDetails: [], sort: '-date' } as any,
+        basePagination as any
+      );
+
+      expect(getPostedBody()['filter.recommendationProducts']).toEqual([{ levels: [] }]);
+    });
+
+    it('SKILLS_source_withStringContainingComma_isNotSplit', async () => {
+      await ALMCustomHooksInstance.getCoursePathWidgetTrainings(
+        { source: 'SKILLS', sourceDetails: 'Sales, Marketing', sort: '-date' } as any,
+        basePagination as any
+      );
+
+      expect(getPostedBody()['filter.skillName']).toEqual(['Sales, Marketing']);
     });
 
     it('loIds_takesPriority_overSkillsSource', async () => {
@@ -598,7 +1051,7 @@ describe('ALMCustomHooks', () => {
 
       const body = getPostedBody();
       expect(body.ids).toEqual(['course:1']);
-      expect(body).not.toHaveProperty('filter.skillName');
+      expect(Object.keys(body)).not.toContain('filter.skillName');
     });
   });
 

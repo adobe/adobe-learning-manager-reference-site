@@ -28,6 +28,7 @@ jest.mock('@utils/global', () => ({
     isPrimeUserLoggedIn: jest.fn(() => true),
   })),
   getALMUser: jest.fn(() => Promise.resolve({ user: { id: 'user:123' } })),
+  isUserLoggedIn: jest.fn(),
   getALMAttribute: jest.fn(),
   getQueryParamsFromUrl: jest.fn(() => ({})),
   updateALMUser: jest.fn(),
@@ -210,6 +211,7 @@ describe('hooks/profile', () => {
     mockGetALMConfig.mockReturnValue({
       primeApiURL: 'https://test.api.com/',
     } as any);
+    (globalUtils.isUserLoggedIn as jest.Mock).mockReturnValue(true);
 
     mockGetALMUser.mockResolvedValue({
       user: {
@@ -235,7 +237,23 @@ describe('hooks/profile', () => {
   // ==========================================
 
   describe('useProfile', () => {
+    it('does not fetch profile or account fields for anonymous users even when guest is false', async () => {
+      (globalUtils.isUserLoggedIn as jest.Mock).mockReturnValue(false);
+      mockGetALMConfig.mockReturnValue({ guest: false } as any);
+      let hook: ReturnType<typeof renderHook>;
+
+      await act(async () => {
+        hook = renderHook(() => useProfile());
+      });
+
+      expect(mockGetALMUser).not.toHaveBeenCalled();
+      expect(mockGetAccountActiveFields).not.toHaveBeenCalled();
+      expect(hook!.result.current.profileAttributes).toEqual({ user: {}, accountActiveFields: {} });
+      hook!.unmount();
+    });
+
     it('should initialize profile attributes on mount', async () => {
+      mockGetALMConfig.mockReturnValue({ guest: true } as any);
       const { result, waitForNextUpdate } = renderHook(() => useProfile());
 
       await waitForNextUpdate();

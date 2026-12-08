@@ -1,0 +1,151 @@
+/**
+Copyright 2021 Adobe. All rights reserved.
+This file is licensed to you under the Apache License, Version 2.0 (the "License");
+you may not use this file except in compliance with the License. You may obtain a copy
+of the License at http://www.apache.org/licenses/LICENSE-2.0
+
+Unless required by applicable law or agreed to in writing, software distributed under
+the License is distributed on an "AS IS" BASIS, WITHOUT WARRANTIES OR REPRESENTATIONS
+OF ANY KIND, either express or implied. See the License for the specific language
+governing permissions and limitations under the License.
+*/
+import { FormattedMessage } from 'react-intl';
+import { ToastQueue } from '@react-spectrum/toast';
+import { ActionButton, Button } from '@react-spectrum/button';
+import { ButtonGroup } from '@react-spectrum/buttongroup';
+import { Dialog, DialogTrigger } from '@react-spectrum/dialog';
+import { Provider } from '@react-spectrum/provider';
+import { Icon } from '@react-spectrum/icon';
+import { Heading, Text } from '@react-spectrum/text';
+import { Content } from '@react-spectrum/view';
+import { getALMConfig, getModalColorScheme, getModalTheme } from '../../../utils/global';
+import { getGoUrl } from '../../../utils/goUrls';
+import { getAnalysisIframeUrl } from '../../../utils/lo-utils';
+import { downloadFileInBrowser } from '../../../utils/downloadFile';
+import { GetTranslation, GetTranslationReplaced } from '../../../utils/translationService';
+import { GEN_AI_DISCLAIMER_ICON } from '../../../utils/icons/GenAiDisclaimerIcon';
+import { DOWNLOAD_ICON } from '../../../utils/icons/DownloadIcon';
+import styles from './ALMViewAnalysisPopup.module.css';
+
+const ALMViewAnalysisPopup: React.FC<{
+  isOpen: boolean;
+  onClose: () => void;
+  url: string;
+  analysisDownloadUrl?: string;
+  heading: string;
+}> = ({ isOpen, onClose, url, analysisDownloadUrl, heading }) => {
+  const themeName = getALMConfig().themeData?.name;
+  const iframeSrc = getAnalysisIframeUrl(url);
+  const aiGuidelinesUrl = getGoUrl('adobe_gen_ai_guidelines');
+  const popupHeading = GetTranslationReplaced(
+    'alm.overview.sessionAnalysis.heading',
+    heading,
+    true
+  );
+
+  const renderGuidelinesLink = (chunks: React.ReactNode[]) => (
+    <a
+      className={styles.aiDisclaimerLink}
+      href={aiGuidelinesUrl}
+      target="_blank"
+      rel="noopener noreferrer"
+    >
+      {chunks}
+    </a>
+  );
+
+  const wrapperClickHandler = (event: React.MouseEvent<HTMLDivElement>) => {
+    event.stopPropagation();
+  };
+
+  const wrapperKeyDownHandler = (event: React.KeyboardEvent<HTMLDivElement>) => {
+    // Rendered via a portal, but React's synthetic events still bubble along the
+    // component tree, not the DOM tree — without this, any keydown inside the open
+    // dialog (e.g. Enter on the Close button) would reach an ancestor's own keydown
+    // handler (e.g. PrimeModuleItem's), launching the player behind this popup.
+    event.stopPropagation();
+  };
+
+  const dialogOpenChangeHandler = (open: boolean) => {
+    if (!open) {
+      onClose();
+    }
+  };
+
+  const downloadAnalysis = (downloadUrl: string) => {
+    try {
+      downloadFileInBrowser(downloadUrl);
+    } catch {
+      ToastQueue.negative(GetTranslation('alm.overview.sessionAnalysis.downloadError'), {
+        timeout: 3000,
+      });
+    }
+  };
+
+  if (!isOpen) {
+    return null;
+  }
+
+  return (
+    // The Dialog content (e.g. the plain-text Heading) can be clicked/key-activated
+    // directly — it's a real DOM element inside this same React subtree, so without this
+    // it would otherwise bubble to an ancestor's own click/keydown handler (e.g.
+    // PrimeModuleItem's resourceClickHandler), launching the player behind this popup.
+    <div
+      style={{ display: 'contents' }}
+      onClick={wrapperClickHandler}
+      onKeyDown={wrapperKeyDownHandler}
+    >
+      <Provider theme={getModalTheme(themeName)} colorScheme={getModalColorScheme(themeName)}>
+        <DialogTrigger type="fullscreen" isOpen={isOpen} onOpenChange={dialogOpenChangeHandler}>
+          {/* DialogTrigger requires exactly 2 children — a trigger and the dialog content.
+              With isOpen driving open state directly, this trigger is never interacted
+              with; it only satisfies that structural requirement. */}
+          <ActionButton
+            UNSAFE_className={styles.hiddenTrigger}
+            excludeFromTabOrder
+            aria-hidden="true"
+          />
+          {(close: () => void) => (
+            <Dialog>
+              <Heading>{popupHeading}</Heading>
+              <Content>
+                <p className={styles.aiDisclaimer}>
+                  <span className={styles.aiDisclaimerIcon} aria-hidden="true">
+                    <GEN_AI_DISCLAIMER_ICON />
+                  </span>
+                  <span>
+                    <FormattedMessage
+                      id="alm.overview.sessionAnalysis.aiDisclaimerWithLink"
+                      defaultMessage="This analysis is generated by AI and may occasionally be inaccurate. <link>Generative AI User Guidelines</link>"
+                      values={{ link: renderGuidelinesLink }}
+                    />
+                  </span>
+                </p>
+                <div className={styles.separator} role="separator" />
+                <div className={styles.modalBody}>
+                  <iframe className={styles.iframe} src={iframeSrc} title={heading} />
+                </div>
+              </Content>
+              <ButtonGroup>
+                {analysisDownloadUrl && (
+                  <Button variant="accent" onPress={() => downloadAnalysis(analysisDownloadUrl)}>
+                    <Icon>
+                      <DOWNLOAD_ICON fill="white" aria-hidden="true" focusable="false" />
+                    </Icon>
+                    <Text>{GetTranslation('alm.overview.sessionAnalysis.download', true)}</Text>
+                  </Button>
+                )}
+                <Button variant="secondary" onPress={close} autoFocus>
+                  {GetTranslation('text.close', true)}
+                </Button>
+              </ButtonGroup>
+            </Dialog>
+          )}
+        </DialogTrigger>
+      </Provider>
+    </div>
+  );
+};
+
+export default ALMViewAnalysisPopup;

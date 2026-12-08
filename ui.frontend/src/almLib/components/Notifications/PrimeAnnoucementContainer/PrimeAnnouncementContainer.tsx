@@ -9,21 +9,18 @@ the License is distributed on an "AS IS" BASIS, WITHOUT WARRANTIES OR REPRESENTA
 OF ANY KIND, either express or implied. See the License for the specific language
 governing permissions and limitations under the License.
 */
-import {
-  Content,
-  Heading,
-  Text,
-  Flex,
-  Header,
-  Provider,
-  defaultTheme,
-} from '@adobe/react-spectrum';
+import { Content, Header, View } from '@react-spectrum/view';
+import { Heading, Text } from '@react-spectrum/text';
+import { Flex, Grid } from '@react-spectrum/layout';
+import { Provider } from '@react-spectrum/provider';
+import { Image } from '@react-spectrum/image';
+import { theme as defaultTheme } from '@react-spectrum/theme-default';
 import { Dialog, DialogContainer } from '@react-spectrum/dialog';
 import { useState } from 'react';
 import styles from './PrimeAnnouncement.module.css';
 import { modifyTimeDDMMYY } from '../../../utils/dateTime';
 import { useIntl } from 'react-intl';
-import { Image, View, Grid } from '@adobe/react-spectrum';
+
 import { PrimeAnnouncement, PrimeUserNotification } from '../../../models';
 import { ALMLoader } from '../../Common/ALMLoader';
 import { getALMConfig, getAuthKey } from '../../../utils/global';

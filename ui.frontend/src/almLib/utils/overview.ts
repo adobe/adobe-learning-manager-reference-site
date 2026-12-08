@@ -28,7 +28,7 @@ import {
   TESTOUT,
   WAITING,
 } from './constants';
-import { getALMObject, updateURLParams, isAccAltCompletionEnabled } from './global';
+import { getALMConfig, getALMObject, updateURLParams, isAccAltCompletionEnabled } from './global';
 import { isTrainingCompleted } from './lo-utils';
 
 export function checkIsEnrolled(enrollment: PrimeLearningObjectInstanceEnrollment): boolean {
@@ -45,6 +45,19 @@ export const storeActionInNonLoggedMode = (actionType: string) => {
   if (!getALMObject().isPrimeUserLoggedIn()) {
     updateURLParams({ action: actionType });
   }
+};
+
+// loResource ids look like `course:9220953_9402513_3654370_0` (courseId_instanceId_moduleId_index);
+// the bare module id used in guest preview URLs is the 3rd underscore-separated segment.
+export const getModuleNumericId = (loResourceId: string): string =>
+  loResourceId?.split('_')[2] || loResourceId;
+
+export const isNLModulePreviewable = (
+  training: PrimeLearningObject,
+  loResource: PrimeLearningObjectResource
+): boolean => {
+  const nlContentConsumption = !!getALMConfig().nlPublicContentConfig?.nlContentConsumption;
+  return nlContentConsumption && !!loResource.publicallyConsumable;
 };
 
 /**

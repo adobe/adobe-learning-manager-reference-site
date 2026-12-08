@@ -15,8 +15,7 @@ import ReactDOM from 'react-dom';
 import './index.css';
 import App from './App';
 import loadLocaleData from './i18n/i18n';
-import { getALMObject, getALMUser, init } from './almLib/utils/global';
-import { initWidgetHelperALM } from './almLib/utils/widgetHelperALM';
+import { init } from './almLib/utils/global';
 
 window.onload = async () => {
   const { locale, messages } = await loadLocaleData();

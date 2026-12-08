@@ -24,11 +24,11 @@ import { enrollTraining, getTraining } from '../../utils/lo-utils';
 
 import { RestAdapter } from '../../utils/restAdapter';
 import { JsonApiParse } from '../../utils/jsonAPIAdapter';
-import { GetTranslation } from '../../utils/translationService';
 import { INTERNAL_STR, SORT_RECENTLY_PUBLISHED_PARAM } from '../../utils/constants';
 import { Light } from 'three';
 import { getItemIndexFromList } from '../../components/Widgets/ALMPrimeStrip/ALMPrimeStrip.helper';
 import { DEFUALT_LO_INCLUDE } from '../../common/ALMCustomHooks';
+import { getEnrollmentErrorMessage } from '../../utils/instance';
 
 export const useAuthor = (authorId: string, authorType: string) => {
   const [state, setState] = useState<{
@@ -115,7 +115,7 @@ export const useAuthor = (authorId: string, authorType: string) => {
         await enrollTraining(loId, loInstanceId, headers);
         return updateLearningObject(loId);
       } catch (error: any) {
-        throw new Error(GetTranslation('alm.enrollment.error'));
+        throw new Error(getEnrollmentErrorMessage(error));
       }
     },
     [updateLearningObject]

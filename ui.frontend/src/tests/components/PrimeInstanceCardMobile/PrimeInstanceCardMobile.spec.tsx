@@ -326,7 +326,9 @@ describe('PrimeInstanceCardMobile', () => {
         null,
         null,
         false,
-        expect.any(Object) // styles
+        expect.any(Object), // styles
+        undefined, // isPersonalSeatCount
+        undefined // enrollmentOpensOnText
       );
     });
 

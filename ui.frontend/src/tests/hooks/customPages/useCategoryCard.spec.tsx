@@ -26,6 +26,7 @@ governing permissions and limitations under the License.
 jest.mock('../../../almLib/utils/global', () => ({
   getALMConfig: jest.fn(),
   getALMObject: jest.fn(),
+  isUserLoggedIn: jest.fn(),
 }));
 
 jest.mock('../../../almLib/utils/hooks', () => ({
@@ -44,7 +45,7 @@ import {
   IMAGE_HEIGHT,
   IMAGE_HIDDEN_HEIGHT,
 } from '../../../almLib/hooks/customPages/useCategoryCard';
-import { getALMConfig, getALMObject } from '../../../almLib/utils/global';
+import { getALMConfig, getALMObject, isUserLoggedIn } from '../../../almLib/utils/global';
 import { getLocalizedData } from '../../../almLib/utils/hooks';
 import { GetTileColor } from '../../../almLib/utils/themes';
 import { CategorySource } from '../../../almLib/models';
@@ -83,6 +84,7 @@ function renderHook<T>(hookCallback: () => T) {
 describe('useCategoryCard', () => {
   const mockGetALMConfig = getALMConfig as jest.MockedFunction<typeof getALMConfig>;
   const mockGetALMObject = getALMObject as jest.MockedFunction<typeof getALMObject>;
+  const mockIsUserLoggedIn = isUserLoggedIn as jest.MockedFunction<typeof isUserLoggedIn>;
   const mockGetLocalizedData = getLocalizedData as jest.MockedFunction<typeof getLocalizedData>;
   const mockGetTileColor = GetTileColor as jest.MockedFunction<typeof GetTileColor>;
 
@@ -117,6 +119,7 @@ describe('useCategoryCard', () => {
 
   beforeEach(() => {
     jest.clearAllMocks();
+    mockIsUserLoggedIn.mockReturnValue(false);
     mockGetALMConfig.mockReturnValue(mockConfig as any);
     mockGetALMObject.mockReturnValue({
       navigateToCatalogPage: mockNavigateToCatalogPage,
@@ -313,6 +316,58 @@ describe('useCategoryCard', () => {
   });
 
   describe('navigateToCatalog', () => {
+    it('keeps catalog IDs stable for anonymous aem-es navigation', () => {
+      mockGetALMConfig.mockReturnValue({ ...mockGetALMConfig(), usageType: 'aem-es' });
+      const { result, unmount } = renderHook(() =>
+        useCategoryCard({ item: mockCatalogItem, source: CategorySource.CATALOGS })
+      );
+
+      act(() => result.current.navigateToCatalog());
+
+      expect(mockNavigateToCatalogPage).toHaveBeenCalledWith({
+        catalogs: 'catalog:123',
+        roles: '',
+        products: '',
+        convertParams: true,
+      });
+      unmount();
+    });
+
+    it('keeps the catalog ID for logged-in aem-es navigation', () => {
+      mockGetALMConfig.mockReturnValue({ ...mockGetALMConfig(), usageType: 'aem-es' });
+      mockIsUserLoggedIn.mockReturnValue(true);
+      const { result, unmount } = renderHook(() =>
+        useCategoryCard({ item: mockCatalogItem, source: CategorySource.CATALOGS })
+      );
+
+      act(() => result.current.navigateToCatalog());
+
+      expect(mockNavigateToCatalogPage).toHaveBeenCalledWith({
+        catalogs: 'catalog:123',
+        roles: '',
+        products: '',
+        convertParams: true,
+      });
+      unmount();
+    });
+
+    it('keeps the catalog ID for anonymous commerce navigation', () => {
+      mockGetALMConfig.mockReturnValue({ ...mockGetALMConfig(), usageType: 'aem-commerce' });
+      const { result, unmount } = renderHook(() =>
+        useCategoryCard({ item: mockCatalogItem, source: CategorySource.CATALOGS })
+      );
+
+      act(() => result.current.navigateToCatalog());
+
+      expect(mockNavigateToCatalogPage).toHaveBeenCalledWith({
+        catalogs: 'catalog:123',
+        roles: '',
+        products: '',
+        convertParams: true,
+      });
+      unmount();
+    });
+
     it('should navigate with selectedListableCatalogIds for CATALOGS source', () => {
       const { result } = renderHook(() =>
         useCategoryCard({

@@ -9,11 +9,12 @@ the License is distributed on an "AS IS" BASIS, WITHOUT WARRANTIES OR REPRESENTA
 OF ANY KIND, either express or implied. See the License for the specific language
 governing permissions and limitations under the License.
 */
-import { ProgressBar } from '@adobe/react-spectrum';
+import { ProgressBar } from '@react-spectrum/progress';
 import Asterisk from '@spectrum-icons/workflow/Asterisk';
 import CheckmarkCircle from '@spectrum-icons/workflow/CheckmarkCircle';
 import LockClosed from '@spectrum-icons/workflow/LockClosed';
 import Visibility from '@spectrum-icons/workflow/Visibility';
+import LinkOut from '@spectrum-icons/workflow/LinkOut';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import Info from '@spectrum-icons/workflow/Info';
 import { useIntl } from 'react-intl';
@@ -27,11 +28,15 @@ import {
   PrimeLearningObjectResource,
   PrimeLearningObjectResourceGrade,
   PrimeResource,
+  PrimeRubricAssessment,
+  PrimeEvaluationResult as PrimeEvaluationResultData,
+  UpdateFileSubmissionUrlFn,
+  GetRubricAssessmentFn,
+  GetEvaluationResultFn,
 } from '../../../models/PrimeModels';
 import {
   ACTIVITY,
   APPROVED,
-  CHANGE,
   CHECKLIST,
   CLASSROOM,
   COMPLETED,
@@ -54,7 +59,11 @@ import {
   RETIRED,
   VIRTUAL_CLASSROOM,
 } from '../../../utils/constants';
-import { convertSecondsToHourAndMinsText, GetFormattedDate } from '../../../utils/dateTime';
+import {
+  convertSecondsToHourAndMinsText,
+  GetFormattedDate,
+  GetFormattedDateDayFirst,
+} from '../../../utils/dateTime';
 import {
   buildRecordingLaunchUrl,
   isALMVC,
@@ -69,39 +78,42 @@ import {
   launchContentUrlInNewWindow,
 } from '../../../utils/global';
 import { formatStructuredGeography } from '../../../utils/locationCompound';
+import { PrimeEvent } from '../../../utils/widgets/common';
+import { LaunchModuleInPopup, OpenPendingModulePopup } from '../../../utils/module-popup';
+import { hasEnrollmentConfirmationDialog } from '../../../utils/module-enrollment';
 import {
-  ACTIVITY_SVG,
-  AUDIO_SVG,
-  CAPTIVATE_SVG,
-  CLASSROOM_SVG,
-  DOC_SVG,
-  PDF_SVG,
-  PPT_SVG,
-  PRESENTER_SVG,
-  QUIZ_SVG,
-  SCORM_SVG,
-  HTML_SVG,
-  SOCIAL_CANCEL_SVG,
-  CALENDAR_SVG,
-  CLOCK_SVG,
-  INSTRUCTOR_SVG,
-  LINK_SVG,
-  VENUE_SVG,
-  MOVIE_CAMERA_SVG,
-  SEATS_SVG,
-  TRANSCRIPT_SVG,
-  VIDEO_SVG,
-  VIRTUAL_CLASSROOM_SVG,
-  XLS_SVG,
-  ERROR_ICON_SVG,
-  LTI_ICON,
-  NOTICE_ICON,
   MODULE_PASSED_ICON,
   MODULE_FAILED_ICON,
   MODULE_IN_PROGRESS,
-  VIRTUAL_COACH_MODULE_ICON,
   CREDIT_DURATION_SVG,
 } from '../../../utils/inline_svg';
+import { ACTIVITY_SVG } from '../../../utils/icons/ActivitySvg';
+import { AUDIO_SVG } from '../../../utils/icons/AudioSvg';
+import { CAPTIVATE_SVG } from '../../../utils/icons/CaptivateSvg';
+import { CLASSROOM_SVG } from '../../../utils/icons/ClassroomSvg';
+import { DOC_SVG } from '../../../utils/icons/DocSvg';
+import { PDF_SVG } from '../../../utils/icons/PdfSvg';
+import { PPT_SVG } from '../../../utils/icons/PptSvg';
+import { PRESENTER_SVG } from '../../../utils/icons/PresenterSvg';
+import { QUIZ_SVG } from '../../../utils/icons/QuizSvg';
+import { SCORM_SVG } from '../../../utils/icons/ScormSvg';
+import { HTML_SVG } from '../../../utils/icons/HtmlSvg';
+import { SOCIAL_CANCEL_SVG } from '../../../utils/icons/SocialCancelSvg';
+import { CALENDAR_SVG } from '../../../utils/icons/CalendarSvg';
+import { CLOCK_SVG } from '../../../utils/icons/ClockSvg';
+import { INSTRUCTOR_SVG } from '../../../utils/icons/InstructorSvg';
+import { LINK_SVG } from '../../../utils/icons/LinkSvg';
+import { VENUE_SVG } from '../../../utils/icons/VenueSvg';
+import { MOVIE_CAMERA_SVG } from '../../../utils/icons/MovieCameraSvg';
+import { SEATS_SVG } from '../../../utils/icons/SeatsSvg';
+import { TRANSCRIPT_SVG } from '../../../utils/icons/TranscriptSvg';
+import { VIDEO_SVG } from '../../../utils/icons/VideoSvg';
+import { VIRTUAL_CLASSROOM_SVG } from '../../../utils/icons/VirtualClassroomSvg';
+import { XLS_SVG } from '../../../utils/icons/XlsSvg';
+import { ERROR_ICON_SVG } from '../../../utils/icons/ErrorIconSvg';
+import { LTI_ICON } from '../../../utils/icons/LtiIcon';
+import { NOTICE_ICON } from '../../../utils/icons/NoticeIcon';
+import { VIRTUAL_COACH_MODULE_ICON } from '../../../utils/icons/VirtualCoachModuleIcon';
 import {
   arePrerequisitesEnforcedAndCompleted,
   checkIsEnrolled,
@@ -116,9 +128,14 @@ import {
   GetTranslationsReplaced,
 } from '../../../utils/translationService';
 import { cancelUploadFile, getUploadInfo, uploadFile } from '../../../utils/uploadUtils';
+import { safeHttpUrl } from '../../../utils/urlUtils';
 import styles from './PrimeModuleItem.module.css';
 import Refresh from '@spectrum-icons/workflow/Refresh';
 import { ALMTooltip } from '../../Common/ALMTooltip';
+import { ALMSessionAnalysisLink } from '../../Common/ALMSessionAnalysisLink';
+import { CROSS_ICON } from '../../../utils/icons/CrossIcon';
+import { PrimeEvaluationResultDialog } from '../PrimeEvaluationResultDialog';
+import { ALMDialog } from '../../ALMDialog';
 import {
   displayPendingRequirements,
   extractTrainingIdNum,
@@ -145,27 +162,27 @@ interface ActionMap {
   Classroom: string;
 }
 const moduleIconMap = {
-  Classroom: { icon: CLASSROOM_SVG(), title: 'alm.catalog.card.classroom' },
+  Classroom: { icon: <CLASSROOM_SVG />, title: 'alm.catalog.card.classroom' },
   [VIRTUAL_CLASSROOM]: {
-    icon: VIRTUAL_CLASSROOM_SVG(),
+    icon: <VIRTUAL_CLASSROOM_SVG />,
     title: 'alm.catalog.card.virtual.classroom',
   },
-  Elearning: { icon: SCORM_SVG(), title: 'alm.text.scorm12' },
-  Activity: { icon: ACTIVITY_SVG(), title: 'alm.catalog.card.activity' },
-  VIDEO: { icon: VIDEO_SVG(), title: 'alm.text.video' },
-  PPT: { icon: PPT_SVG(), title: 'alm.text.powerpoint' },
-  DOC: { icon: DOC_SVG(), title: 'alm.text.document' },
-  PDF: { icon: PDF_SVG(), title: 'alm.text.pdf' },
-  XLS: { icon: XLS_SVG(), title: 'alm.text.excel' },
-  AUDIO: { icon: AUDIO_SVG(), title: 'alm.text.audio' },
-  CP: { icon: CAPTIVATE_SVG(), title: 'alm.text.adobeCaptivate' },
-  PR: { icon: PRESENTER_SVG(), title: 'alm.text.adobePresenter' },
-  QUIZ: { icon: QUIZ_SVG(), title: 'alm.text.quiz' },
-  LTI: { icon: LTI_ICON(), title: 'alm.text.lti' },
-  HTML: { icon: HTML_SVG(), title: 'alm.text.HTML' },
-  SCORM2004: { icon: SCORM_SVG(), title: 'alm.text.scorm2004' },
-  TINCAN: { icon: SCORM_SVG(), title: 'alm.text.tincan' },
-  AI_COACH: { icon: VIRTUAL_COACH_MODULE_ICON(), title: 'alm.text.aiCoach' },
+  Elearning: { icon: <SCORM_SVG />, title: 'alm.text.scorm12' },
+  Activity: { icon: <ACTIVITY_SVG />, title: 'alm.catalog.card.activity' },
+  VIDEO: { icon: <VIDEO_SVG />, title: 'alm.text.video' },
+  PPT: { icon: <PPT_SVG />, title: 'alm.text.powerpoint' },
+  DOC: { icon: <DOC_SVG />, title: 'alm.text.document' },
+  PDF: { icon: <PDF_SVG />, title: 'alm.text.pdf' },
+  XLS: { icon: <XLS_SVG />, title: 'alm.text.excel' },
+  AUDIO: { icon: <AUDIO_SVG />, title: 'alm.text.audio' },
+  CP: { icon: <CAPTIVATE_SVG />, title: 'alm.text.adobeCaptivate' },
+  PR: { icon: <PRESENTER_SVG />, title: 'alm.text.adobePresenter' },
+  QUIZ: { icon: <QUIZ_SVG />, title: 'alm.text.quiz' },
+  LTI: { icon: <LTI_ICON />, title: 'alm.text.lti' },
+  HTML: { icon: <HTML_SVG />, title: 'alm.text.HTML' },
+  SCORM2004: { icon: <SCORM_SVG />, title: 'alm.text.scorm2004' },
+  TINCAN: { icon: <SCORM_SVG />, title: 'alm.text.tincan' },
+  AI_COACH: { icon: <VIRTUAL_COACH_MODULE_ICON />, title: 'alm.text.aiCoach' },
 };
 
 const moduleAriaLabelMap: { [key: string]: string } = {
@@ -183,7 +200,10 @@ const PrimeModuleItem: React.FC<{
   isContent?: boolean;
   isPreviewEnabled: boolean;
   canPlay?: boolean;
-  updateFileSubmissionUrl: Function;
+  updateFileSubmissionUrl: UpdateFileSubmissionUrlFn;
+  getRubricAssessment?: GetRubricAssessmentFn;
+  getEvaluationResult?: GetEvaluationResultFn;
+  isNLModulePreviewable?: boolean;
   isPartOfLP?: boolean;
   isPartOfCertification?: boolean;
   isParentLOEnrolled: boolean;
@@ -207,7 +227,10 @@ const PrimeModuleItem: React.FC<{
     loResource,
     isPreviewEnabled,
     canPlay,
+    isNLModulePreviewable,
     updateFileSubmissionUrl,
+    getRubricAssessment,
+    getEvaluationResult,
     isPartOfLP = false,
     isPartOfCertification = false,
     isParentLOEnrolled = false,
@@ -294,7 +317,9 @@ const PrimeModuleItem: React.FC<{
   const isRootLoUnenrolled =
     (isPartOfParentLO && !isRootLOEnrolled) || (!isPartOfParentLO && !isEnrolled);
 
-  const isModulePreviewAble = isPreviewEnabled && isRootLoUnenrolled && loResource.previewEnabled;
+  const isModulePreviewAble = !isPrimeUserLoggedIn
+    ? !!isNLModulePreviewable
+    : isPreviewEnabled && isRootLoUnenrolled && loResource.previewEnabled;
 
   const isClassroomOrVC =
     loResource.resourceType === CLASSROOM || loResource.resourceType === VIRTUAL_CLASSROOM;
@@ -312,10 +337,6 @@ const PrimeModuleItem: React.FC<{
   const shouldShowReviewerBlock = Boolean(
     loResource?.showChecklistComment || (loResource?.showReviewerNameToLearner && reviewerName)
   );
-  const [attemptsDone, setAttemptsDone] = useState(
-    loResource.learnerAttemptInfo?.attemptsFinishedCount as number
-  );
-
   const filteredResourceGrades = enrollment?.loResourceGrades?.filter(
     loResourceGrade => loResourceGrade.id.search(loResource.id) !== -1
   );
@@ -332,12 +353,6 @@ const PrimeModuleItem: React.FC<{
       : true;
 
   const isModuleNotClickable: boolean = (!isEnrolled && isParentFlexLP) || !allowLaunch;
-
-  useEffect(() => {
-    if (attemptsDone === undefined) {
-      setAttemptsDone(0);
-    }
-  }, [attemptsDone]);
 
   function showReattemptButton() {
     if (isPrimeUserLoggedIn && !hasContentDrivenAttemptTracking) {
@@ -358,25 +373,9 @@ const PrimeModuleItem: React.FC<{
     }
   }
 
-  function timeComparison() {
-    const lastAttemptDate = new Date(loResource.learnerAttemptInfo?.lastAttemptEndTime);
-    const currentTimeStamp = new Date();
-    lastAttemptDate.setTime(lastAttemptDate.getTime() + timeBetweenAttempts * 60000);
-    if (lastAttemptDate < currentTimeStamp) {
-      setTimeBetweenAttemptEnabled(false);
-      setAttemptsDone(loResource.learnerAttemptInfo?.attemptsFinishedCount as number);
-    } else {
-      setTimeBetweenAttemptEnabled(true);
-    }
-  }
-
   useEffect(() => {
     if (loResource.multipleAttemptEnabled) {
-      if (loResource.learnerAttemptInfo?.attemptsFinishedCount && timeBetweenAttempts) {
-        timeComparison();
-      } else {
-        setTimeBetweenAttemptEnabled(false);
-      }
+      setTimeBetweenAttemptEnabled(moduleLockedBetweenAttempt());
     }
   }, [loResource]);
 
@@ -408,7 +407,7 @@ const PrimeModuleItem: React.FC<{
     );
   };
 
-  const moduleIcon = moduleIconMap[resource.contentType as keyof ActionMap]?.icon ?? SCORM_SVG();
+  const moduleIcon = moduleIconMap[resource.contentType as keyof ActionMap]?.icon ?? <SCORM_SVG />;
   const moduleIconTitle = GetTranslation(
     moduleIconMap[resource.contentType as keyof ActionMap]?.title ?? 'alm.text.scorm12',
     true
@@ -493,7 +492,24 @@ const PrimeModuleItem: React.FC<{
     });
   };
 
+  // The per-module launch mode is only honoured when the account has the launch-mode feature on.
+  const launchMode: 'EMBED' | 'POPUP' =
+    account?.enableLaunchMode && loResource.launchMode === 'POPUP' ? 'POPUP' : 'EMBED';
+  const opensInNewWindowLabel = GetTranslation('alm.module.opens.in.new.window');
+
   const enrollOnModuleClick = (isAutoPlay = false, skipPlayerLaunch = false) => {
+    // With a confirmation dialog the popup is opened on its confirm click instead.
+    const dialogFollows =
+      !isPartOfLP && !isPartOfCertification && hasEnrollmentConfirmationDialog(training);
+    if (
+      launchMode === 'POPUP' &&
+      resource.internalResourceId &&
+      !skipPlayerLaunch &&
+      (user?.enrollOnClick || isAutoPlay) &&
+      !dialogFollows
+    ) {
+      OpenPendingModulePopup();
+    }
     const isMultienrolled = getEnrolledInstancesCount(training) > 1;
     setEnrollViaModuleClick({
       id: training.id,
@@ -502,6 +518,9 @@ const PrimeModuleItem: React.FC<{
       isMultienrolled: isMultienrolled,
       isAutoPlay: isAutoPlay,
       skipPlayerLaunch: skipPlayerLaunch,
+      launchMode: launchMode,
+      internalResourceId: resource.internalResourceId,
+      moduleType: loResource.resourceType,
     });
     updatePlayerState();
   };
@@ -549,6 +568,25 @@ const PrimeModuleItem: React.FC<{
         : shouldResetAttempt(training, loResource, enrollment);
 
       updatePlayerState();
+      if (launchMode === 'POPUP') {
+        if (resource.internalResourceId) {
+          LaunchModuleInPopup({
+            internalResourceId: resource.internalResourceId,
+            courseId: training.id,
+            instanceId: trainingInstance.id,
+            moduleId: loResource.id,
+            moduleType: loResource.resourceType,
+            userId: user?.id,
+            contentLocale,
+            reportStart: isEnrolled,
+            preview: !isEnrolled,
+          });
+        }
+        if (isAutoPlay) {
+          notifyParentToCleanModuleParams();
+        }
+        return;
+      }
 
       launchPlayerHandler({
         id: training.id,
@@ -564,8 +602,12 @@ const PrimeModuleItem: React.FC<{
     }
   };
   const keyDownHandler = (event: any) => {
+    // Ignore keydowns that bubbled up from nested controls (dialogs/links) inside the header.
+    if (event.target !== event.currentTarget) {
+      return;
+    }
     if (event.key === 'Enter') {
-      itemClickHandler(event);
+      resourceClickHandler(event);
     }
   };
 
@@ -574,6 +616,8 @@ const PrimeModuleItem: React.FC<{
   };
 
   const isParentEnrollmentValid = (isPartOfParentLO && isParentLOEnrolled) || !isPartOfParentLO;
+
+  const previewAnalysisLaunchUrl = loResource.analysisLaunchUrl;
 
   const formatLabel =
     resource.contentType === CONTENT_TYPES.AI_COACH
@@ -588,6 +632,112 @@ const PrimeModuleItem: React.FC<{
             true
           )
         : '';
+
+  // course_module field on loResource (real, exposed by backend).
+  const isTeamActivity = loResource.teamBasedActivity ?? false;
+  // Evaluation Plan link visibility — hasRubric is always present, fetched on demand via getRubricAssessment.
+  const enableEvaluationPlan = loResource.hasRubric ?? false;
+  const canLearnerSeeEvaluationPlan = loResource.canLearnerSeeEvaluationPlan ?? false;
+  const canViewEvaluationPlan = isEnrolled && enableEvaluationPlan && canLearnerSeeEvaluationPlan;
+  // Evaluation Result label visibility — same hasRubric flag as above.
+  const canSeeEvaluatedRubrics = loResource.hasRubric ?? false;
+  const reviewOutcomeLabel = canSeeEvaluatedRubrics
+    ? GetTranslation('alm.overview.team.evaluationResult', true)
+    : GetTranslation('alm.overview.team.comments', true);
+  const displayFormatLabel = isTeamActivity
+    ? GetTranslation('alm.module.teamActivity', true)
+    : formatLabel;
+  const handleEvaluationPlan = (event?: any) => {
+    event?.stopPropagation();
+    setShowEvaluationPlanDialog(true);
+    setRubricAssessmentError(null);
+    // Always fetches via the dedicated rubric API; skips only if already fetched/mid-flight.
+    if (rubricAssessment || isLoadingRubricAssessment || !getRubricAssessment) {
+      return;
+    }
+    setIsLoadingRubricAssessment(true);
+    getRubricAssessment(training.id, loResource.id, contentLocale.replace('-', '_'))
+      .then(result => {
+        if (result) {
+          setRubricAssessment(result);
+        } else {
+          setRubricAssessmentError(result === undefined ? 'notAvailable' : 'error');
+        }
+      })
+      .finally(() => setIsLoadingRubricAssessment(false));
+  };
+  const closeEvaluationPlanDialog = () => setShowEvaluationPlanDialog(false);
+  const getRubricLocaleText = (textMap: Record<string, string> | undefined): string => {
+    if (!textMap) {
+      return '';
+    }
+    const normalizedLocale = contentLocale.replace('-', '_');
+    return (
+      textMap[normalizedLocale] ??
+      textMap[ENGLISH_LOCALE.replace('-', '_')] ??
+      Object.values(textMap)[0] ??
+      ''
+    );
+  };
+  const handleEvaluationResult = (event?: any) => {
+    event?.stopPropagation();
+    setShowEvaluationResult(true);
+    if (
+      evaluationResult ||
+      isLoadingEvaluationResult ||
+      !getEvaluationResult ||
+      !loResourceGrade?.id
+    ) {
+      return;
+    }
+    setIsLoadingEvaluationResult(true);
+    getEvaluationResult(loResourceGrade.id, contentLocale.replace('-', '_'))
+      .then((result: PrimeEvaluationResultData | null | undefined) => setEvaluationResult(result))
+      .finally(() => setIsLoadingEvaluationResult(false));
+  };
+  const mapToEvaluationResultViewModel = (result: PrimeEvaluationResultData) => {
+    // REJECTED is comments-only. Otherwise derive "was this rubric-graded" from
+    // result.rubricGrades directly (already fetched) rather than canSeeEvaluatedRubrics —
+    // the backend can omit loResource.rubric when canLearnerSeeEvaluationPlan is false
+    // even if a rubric was genuinely used to grade the submission.
+    const isRubricGraded =
+      displaySubmissionState !== REJECTED && (result.rubricGrades?.length ?? 0) > 0;
+    return {
+      submittedBy: result.submittedBy ?? '',
+      // Day-first per this dialog's Figma spec — distinct from GetFormattedDate's
+      // month-first order used elsewhere. submissionDate/reviewDate are epoch seconds.
+      submittedOn: result.submissionDate
+        ? GetFormattedDateDayFirst(new Date(result.submissionDate * 1000).toISOString(), locale)
+        : '',
+      evaluatedOn: result.reviewDate
+        ? GetFormattedDateDayFirst(new Date(result.reviewDate * 1000).toISOString(), locale)
+        : '',
+      parameters: (isRubricGraded ? (result.rubricGrades ?? []) : []).map(grade => ({
+        question: getRubricLocaleText(grade.questionText),
+        // OBJECTIVE grades answer via selectedOptionTitle; SUBJECTIVE ones via reviewerText.
+        answer: grade.selectedOptionTitle
+          ? getRubricLocaleText(grade.selectedOptionTitle)
+          : (grade.reviewerText ?? ''),
+        comments: grade.selectedOptionId != null ? grade.remark : undefined,
+        remarks: grade.selectedOptionId == null ? grade.remark : undefined,
+      })),
+      additionalRemarks: result.remarks,
+      // Approval pill only shows for rubric-based outcomes per Figma — comments-only
+      // outcomes show approval inline on the module row instead. Must use the same
+      // isRubricGraded signal as `parameters` above, not canSeeEvaluatedRubrics, or the
+      // pill can disappear for a genuinely rubric-graded/approved outcome whenever
+      // loResource.rubric is unreliable (see note above).
+      reviewerApprovalEnabled: reviewerApprovalEnabled && isRubricGraded,
+      // Unlike the rubric Q&A/pill above, the score is shown whenever one was actually
+      // assigned, including REJECTED outcomes (e.g. manual scoring) — a rejected
+      // submission can still carry a real score the learner should see.
+      scoringEnabled: enableGradeScoring,
+      // Use the latest score, not the historical highestScore (which can go stale).
+      achievedScore: loResourceGrade?.score,
+      maxScore: loResourceGrade?.maxScore,
+      submissionUrl,
+    };
+  };
 
   const gradeHasPassed = (): boolean => {
     if (!enrollment) {
@@ -607,14 +757,83 @@ const PrimeModuleItem: React.FC<{
   const state = store.getState();
   const [isUploading, setIsUploading] = useState(false);
   const [submissionState, setSubmissionState] = useState(loResource.submissionState);
+  const displaySubmissionState = submissionState || PENDING_SUBMISSION;
+  // Hides submission UI for a team activity until the learner is assigned to a team.
+  const isNotAssignedToTeam = !trainingInstance?.team;
+  const hideTeamSubmission = isTeamActivity && isNotAssignedToTeam;
   const [submissionUrl, setSubmissionUrl] = useState(loResource.submissionUrl);
   const [fileUploadProgress, setFileUploadProgress] = useState(state.fileUpload.uploadProgress);
+  const [showSubmissionDialog, setShowSubmissionDialog] = useState(false);
+  const [showEvaluationResult, setShowEvaluationResult] = useState(false);
+  const [showEvaluationPlanDialog, setShowEvaluationPlanDialog] = useState(false);
+  // Populated only by getRubricAssessment, fetched on dialog open.
+  const [rubricAssessment, setRubricAssessment] = useState<PrimeRubricAssessment | null>(null);
+  const [isLoadingRubricAssessment, setIsLoadingRubricAssessment] = useState(false);
+  // 'notAvailable' = 404 (no rubric), 'error' = any other fetch failure.
+  const [rubricAssessmentError, setRubricAssessmentError] = useState<
+    'notAvailable' | 'error' | null
+  >(null);
+  const [evaluationResult, setEvaluationResult] = useState<
+    PrimeEvaluationResultData | null | undefined
+    // undefined (distinct from the initial/error null) means getEvaluationResult resolved
+    // a 404 — the submission genuinely hasn't been evaluated yet.
+  >(null);
+  const [isLoadingEvaluationResult, setIsLoadingEvaluationResult] = useState(false);
+  // Focus trap + Escape-to-close + scroll lock for the 3 inline team dialogs below are
+  // now handled by ALMDialog itself (each renders through <ALMDialog isOpen ...>).
+  // submissionState already encodes reviewer approval: APPROVED/REJECTED are only
+  // reachable when it was required (public-api's getFileSubmissionState).
+  const reviewerApprovalEnabled =
+    displaySubmissionState === APPROVED || displaySubmissionState === REJECTED;
+  // maxScore > 0 signals scoring was enabled for the module (0 when scoring is off).
+  const enableGradeScoring = (loResourceGrade?.maxScore ?? 0) > 0;
 
   const inputRef = useRef<null | HTMLInputElement>(null);
   const autoPlayTriggered = useRef(false);
-  const startFileUpload = (event: any) => {
+  const [hasModulePopupOpened, setHasModulePopupOpened] = useState(false);
+
+  // Set only when the popup really opened, and kept after it closes: progress is reported out of band.
+  useEffect(() => {
+    const onPopupOpened = (event: Event) => {
+      const { moduleId, preview } = (event as CustomEvent).detail || {};
+      if (moduleId === loResource.id && !preview) {
+        setHasModulePopupOpened(true);
+      }
+    };
+    document.addEventListener(PrimeEvent.MODULE_POPUP_OPENED, onPopupOpened);
+    return () => document.removeEventListener(PrimeEvent.MODULE_POPUP_OPENED, onPopupOpened);
+  }, [loResource.id]);
+  const startFileUpload = (event?: any) => {
     event?.stopPropagation();
     (inputRef?.current as HTMLInputElement)?.click();
+  };
+
+  const openSubmissionDialog = (event?: any) => {
+    event?.stopPropagation();
+    setShowSubmissionDialog(true);
+  };
+  const closeSubmissionDialog = () => setShowSubmissionDialog(false);
+  // Whether the learner/team can still change their submission — same upload-window
+  // gating the normal (non-team) upload button already respects. showUpload/
+  // enableUploadButton are declared further down this component, so this stays a function
+  // (not a const boolean computed here) purely to avoid a use-before-declaration error —
+  // it's still one shared definition reused by the button's className/disabled state and
+  // the handler below, instead of three separately-typed-out copies of the same condition.
+  const canChangeSubmission = () => showUpload(isClassroomOrVC) && enableUploadButton();
+  const handleChangeSubmission = () => {
+    setShowSubmissionDialog(false);
+    if (!canChangeSubmission()) {
+      return;
+    }
+    startFileUpload(); // opens the OS file browser to replace the submission
+  };
+  const handleDownloadSubmission = () => {
+    setShowSubmissionDialog(false);
+    // submissionUrl is learner/teammate-supplied and unsanitized — restrict window.open to http(s).
+    const safeSubmissionUrl = safeHttpUrl(submissionUrl);
+    if (safeSubmissionUrl) {
+      window.open(safeSubmissionUrl, '_blank', 'noopener,noreferrer');
+    }
   };
 
   const updateFileUpdateProgress = () => {
@@ -641,11 +860,20 @@ const PrimeModuleItem: React.FC<{
       inputElement!.files!.item(0)!.name,
       inputElement!.files!.item(0)!
     );
-    let blFileUrl =
-      (await updateFileSubmissionUrl(fileUrl, training.id, trainingInstance.id, loResource.id)) ||
-      '';
+    // Backend may skip PENDING_APPROVAL (e.g. straight to COMPLETED) — capture the real state.
+    let realSubmissionState: string | undefined;
+    const blFileUrl =
+      (await updateFileSubmissionUrl(
+        fileUrl,
+        training.id,
+        trainingInstance.id,
+        loResource.id,
+        state => {
+          realSubmissionState = state;
+        }
+      )) || '';
     if (blFileUrl.length > 0) {
-      setSubmissionState('PENDING_APPROVAL');
+      setSubmissionState(realSubmissionState ?? PENDING_APPROVAL);
       setSubmissionUrl(blFileUrl);
     }
     clearInterval(progressCheck);
@@ -658,31 +886,27 @@ const PrimeModuleItem: React.FC<{
     setIsUploading(false);
   };
 
-  const getSubmissionFileName = (url: string) => {
-    let fileUrl = url;
-    let fileNameToReturn = '';
-    if (fileUrl) {
-      let dummyUrl = new URL(fileUrl);
-      fileUrl = `${dummyUrl.origin}${dummyUrl.pathname}`;
-      // Extract filename from the URL
-      let fileNameWithExtension = decodeURI(fileUrl).substring(fileUrl.lastIndexOf('/') + 1);
-      if (fileNameWithExtension.length <= 15) {
-        return fileNameWithExtension;
-      }
-      let lastDotIndex = fileNameWithExtension.lastIndexOf('.');
-      let fileName = fileNameWithExtension.substring(0, lastDotIndex);
-      let extension = fileNameWithExtension.substring(lastDotIndex - 1);
-      // Trim filename to 15 characters
-      let trimmedFilename = fileName.substring(0, 15);
-      // Concatenate trimmed filename and extension
-      fileNameToReturn = trimmedFilename + '...' + extension;
-    }
-    return fileNameToReturn;
+  const showFileSubmission = () => {
+    // submissionEnabled is confirmed reliable for team-based modules too, per public-api's
+    // LOResourceTeamSubmissionFunctionalTest.
+    return isEnrolled && canPlay && loResource.submissionEnabled;
   };
 
-  const showFileSubmission = () => {
-    return isEnrolled && loResource.submissionEnabled && canPlay;
-  };
+  // A completed + passed classroom/VC module with no in-app player is inert:
+  // mark it disabled AND gate the handlers (see render) so aria-disabled matches
+  // a genuinely non-interactive control (WCAG 4.1.2, CPRIME-104856). Narrow on
+  // purpose (completed && hasPassed, not canPlay) so the guest/locked/prereq
+  // handler branches never overlap and stay live. Exclude modules that still
+  // expose a live file-submission control (Upload/Change stays operable), which
+  // would otherwise be greyed out under a disabled affordance.
+  const isModuleActionInert: boolean = Boolean(
+    isClassroomOrVC &&
+    !isRootLoUnenrolled &&
+    !hasPendingPrerequisites &&
+    loResourceGrade.completed &&
+    loResourceGrade.hasPassed &&
+    !showFileSubmission()
+  );
 
   const checklistStatusCheck = (status: string) => {
     return (
@@ -727,8 +951,168 @@ const PrimeModuleItem: React.FC<{
       </>
     );
   };
+  // Hidden file input for team resubmission (Change submission).
+  const getTeamFileInput = () => (
+    <input
+      type="file"
+      id={inputElementId}
+      className={styles.uploadFileSubmission}
+      onChange={(event: any) => fileSelected(event)}
+      onClick={(event: any) => stopClickPropagation(event)}
+      ref={inputRef}
+      data-automationid={`${name}-upload-file-input`}
+    />
+  );
+
+  const getEvaluationResultDialogEl = () => {
+    if (!showEvaluationResult) {
+      return null;
+    }
+    return (
+      <PrimeEvaluationResultDialog
+        result={evaluationResult ? mapToEvaluationResultViewModel(evaluationResult) : undefined}
+        isLoading={isLoadingEvaluationResult}
+        errorMessage={GetTranslation(
+          evaluationResult === undefined
+            ? 'alm.overview.team.notYetEvaluated'
+            : 'alm.error.message',
+          true
+        )}
+        onClose={() => setShowEvaluationResult(false)}
+        onDownload={handleDownloadSubmission}
+      />
+    );
+  };
+
+  // "Submission details" dialog (View/Change Submission).
+  const getSubmissionDetailsDialog = () =>
+    showSubmissionDialog ? (
+      <ALMDialog
+        isOpen
+        onClose={closeSubmissionDialog}
+        unstyled
+        overlayClassName={styles.submissionDialogOverlay}
+        className={styles.submissionDialog}
+        ariaLabel={GetTranslation('alm.overview.team.submissionDetails.title', true)}
+        automationId={`${name}-submission-dialog`}
+      >
+        {/* Bottom-sheet drag handle — mobile only (hidden on desktop/tablet via CSS). */}
+        <div className={styles.submissionDialogHandle} aria-hidden="true" />
+        <button
+          className={styles.submissionDialogClose}
+          aria-label={GetTranslation('alm.overview.cancel', true)}
+          data-automationid={`${name}-submission-dialog-close`}
+          onClick={closeSubmissionDialog}
+        >
+          <CROSS_ICON />
+        </button>
+        <div className={styles.submissionDialogHeaderBody}>
+          <div className={styles.submissionDialogHeader}>
+            <span className={styles.submissionDialogTitle}>
+              {GetTranslation('alm.overview.team.submissionDetails.title', true)}
+            </span>
+          </div>
+          <div className={styles.submissionDialogBody}>
+            {GetTranslation(
+              isTeamActivity
+                ? 'alm.overview.team.submissionDetails.body'
+                : 'alm.overview.submissionDetails.body',
+              true
+            )}
+          </div>
+        </div>
+        {/* Divider between the body copy and the actions — mobile only. */}
+        <hr className={styles.submissionDialogDivider} />
+        {/* Desktop/tablet order: Change submission (left) • Cancel, Download (right).
+            Mobile order (via CSS `order`, see the max-width:449px block below):
+            Download submission, Change Submission, Cancel — each full-width/centered. */}
+        <div className={styles.submissionDialogFooter}>
+          <button
+            className={`${styles.submissionDialogChangeLink} ${
+              !canChangeSubmission() ? styles.clickDisabled : ''
+            }`}
+            data-automationid={`${name}-change-submission`}
+            onClick={handleChangeSubmission}
+            disabled={!canChangeSubmission()}
+          >
+            {GetTranslation('alm.overview.team.changeSubmission', true)}
+          </button>
+          <div className={styles.submissionDialogActions}>
+            <button
+              className={`almButton secondary ${styles.submissionDialogCancelButton}`}
+              data-automationid={`${name}-cancel-submission`}
+              onClick={closeSubmissionDialog}
+            >
+              {GetTranslation('alm.overview.cancel', true)}
+            </button>
+            <button
+              className={`almButton primary ${styles.submissionDialogDownloadButton}`}
+              data-automationid={`${name}-download-submission`}
+              onClick={handleDownloadSubmission}
+            >
+              {GetTranslation('alm.overview.team.downloadSubmission', true)}
+            </button>
+          </div>
+        </div>
+      </ALMDialog>
+    ) : null;
+
+  const getEvaluationPlanDialog = () =>
+    showEvaluationPlanDialog ? (
+      <ALMDialog
+        isOpen
+        onClose={closeEvaluationPlanDialog}
+        unstyled
+        overlayClassName={styles.evalPlanOverlay}
+        className={styles.evalPlanDialog}
+        ariaLabel={GetTranslation('alm.overview.team.evaluationPlanTitle', true)}
+        automationId={`${name}-evaluation-plan-dialog`}
+      >
+        {/* Bottom-sheet drag handle — mobile only (hidden on desktop/tablet via CSS). */}
+        <div className={styles.evalPlanHandle} aria-hidden="true" />
+        <div className={styles.evalPlanHeader}>
+          <span className={styles.evalPlanTitle}>
+            {GetTranslation('alm.overview.team.evaluationPlanTitle', true)}
+          </span>
+          <button
+            className={styles.evalPlanClose}
+            aria-label={GetTranslation('alm.overview.cancel', true)}
+            data-automationid={`${name}-evaluation-plan-close`}
+            onClick={closeEvaluationPlanDialog}
+          >
+            <CROSS_ICON />
+          </button>
+        </div>
+        <div className={styles.evalPlanBody}>
+          <div className={styles.evalPlanCriteriaHeading}>
+            {GetTranslation('alm.overview.team.assessmentCriteria', true)}
+          </div>
+          {/* aria-live="polite" so screen readers announce the Loading -> criteria
+              list/error/empty-state swap even though focus is already inside the
+              dialog and doesn't move when the fetch settles. */}
+          <div aria-live="polite">
+            {isLoadingRubricAssessment ? (
+              <div>{GetTranslation('alm.loading.label', true)}</div>
+            ) : rubricAssessmentError === 'error' ? (
+              <div>{GetTranslation('alm.error.message', true)}</div>
+            ) : (rubricAssessment?.rubricDetails?.rubricQuestions?.length ?? 0) === 0 ? (
+              // Covers both an explicit "not available" (404) failure and a real
+              // response that simply came back with no questions — either way, an
+              // empty <ol> with no explanation looks broken to the learner.
+              <div>{GetTranslation('alm.overview.team.noCriteriaAvailable', true)}</div>
+            ) : (
+              <ol className={styles.evalPlanCriteriaList}>
+                {rubricAssessment?.rubricDetails?.rubricQuestions.map(question => (
+                  <li key={question.questionId}>{getRubricLocaleText(question.questionText)}</li>
+                ))}
+              </ol>
+            )}
+          </div>
+        </div>
+      </ALMDialog>
+    ) : null;
+
   const getFileUploadSection = (hasSession: Boolean, state: String) => {
-    const allowFileUpdate = true;
     let fileNotAccessibleHtml = <></>;
     if (loResource.isExpiredSubmission) {
       fileNotAccessibleHtml = (
@@ -760,86 +1144,121 @@ const PrimeModuleItem: React.FC<{
         </>
       );
     }
+    // Shared by REJECTED/APPROVED/COMPLETED: all three show the "Evaluated" label
+    // (optionally with a colored suffix) and an evaluation-result button + dialog.
+    const renderEvaluatedRow = (
+      automationSuffix: string,
+      suffix: React.ReactNode,
+      buttonLabel: string
+    ) => (
+      <>
+        <span className={`${styles.fileSubmissionContainer} ${styles.teamNoSubmissionLabel}`}>
+          <span data-automationid={`${name}-${automationSuffix}`}>
+            <span className={styles.fileEvaluatedLabel}>
+              {GetTranslation('alm.overview.team.evaluated', true)}
+            </span>
+            {suffix}
+          </span>
+
+          {fileNotAccessibleHtml}
+        </span>
+        {getSeparatorDot()}
+        <button
+          className={`${styles.uploadButton} ${styles.link} ${styles.teamUploadButton}`}
+          data-automationid={`${name}-evaluation-result`}
+          onClick={handleEvaluationResult}
+        >
+          {buttonLabel}
+        </button>
+        {getEvaluationResultDialogEl()}
+      </>
+    );
     switch (state) {
       case REJECTED:
         return (
           <>
-            <span className={styles.fileSubmissionContainer}>
-              <span
-                className={styles.fileRejected}
-                data-automationid={`${name}-submission-rejected`}
-              >
-                {formatMessage({
-                  id: 'alm.overview.rejected.label',
-                  defaultMessage: 'Submission Rejected',
-                })}
-                {' : '}
-              </span>
-
-              {fileNotAccessibleHtml}
-            </span>
-            {getUploadedFileSection(hasSession, allowFileUpdate)}
+            {renderEvaluatedRow(
+              'submission-rejected',
+              <>
+                {' '}
+                <span className={styles.fileRejected}>
+                  {GetTranslation('alm.overview.team.submissionRejectedInline', true)}
+                </span>
+              </>,
+              GetTranslation('alm.overview.team.comments', true)
+            )}
+            {getSeparatorDot()}
+            <button
+              className={`${styles.uploadButton} ${styles.link} ${styles.teamUploadButton}`}
+              data-automationid={`${name}-view-change-submission`}
+              onClick={openSubmissionDialog}
+            >
+              {GetTranslation('alm.overview.team.viewChangeSubmission', true)}
+            </button>
+            {getTeamFileInput()}
+            {getSubmissionDetailsDialog()}
           </>
         );
 
       case PENDING_APPROVAL:
         return (
           <>
-            <span className={styles.fileSubmissionContainer}>
+            <span className={`${styles.fileSubmissionContainer} ${styles.teamNoSubmissionLabel}`}>
               <span
                 className={styles.fileAwaitingApproval}
                 data-automationid={`${name}-submission-awaiting-approval`}
               >
-                {formatMessage({
-                  id: 'alm.overview.submissionAwaitingApproval.label',
-                  defaultMessage: 'Submission Awaiting Approval',
-                })}
-                {' : '}
+                {GetTranslation('alm.overview.team.reviewPending', true)}
               </span>
 
               {fileNotAccessibleHtml}
             </span>
-            {getUploadedFileSection(hasSession, allowFileUpdate)}
+            {getSeparatorDot()}
+            <button
+              className={`${styles.uploadButton} ${styles.link} ${styles.teamUploadButton}`}
+              data-automationid={`${name}-view-change-submission`}
+              onClick={openSubmissionDialog}
+            >
+              {GetTranslation('alm.overview.team.viewChangeSubmission', true)}
+            </button>
+            {getTeamFileInput()}
+            {getSubmissionDetailsDialog()}
           </>
         );
       case APPROVED:
-        return (
+        // APPROVED is only ever reached when reviewer approval was required, so the
+        // colored suffix always shows alongside the plain "Evaluated" label.
+        return renderEvaluatedRow(
+          'submission-approved',
           <>
-            <span className={styles.fileSubmissionContainer}>
-              <span
-                className={styles.fileApproved}
-                data-automationid={`${name}-submission-approved`}
-              >
-                {formatMessage({
-                  id: 'alm.overview.approved.label',
-                  defaultMessage: 'Submission Approved',
-                })}
-                {submissionUrl ? ' : ' : ''}
-              </span>
-
-              {fileNotAccessibleHtml}
+            {' '}
+            <span className={styles.fileApproved}>
+              {GetTranslation('alm.overview.team.submissionApprovedInline', true)}
             </span>
-            {getUploadedFileSection(hasSession, !allowFileUpdate)}
-          </>
+          </>,
+          reviewOutcomeLabel
         );
+      case COMPLETED:
+        // No reviewer approval required — COMPLETED skips APPROVED/REJECTED entirely.
+        return renderEvaluatedRow('submission-evaluated', null, reviewOutcomeLabel);
       case PENDING_SUBMISSION:
       default:
-        return (
-          <>
-            <span
-              className={`${styles.fileSubmissionContainer} ${styles.fileAwaitingApproval}`}
-              data-automationid={`${name}-file-submission`}
-            >
-              {formatMessage({
-                id: 'alm.overview.submissionPending.label',
-                defaultMessage: 'Submission Pending',
-              })}
-            </span>
-            {getUploadFileSection(hasSession)}
-          </>
-        );
+        return renderDefaultSubmissionSection(hasSession);
     }
   };
+
+  const renderDefaultSubmissionSection = (hasSession: Boolean) => (
+    <>
+      <span
+        className={`${styles.fileSubmissionContainer} ${styles.fileAwaitingApproval} ${styles.teamNoSubmissionLabel}`}
+        data-automationid={`${name}-file-submission`}
+      >
+        {GetTranslation('alm.overview.team.noSubmissions', true)}
+      </span>
+      {getSeparatorDot()}
+      {getUploadFileSection(hasSession)}
+    </>
+  );
 
   const showUpload = (hasSession: Boolean) => {
     if (hasSession) {
@@ -858,26 +1277,18 @@ const PrimeModuleItem: React.FC<{
     );
   };
 
-  const getUploadFileSection = (hasSession: Boolean, state?: String) => {
+  const getUploadFileSection = (hasSession: Boolean) => {
     const isUploadEnabled = enableUploadButton();
     return (
       showUpload(hasSession) && (
         <span>
           <button
             onClick={startFileUpload}
-            className={`${styles.uploadButton} ${styles.link} ${!isUploadEnabled ? styles.clickDisabled : ''}`}
+            className={`${styles.uploadButton} ${styles.link} ${styles.teamUploadButton} ${!isUploadEnabled ? styles.clickDisabled : ''}`}
             data-automationid={`${name}-upload-button`}
             disabled={!isUploadEnabled as boolean}
           >
-            {state === CHANGE
-              ? formatMessage({
-                  id: 'alm.module.change',
-                  defaultMessage: 'Change',
-                })
-              : formatMessage({
-                  id: 'alm.overview.module.uploadFile',
-                  defaultMessage: 'Upload File',
-                })}
+            {GetTranslation('alm.module.upload', true)}
           </button>
           <input
             type="file"
@@ -890,26 +1301,6 @@ const PrimeModuleItem: React.FC<{
           />
         </span>
       )
-    );
-  };
-
-  const getUploadedFileSection = (hasSession: Boolean, changeAllowed: Boolean) => {
-    return (
-      <>
-        <div>
-          <a
-            className={styles.submissionLink}
-            href={submissionUrl}
-            target="_blank"
-            rel="noreferrer"
-            onClick={(event: any) => stopClickPropagation(event)}
-            data-automationid={`${name}-submission-url`}
-          >
-            {getSubmissionFileName(submissionUrl)}
-          </a>
-          {changeAllowed && getUploadFileSection(hasSession, CHANGE)}
-        </div>
-      </>
     );
   };
 
@@ -966,8 +1357,20 @@ const PrimeModuleItem: React.FC<{
     const isCourse = !(isPartOfLP || isPartOfCertification);
     const isNotEnrolled = isCourse ? !isEnrolled : !isParentFlexLP && !isRootLOEnrolled;
 
-    if (getALMConfig().guest) {
-      navigateToLoggedInLO();
+    if (!isPrimeUserLoggedIn) {
+      if (isModulePreviewAble) {
+        const isInstanceRoute = /\/(?:instance|trainingInstanceId)\//.test(
+          window.location.pathname
+        );
+        getALMObject().navigateToModulePage(
+          training.id,
+          loResource.id,
+          isInstanceRoute ? trainingInstance.id : undefined,
+          isPartOfLP || isPartOfCertification ? childLpId : undefined
+        );
+      } else {
+        navigateToLoggedInLO();
+      }
       return;
     }
 
@@ -999,7 +1402,10 @@ const PrimeModuleItem: React.FC<{
       loResource.learnerAttemptInfo &&
       moduleLockedBetweenAttempt();
 
-    const canLaunch = (allowLaunch && !isLockedBetweenAttempts) || loResourceGrade.completed;
+    const canLaunch =
+      (allowLaunch && !isLockedBetweenAttempts) ||
+      (loResourceGrade.completed &&
+        (multipleAttempt?.attemptEndCriteria !== COMPLETION || !isLockedBetweenAttempts));
     if (canLaunch) {
       itemClickHandler(event, false, isAutoPlay);
     } else {
@@ -1050,16 +1456,15 @@ const PrimeModuleItem: React.FC<{
     };
   }, []);
 
-  if (loResource.learnerAttemptInfo) {
-    if (attemptsDone < loResource.learnerAttemptInfo.attemptsFinishedCount && !gradeHasPassed()) {
-      if (timeBetweenAttempts) {
-        setTimeBetweenAttemptEnabled(true);
-      }
-    }
-  }
+  function moduleLockedBetweenAttempt() {
+    // Starting an attempt also updates lastAttemptEndTime; it is not completion evidence.
+    const isCompletionAttemptInProgress =
+      multipleAttempt?.attemptEndCriteria === COMPLETION &&
+      (learnerAttemptInfo?.currentAttemptNumber || 0) >
+        (learnerAttemptInfo?.attemptsFinishedCount || 0) &&
+      !learnerAttemptInfo?.currentAttemptEndTime;
 
-  const moduleLockedBetweenAttempt = () => {
-    if (timeBetweenAttempts === 0 || !timeBetweenAttempts) {
+    if (!timeBetweenAttempts || isCompletionAttemptInProgress) {
       return false;
     }
     const lastAttemptEndTime =
@@ -1074,7 +1479,7 @@ const PrimeModuleItem: React.FC<{
     const now = new Date().getTime();
 
     return now < attemptStartTime;
-  };
+  }
 
   const reattemptHandler = (event: any) => {
     event.stopPropagation();
@@ -1301,9 +1706,10 @@ const PrimeModuleItem: React.FC<{
   };
 
   const showLtiBanner =
-    resource.contentType === CONTENT_TYPES.LTI &&
-    !!loResourceGrade.dateStarted &&
-    !loResourceGrade.hasPassed;
+    (hasModulePopupOpened && !loResourceGrade.hasPassed) ||
+    (resource.contentType === CONTENT_TYPES.LTI &&
+      !!loResourceGrade.dateStarted &&
+      !loResourceGrade.hasPassed);
   return (
     <>
       <div
@@ -1313,12 +1719,19 @@ const PrimeModuleItem: React.FC<{
         data-automationid={`${name}-module-container`}
       >
         <div
-          className={`${styles.headerContainer} ${isModuleNotClickable ? '' : styles.cursor}`}
+          className={`${styles.headerContainer} ${isModuleNotClickable ? '' : styles.cursor} ${
+            isModuleActionInert ? styles.moduleActionInert : ''
+          }`}
           tabIndex={0}
           data-test={loResource.id}
+          // Handlers stay attached; for an inert (completed+passed classroom/VC)
+          // module resourceClickHandler is already a no-op, so aria-disabled is
+          // used purely as the "unavailable" announcement (WCAG 4.1.2, 104856)
+          // without leaving a focusable control that has no handler at all.
           onClick={resourceClickHandler}
           onKeyDown={keyDownHandler}
           role="button"
+          aria-disabled={isModuleActionInert || undefined}
           data-automationid={`${name}-module-header`}
           aria-describedby={
             loResource.timeSlot ? `${ACCESS_LIMIT_ID_PREFIX}-${loResource.id}` : undefined
@@ -1327,7 +1740,6 @@ const PrimeModuleItem: React.FC<{
           <div className={isMobileScreen ? styles.moduleIconContainer : ''}>
             <div
               className={styles.icon}
-              aria-hidden="true"
               data-automationid={`${name}-module-icon`}
               title={moduleIconTitle}
             >
@@ -1339,9 +1751,12 @@ const PrimeModuleItem: React.FC<{
                 ''
               )}
               {moduleIcon}
-
               {isModuleCompletedAndPassed() && isParentEnrollmentValid ? (
-                <span className={styles.modulePassed}>
+                <span
+                  className={styles.modulePassed}
+                  role="img"
+                  aria-label={GetTranslation('alm.mqa.moduleCompletes', true)}
+                >
                   <CheckmarkCircle aria-hidden="true" />
                 </span>
               ) : isModuleLocked ? (
@@ -1357,12 +1772,27 @@ const PrimeModuleItem: React.FC<{
             <div className={styles.titleContainer}>
               <div className={styles.titleLeft}>
                 <span
-                  className={styles.title}
+                  className={`${styles.title} ${
+                    !isPrimeUserLoggedIn && isModulePreviewAble ? styles.link : ''
+                  }`}
                   data-automationid={`${name}-module-title`}
                   title={name}
                 >
                   <span aria-label={moduleTypeAriaLabel}></span>
-                  {name} {showPreWorkLabel ? GetTranslation('alm.module.prework', true) : ''}
+                  <span className={styles.titleText}>
+                    {name} {showPreWorkLabel ? GetTranslation('alm.module.prework', true) : ''}
+                  </span>
+                  {launchMode === 'POPUP' && (
+                    <span
+                      className={styles.popupIcon}
+                      role="img"
+                      aria-label={opensInNewWindowLabel}
+                      title={opensInNewWindowLabel}
+                      data-automationid={`${name}-opens-in-popup`}
+                    >
+                      <LinkOut aria-hidden="true" />
+                    </span>
+                  )}
                 </span>
 
                 {isModulePreviewAble && (
@@ -1387,19 +1817,53 @@ const PrimeModuleItem: React.FC<{
                 </span>
               )}
             </div>
-            <div className={styles.resourceAndDuration}>
+            <div
+              className={`${styles.resourceAndDuration} ${
+                isTeamActivity ? styles.teamActivityMetaRow : ''
+              }`}
+            >
               <div className={styles.resourceAndDurationContent}>
-                <span className={styles.resourceType} data-automationid={`${name}-resource-type`}>
-                  <span className={styles.moduleFormat} title={formatLabel}>
-                    {formatLabel}
+                <span
+                  className={`${styles.resourceType} ${
+                    isTeamActivity ? styles.teamResourceType : ''
+                  }`}
+                  data-automationid={`${name}-resource-type`}
+                >
+                  <span className={styles.moduleFormat} title={displayFormatLabel}>
+                    {displayFormatLabel}
                   </span>
+                  {resource.contentType === CONTENT_TYPES.AI_COACH &&
+                    (previewAnalysisLaunchUrl || loResource.analysisDownloadUrl) &&
+                    enrollment && (
+                      <>
+                        {getSeparatorDot()}
+                        <ALMSessionAnalysisLink
+                          analysisLaunchUrl={previewAnalysisLaunchUrl}
+                          analysisDownloadUrl={loResource.analysisDownloadUrl}
+                          heading={name}
+                          className={styles.sessionAnalysisLink}
+                        />
+                      </>
+                    )}
+                  {canViewEvaluationPlan && (
+                    <>
+                      <button
+                        className={styles.evaluationPlanLink}
+                        data-automationid={`${name}-evaluation-plan`}
+                        onClick={handleEvaluationPlan}
+                      >
+                        {GetTranslation('alm.module.evaluationPlan', true)}
+                      </button>
+                      {getEvaluationPlanDialog()}
+                    </>
+                  )}
                   {isParentEnrollmentValid && (
                     <>
-                      {!isUploading && showFileSubmission() && (
+                      {!isUploading && showFileSubmission() && !hideTeamSubmission && (
                         <>
                           {getSeparatorDot()}
                           <div className={styles.fileSubmissionParent}>
-                            {getFileUploadSection(isClassroomOrVC, submissionState)}
+                            {getFileUploadSection(isClassroomOrVC, displaySubmissionState)}
                           </div>
                         </>
                       )}
@@ -1483,7 +1947,7 @@ const PrimeModuleItem: React.FC<{
                   })}
                   onClick={cancelClickHandler}
                 >
-                  {SOCIAL_CANCEL_SVG()}
+                  {<SOCIAL_CANCEL_SVG />}
                 </button>
               </div>
             )}
@@ -1567,7 +2031,7 @@ const getDescriptionTemplate = (
   if (isClassroomOrVC && !hasSessionDetails) {
     return (
       <div className={`${styles.noSessionDetails} ${styles.moduleDescription}`}>
-        {ERROR_ICON_SVG()}
+        {<ERROR_ICON_SVG />}
         {formatMessage({
           id: 'alm.module.session.detail',
           defaultMessage: 'No session details have been updated',
@@ -1617,9 +2081,7 @@ const getSessionsTemplate = (
   if (!isClassroomOrVC || (isClassroomOrVC && !hasSessionDetails)) {
     return '';
   }
-  const instructorNames = resource.instructorNames?.length
-    ? resource.instructorNames.join(', ')
-    : formatMessage({ id: 'alm.notAvailable' }, { defaultMessage: 'Not Available' });
+  const instructorNames: string[] = resource.instructorNames || [];
 
   const getSessionMetaDataIcon = (iconSvg: JSX.Element, automationid: string) => {
     return (
@@ -1687,7 +2149,7 @@ const getSessionsTemplate = (
   return (
     <div className={styles.metaDataContainer}>
       <div className={metadataClass} data-automationid={`${moduleName}-date`}>
-        {getSessionMetaDataIcon(CALENDAR_SVG(), `${moduleName}-dateAndTime-icon`)}
+        {getSessionMetaDataIcon(<CALENDAR_SVG />, `${moduleName}-dateAndTime-icon`)}
         <div className={styles.details}>
           <span className={styles.detailsHeader} data-automationid={`${moduleName}-date-header`}>
             {GetTranslation('alm.overview.session.date.header')}
@@ -1704,7 +2166,7 @@ const getSessionsTemplate = (
         </div>
       </div>
       <div className={metadataClass} data-automationid={`${moduleName}-duration`}>
-        {getSessionMetaDataIcon(CLOCK_SVG(), `${moduleName}-duration-icon`)}
+        {getSessionMetaDataIcon(<CLOCK_SVG />, `${moduleName}-duration-icon`)}
         <div className={styles.details}>
           <span
             className={styles.detailsHeader}
@@ -1733,7 +2195,7 @@ const getSessionsTemplate = (
       )}
       {showSeatLimit && (
         <div className={metadataClass} data-automationid={`${moduleName}-seat-limit`}>
-          {getSessionMetaDataIcon(SEATS_SVG(), `${moduleName}-seatLimit-icon`)}
+          {getSessionMetaDataIcon(<SEATS_SVG />, `${moduleName}-seatLimit-icon`)}
           <div className={styles.details}>
             <span
               className={styles.detailsHeader}
@@ -1747,7 +2209,7 @@ const getSessionsTemplate = (
       )}
       {!showSeatLimit && isClassroomOrVC && (
         <div className={metadataClass} data-automationid={`${moduleName}-seat-limit`}>
-          {getSessionMetaDataIcon(SEATS_SVG(), `${moduleName}-seatLimit-icon`)}
+          {getSessionMetaDataIcon(<SEATS_SVG />, `${moduleName}-seatLimit-icon`)}
           <div className={styles.details}>
             <span
               className={styles.detailsHeader}
@@ -1762,7 +2224,7 @@ const getSessionsTemplate = (
         </div>
       )}
       <div className={metadataClass} data-automationid={`${moduleName}-instructor`}>
-        {getSessionMetaDataIcon(INSTRUCTOR_SVG(), `${moduleName}-instructor-icon`)}
+        {getSessionMetaDataIcon(<INSTRUCTOR_SVG />, `${moduleName}-instructor-icon`)}
         <div className={styles.details}>
           <span
             className={styles.detailsHeader}
@@ -1770,7 +2232,18 @@ const getSessionsTemplate = (
           >
             {GetTranslation('alm.overview.session.instructor.header')}
           </span>
-          <span data-automationid={`${moduleName}-instructor`}>{instructorNames}</span>
+          <span className={styles.instructorNames} data-automationid={`${moduleName}-instructor`}>
+            {instructorNames.length
+              ? instructorNames.map((name, index) => (
+                  <span key={`${name}-${index}`} className={styles.instructorNameRow}>
+                    <span className={styles.instructorName} title={name}>
+                      {name}
+                    </span>
+                    {index < instructorNames.length - 1 && <span>,</span>}
+                  </span>
+                ))
+              : formatMessage({ id: 'alm.notAvailable' }, { defaultMessage: 'Not Available' })}
+          </span>
         </div>
       </div>
       {isVC && (isEnrolled || isParentFlexLP) && (
@@ -1778,7 +2251,7 @@ const getSessionsTemplate = (
           {sessionRecordingInfo?.length > 0 && (
             <>
               <div className={metadataClass} data-automationid={`${moduleName}-recordings`}>
-                {getSessionMetaDataIcon(MOVIE_CAMERA_SVG(), `${moduleName}-recordings-icon`)}
+                {getSessionMetaDataIcon(<MOVIE_CAMERA_SVG />, `${moduleName}-recordings-icon`)}
                 <div className={styles.details}>
                   <span
                     className={styles.detailsHeader}
@@ -1828,7 +2301,7 @@ const getSessionsTemplate = (
               </div>
               {showSessionTranscript() && (
                 <div className={metadataClass} data-automationid={`${moduleName}-transcript`}>
-                  {getSessionMetaDataIcon(TRANSCRIPT_SVG(), `${moduleName}-transcript-icon`)}
+                  {getSessionMetaDataIcon(<TRANSCRIPT_SVG />, `${moduleName}-transcript-icon`)}
                   <div className={styles.details}>
                     <span
                       className={styles.detailsHeader}
@@ -1868,7 +2341,7 @@ const getSessionsTemplate = (
           )}
           {showVcLink(resource) && (
             <div className={styles.metadata} data-automationid={`${moduleName}-vc-link-container`}>
-              {getSessionMetaDataIcon(LINK_SVG(), `${moduleName}-url-icon`)}
+              {getSessionMetaDataIcon(<LINK_SVG />, `${moduleName}-url-icon`)}
               <div className={styles.details}>
                 <span
                   className={styles.detailsHeader}
@@ -1896,7 +2369,7 @@ const getSessionsTemplate = (
       )}
       {resource.room && (
         <div className={styles.metadata} data-automationid={`${moduleName}-room-details`}>
-          {getSessionMetaDataIcon(VENUE_SVG(), `${moduleName}-location-icon`)}
+          {getSessionMetaDataIcon(<VENUE_SVG />, `${moduleName}-location-icon`)}
           <div className={styles.details}>
             <span
               className={styles.detailsHeader}
@@ -1939,7 +2412,7 @@ const getSessionsTemplate = (
       )}
       {!resource.room && (
         <div className={styles.metadata} data-automationid={`${moduleName}-room-details`}>
-          {getSessionMetaDataIcon(VENUE_SVG(), `${moduleName}-location-icon`)}
+          {getSessionMetaDataIcon(<VENUE_SVG />, `${moduleName}-location-icon`)}
           <div className={styles.details}>
             <span
               className={styles.detailsHeader}

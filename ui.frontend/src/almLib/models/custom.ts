@@ -115,6 +115,21 @@ export interface JNLConfig {
   esBaseUrl: string;
   accountConfig: JNLAccountConfig;
   experienceBuilderConfig: JNLExperienceBuilderConfig;
+  nlPublicContentConfig: JNLPublicContentConfig;
+}
+
+export interface JNLPublicContentConfig {
+  nlContentConsumption: boolean;
+  nlPublicDiscoverability: boolean;
+  nlSearchCrawlers: boolean;
+  nlAiCrawlers: boolean;
+  nlContentIndexing: boolean;
+  nlMetaTitle: string;
+  nlMetaDescription: string;
+  nlAllowLoMetadata: boolean;
+  nlAutogenerateMetadata: boolean;
+  nlEditMetadata: boolean;
+  nlDisableFingerprint: boolean;
 }
 
 export interface JNLAccountConfig {

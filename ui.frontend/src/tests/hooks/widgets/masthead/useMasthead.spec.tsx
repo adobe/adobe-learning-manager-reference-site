@@ -34,24 +34,24 @@ jest.mock('../../../../almLib/utils/jsonAPIAdapter', () => ({
 }));
 
 // Mock all banner image imports
-jest.mock('../../../../almLib/assets/images/masthead/banner_de.png', () => 'banner_de.png');
-jest.mock('../../../../almLib/assets/images/masthead/banner_en.png', () => 'banner_en.png');
-jest.mock('../../../../almLib/assets/images/masthead/banner_es.png', () => 'banner_es.png');
-jest.mock('../../../../almLib/assets/images/masthead/banner_fr.png', () => 'banner_fr.png');
-jest.mock('../../../../almLib/assets/images/masthead/banner_hi.png', () => 'banner_hi.png');
-jest.mock('../../../../almLib/assets/images/masthead/banner_id.png', () => 'banner_id.png');
-jest.mock('../../../../almLib/assets/images/masthead/banner_it.png', () => 'banner_it.png');
-jest.mock('../../../../almLib/assets/images/masthead/banner_ja.png', () => 'banner_ja.png');
-jest.mock('../../../../almLib/assets/images/masthead/banner_ko.png', () => 'banner_ko.png');
-jest.mock('../../../../almLib/assets/images/masthead/banner_nb.png', () => 'banner_nb.png');
-jest.mock('../../../../almLib/assets/images/masthead/banner_nl.png', () => 'banner_nl.png');
-jest.mock('../../../../almLib/assets/images/masthead/banner_pl.png', () => 'banner_pl.png');
-jest.mock('../../../../almLib/assets/images/masthead/banner_pt.png', () => 'banner_pt.png');
-jest.mock('../../../../almLib/assets/images/masthead/banner_ru.png', () => 'banner_ru.png');
-jest.mock('../../../../almLib/assets/images/masthead/banner_sv.png', () => 'banner_sv.png');
-jest.mock('../../../../almLib/assets/images/masthead/banner_tr.png', () => 'banner_tr.png');
-jest.mock('../../../../almLib/assets/images/masthead/banner_zh.png', () => 'banner_zh.png');
-jest.mock('../../../../almLib/assets/images/masthead/banner_ca.png', () => 'banner_ca.png');
+jest.mock('../../../../almLib/assets/images/masthead/banner_de.webp', () => 'banner_de.webp');
+jest.mock('../../../../almLib/assets/images/masthead/banner_en.webp', () => 'banner_en.webp');
+jest.mock('../../../../almLib/assets/images/masthead/banner_es.webp', () => 'banner_es.webp');
+jest.mock('../../../../almLib/assets/images/masthead/banner_fr.webp', () => 'banner_fr.webp');
+jest.mock('../../../../almLib/assets/images/masthead/banner_hi.webp', () => 'banner_hi.webp');
+jest.mock('../../../../almLib/assets/images/masthead/banner_id.webp', () => 'banner_id.webp');
+jest.mock('../../../../almLib/assets/images/masthead/banner_it.webp', () => 'banner_it.webp');
+jest.mock('../../../../almLib/assets/images/masthead/banner_ja.webp', () => 'banner_ja.webp');
+jest.mock('../../../../almLib/assets/images/masthead/banner_ko.webp', () => 'banner_ko.webp');
+jest.mock('../../../../almLib/assets/images/masthead/banner_nb.webp', () => 'banner_nb.webp');
+jest.mock('../../../../almLib/assets/images/masthead/banner_nl.webp', () => 'banner_nl.webp');
+jest.mock('../../../../almLib/assets/images/masthead/banner_pl.webp', () => 'banner_pl.webp');
+jest.mock('../../../../almLib/assets/images/masthead/banner_pt.webp', () => 'banner_pt.webp');
+jest.mock('../../../../almLib/assets/images/masthead/banner_ru.webp', () => 'banner_ru.webp');
+jest.mock('../../../../almLib/assets/images/masthead/banner_sv.webp', () => 'banner_sv.webp');
+jest.mock('../../../../almLib/assets/images/masthead/banner_tr.webp', () => 'banner_tr.webp');
+jest.mock('../../../../almLib/assets/images/masthead/banner_zh.webp', () => 'banner_zh.webp');
+jest.mock('../../../../almLib/assets/images/masthead/banner_ca.webp', () => 'banner_ca.webp');
 
 import { act } from '@testing-library/react';
 import React from 'react';

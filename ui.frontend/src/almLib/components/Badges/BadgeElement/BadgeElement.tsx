@@ -17,7 +17,7 @@ governing permissions and limitations under the License.
 import styles from './BadgeElement.module.css';
 import { GetFormattedDate } from '../../../utils/dateTime';
 import { getALMConfig, getALMObject } from '../../../utils/global';
-import { Checkbox } from '@adobe/react-spectrum';
+import { Checkbox } from '@react-spectrum/checkbox';
 import { useState } from 'react';
 import {
   GetTranslation,

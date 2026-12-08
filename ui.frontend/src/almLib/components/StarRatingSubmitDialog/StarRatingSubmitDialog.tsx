@@ -14,7 +14,8 @@ import styles from './StarRatingSubmitDialog.module.css';
 import { ALMStarRating } from '../ALMRatings';
 import { PrimeLearningObject, PrimeLearningObjectInstance } from '../../models/PrimeModels';
 import { GetTranslation } from '../../utils/translationService';
-import { ADDED_TICK_SVG } from '../../utils/inline_svg';
+
+import { ADDED_TICK_SVG } from '../../utils/icons/AddedTickSvg';
 import { useIntl } from 'react-intl';
 
 interface rating {
@@ -80,7 +81,7 @@ const StarRatingSubmitDialog = (props: rating) => {
       </div>
       {showElement ? (
         <div className={styles.ratingSubmittedSuccessfullyDialog}>
-          <div className={styles.ratingSuccessfullySubmittedSvg}>{ADDED_TICK_SVG()}</div>
+          <div className={styles.ratingSuccessfullySubmittedSvg}>{<ADDED_TICK_SVG />}</div>
           <h3>{GetTranslation('alm.text.ratingSuccess')}</h3>
         </div>
       ) : (

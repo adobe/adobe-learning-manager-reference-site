@@ -46,6 +46,7 @@ jest.mock('@almLib/utils/global', () => ({
     })
   ),
   isAccAltCompletionEnabled: jest.fn(() => false),
+  getAuthKey: jest.fn(() => 'csrf_token=abc123'),
 }));
 
 jest.mock('@almLib/utils/translationService', () => ({
@@ -105,6 +106,7 @@ import {
   areAllMandatoryCoursesCompleted,
   getCertificationProofPendingMessage,
   getAllJobAidsInTraining,
+  getAnalysisIframeUrl,
   getCertificationStatusMessage,
   getCourseToLaunchForFlexLP,
   findSubLoToLaunchForFlexLp,
@@ -144,7 +146,7 @@ import { AlertType } from '@almLib/common/Alert/AlertDialog';
 import APIServiceInstance from '@almLib/common/APIService';
 import { RestAdapter } from '@almLib/utils/restAdapter';
 import { JsonApiParse } from '@almLib/utils/jsonAPIAdapter';
-import { getALMConfig, getALMObject, getALMUser } from '@almLib/utils/global';
+import { getALMConfig, getALMObject, getALMUser, getAuthKey } from '@almLib/utils/global';
 import { GetTranslation, GetTranslationReplaced, getPreferredLocalizedMetadata } from '@almLib/utils/translationService';
 import { GetFormattedDate } from '@almLib/utils/dateTime';
 import { filterLoReourcesBasedOnResourceType, filterTrainingInstance } from '@almLib/utils/hooks';
@@ -199,7 +201,10 @@ describe('utils/lo-utils.ts', () => {
         },
       },
     });
-    
+
+    // Configure getAuthKey mock
+    (getAuthKey as jest.Mock).mockReturnValue('csrf_token=abc123');
+
     // Configure translation mocks
     (GetTranslation as jest.Mock).mockImplementation((key: string) => key);
     (GetTranslationReplaced as jest.Mock).mockImplementation((key: string, value: string) => `${key} ${value}`);
@@ -672,6 +677,17 @@ describe('utils/lo-utils.ts', () => {
       } as any;
       const result = getAllJobAidsInTraining(training);
       expect(result).toHaveLength(2);
+    });
+  });
+
+  describe('getAnalysisIframeUrl', () => {
+    it('appends locale and auth key to the backend-provided url', () => {
+      const result = getAnalysisIframeUrl(
+        'https://test.adobe.com/primeapi/v2/lti/launch/oidcLoginParams/analysis?resourceId=1&entityId=2&entityType=JOB_AID'
+      );
+      expect(result).toBe(
+        'https://test.adobe.com/primeapi/v2/lti/launch/oidcLoginParams/analysis?resourceId=1&entityId=2&entityType=JOB_AID&locale=en-US&csrf_token=abc123'
+      );
     });
   });
 

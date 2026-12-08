@@ -16,7 +16,8 @@ import styles from './PrimeTrainingRelatedLoList.module.css';
 import { PrimeTrainingRelatedLO } from '../PrimeTrainingRelatedLO';
 import { Skill } from '../../../models';
 import { GetTranslation, GetTranslationsReplaced } from '../../../utils/translationService';
-import { CROSS_ICON } from '../../../utils/inline_svg';
+
+import { CROSS_ICON } from '../../../utils/icons/CrossIcon';
 import { PrimeTrainingList } from '../../Catalog/PrimeTrainingList';
 import {
   showEffectivenessIndex,
@@ -136,7 +137,7 @@ const PrimeTrainingRelatedLoList: React.FC<{
                   aria-label={GetTranslation('text.close', true)}
                   role="button"
                 >
-                  {CROSS_ICON()}
+                  {<CROSS_ICON />}
                 </button>
               </div>
               <div className={styles.modalSubHeader}>

@@ -60,6 +60,8 @@ import { createStore } from 'redux';
 import { useSearch } from '@hooks/catalog/useSearch';
 import * as globalUtils from '@utils/global';
 import { RestAdapter } from '@utils/restAdapter';
+import { MOBILE_SCREEN_WIDTH } from '@utils/constants';
+import { UPDATE_SEARCH_TEXT } from '@almStore/actions/catalog/actionTypes';
 
 // Custom renderHook implementation for React Testing Library v9
 function renderHook<T>(hookCallback: () => T, options?: { wrapper?: React.ComponentType<any> }) {
@@ -190,26 +192,6 @@ describe('useSearch', () => {
 
       expect(result.current.query).toBe('react');
     });
-
-    it('should detect mobile screen on mount', () => {
-      global.innerWidth = 500;
-
-      const { result } = renderHook(() => useSearch(), { wrapper });
-
-      expect(typeof result.current.handleSearch).toBe('function');
-      expect(typeof result.current.resetSearch).toBe('function');
-      expect(typeof result.current.getSearchSuggestions).toBe('function');
-    });
-
-    it('should detect desktop screen on mount', () => {
-      global.innerWidth = 1200;
-
-      const { result } = renderHook(() => useSearch(), { wrapper });
-
-      expect(typeof result.current.handleSearch).toBe('function');
-      expect(typeof result.current.resetSearch).toBe('function');
-      expect(typeof result.current.getSearchSuggestions).toBe('function');
-    });
   });
 
   // ==========================================
@@ -228,6 +210,55 @@ describe('useSearch', () => {
         searchText: 'test query',
         autoCorrectMode: true,
       });
+    });
+
+    it('should dispatch updateSearchText with the query and autoCorrectMode', () => {
+      const store = createMockStore();
+      const dispatchSpy = jest.spyOn(store, 'dispatch');
+      const { result } = renderHook(() => useSearch(), {
+        wrapper: ({ children }: any) => wrapper({ children, store }),
+      });
+
+      act(() => {
+        result.current.handleSearch('react', false);
+      });
+
+      expect(dispatchSpy).toHaveBeenCalledTimes(1);
+      expect(dispatchSpy).toHaveBeenCalledWith({
+        type: UPDATE_SEARCH_TEXT,
+        payload: { query: 'react', autoCorrectMode: false },
+      });
+    });
+
+    it('should default the dispatched autoCorrectMode to true', () => {
+      const store = createMockStore();
+      const dispatchSpy = jest.spyOn(store, 'dispatch');
+      const { result } = renderHook(() => useSearch(), {
+        wrapper: ({ children }: any) => wrapper({ children, store }),
+      });
+
+      act(() => {
+        result.current.handleSearch('react');
+      });
+
+      expect(dispatchSpy).toHaveBeenCalledWith({
+        type: UPDATE_SEARCH_TEXT,
+        payload: { query: 'react', autoCorrectMode: true },
+      });
+    });
+
+    it('should not dispatch for an empty or whitespace query', () => {
+      const store = createMockStore();
+      const dispatchSpy = jest.spyOn(store, 'dispatch');
+      const { result } = renderHook(() => useSearch(), {
+        wrapper: ({ children }: any) => wrapper({ children, store }),
+      });
+
+      act(() => {
+        result.current.handleSearch('   ', true);
+      });
+
+      expect(dispatchSpy).not.toHaveBeenCalled();
     });
 
     it('should trim search text', () => {
@@ -549,29 +580,100 @@ describe('useSearch', () => {
   });
 
   // ==========================================
-  // Window Resize Handling
+  // Screen size (isMobileScreen -> maxSuggestions 8/10, maxUserSuggestions 5/7)
   // ==========================================
 
-  describe('window resize handling', () => {
-    it('should update mobile state on resize', () => {
-      global.innerWidth = 1200;
-      const { result } = renderHook(() => useSearch(), { wrapper });
+  describe('screen size handling', () => {
+    const userHistory = Array.from({ length: 12 }, (_, i) => `user${i + 1}`);
+    const popular = Array.from({ length: 12 }, (_, i) => `pop${i + 1}`);
 
+    const arrange = () => {
+      mockGetWindowObject.mockReturnValue({ userSearchHistory: userHistory } as any);
+      (RestAdapter.get as jest.Mock).mockResolvedValue(
+        JSON.stringify({ data: popular.map(text => ({ attributes: { text } })) })
+      );
+      let rendered: any;
       act(() => {
-        global.innerWidth = 500;
+        rendered = renderHook(() => useSearch(), { wrapper });
+      });
+      return rendered;
+    };
+    const fetchSuggestions = async (result: any) => {
+      let suggestions: any;
+      await act(async () => {
+        suggestions = await result.current.getSearchSuggestions();
+      });
+      return suggestions;
+    };
+    const resizeTo = (width: number) => {
+      act(() => {
+        global.innerWidth = width;
         global.dispatchEvent(new Event('resize'));
       });
+    };
 
-      // Hook should re-evaluate isMobileScreen — verify API is still intact after resize
-      expect(typeof result.current.handleSearch).toBe('function');
-      expect(typeof result.current.resetSearch).toBe('function');
+    beforeEach(() => {
+      global.innerWidth = 1024;
     });
 
-    it('should handle window resize correctly', () => {
-      const { result } = renderHook(() => useSearch(), { wrapper });
+    it('should use mobile limits (8 total, 5 user) when mounted at mobile width', async () => {
+      global.innerWidth = MOBILE_SCREEN_WIDTH;
+      const { result } = arrange();
 
-      expect(result.current.query).toBe('');
-      expect(typeof result.current.handleSearch).toBe('function');
+      const suggestions = await fetchSuggestions(result);
+
+      expect(suggestions.userSearchHistory).toEqual(userHistory.slice(0, 5));
+      expect(suggestions.popularSearches).toEqual(popular.slice(0, 3));
+    });
+
+    it('should use desktop limits (10 total, 7 user) when mounted just above mobile width', async () => {
+      global.innerWidth = MOBILE_SCREEN_WIDTH + 1;
+      const { result } = arrange();
+
+      const suggestions = await fetchSuggestions(result);
+
+      expect(suggestions.userSearchHistory).toEqual(userHistory.slice(0, 7));
+      expect(suggestions.popularSearches).toEqual(popular.slice(0, 3));
+    });
+
+    it('should switch from desktop to mobile limits when the window shrinks', async () => {
+      const { result } = arrange();
+      expect((await fetchSuggestions(result)).userSearchHistory).toHaveLength(7);
+
+      resizeTo(400);
+
+      const suggestions = await fetchSuggestions(result);
+      expect(suggestions.userSearchHistory).toEqual(userHistory.slice(0, 5));
+      expect(suggestions.popularSearches).toEqual(popular.slice(0, 3));
+    });
+
+    it('should switch from mobile back to desktop limits when the window grows', async () => {
+      global.innerWidth = 400;
+      const { result } = arrange();
+      expect((await fetchSuggestions(result)).userSearchHistory).toHaveLength(5);
+
+      resizeTo(1200);
+
+      const suggestions = await fetchSuggestions(result);
+      expect(suggestions.userSearchHistory).toEqual(userHistory.slice(0, 7));
+      expect(suggestions.popularSearches).toEqual(popular.slice(0, 3));
+    });
+
+    it('should remove its resize listener on unmount', () => {
+      const addSpy = jest.spyOn(window, 'addEventListener');
+      const removeSpy = jest.spyOn(window, 'removeEventListener');
+      let unmount: () => void = () => {};
+      act(() => {
+        unmount = renderHook(() => useSearch(), { wrapper }).unmount;
+      });
+      const added = addSpy.mock.calls.find(c => c[0] === 'resize');
+
+      act(() => {
+        unmount();
+      });
+
+      expect(added).toBeDefined();
+      expect(removeSpy).toHaveBeenCalledWith('resize', added![1]);
     });
   });
 

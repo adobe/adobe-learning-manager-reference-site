@@ -38,7 +38,21 @@ function getUrl(urlStr: string, params?: QueryParams) {
   for (const param in params) {
     url.searchParams.append(param, params[param].toString());
   }
-  return url.toString();
+  let finalUrl = url.toString();
+  // Offline (native app): iOS WKWebView can't intercept XHR the way Android's
+  // shouldInterceptRequest does. When the app signals offline via the
+  // networkStatus/prependDomain query params, route API calls through the local
+  // server (prependDomain) so they're served from cache.
+  const { networkStatus, prependDomain } = getQueryParamsFromUrl();
+  if (
+    networkStatus === NetworkStatus.OFFLINE &&
+    prependDomain &&
+    !finalUrl.startsWith(prependDomain)
+  ) {
+    // Skip URLs already on the local origin (e.g. i18n) to avoid double-prepend.
+    finalUrl = `${prependDomain}/${finalUrl}`;
+  }
+  return finalUrl;
 }
 
 export class RestAdapter {

@@ -18,7 +18,7 @@ jest.mock('@utils/translationService', () => ({
   GetTranslation: (key: string) => key,
 }));
 
-jest.mock('@adobe/react-spectrum', () => ({
+jest.mock('@react-spectrum/link', () => ({
   Link: ({ children, onPress }: { children: React.ReactNode; onPress?: () => void }) => (
     <button data-testid="gradebook-link" onClick={onPress}>
       {children}
@@ -69,16 +69,6 @@ describe('PrimeTrainingGradebookBanner', () => {
   });
 
   describe('link interaction', () => {
-    it('calls onViewGradebook once when the link is pressed', () => {
-      const onViewGradebook = jest.fn();
-      const { getByTestId } = render(
-        <PrimeTrainingGradebookBanner onViewGradebook={onViewGradebook} />
-      );
-      fireEvent.click(getByTestId('gradebook-link'));
-      expect(onViewGradebook).toHaveBeenCalledTimes(1);
-    });
-
-
     it('calls onViewGradebook each time the link is pressed', () => {
       const onViewGradebook = jest.fn();
       const { getByTestId } = render(

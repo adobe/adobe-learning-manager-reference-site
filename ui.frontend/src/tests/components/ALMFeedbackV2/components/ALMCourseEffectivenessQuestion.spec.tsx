@@ -31,8 +31,8 @@ jest.mock('@react-spectrum/provider', () => ({
   useProvider: () => mockUseProvider(),
 }));
 
-jest.mock('@adobe/react-spectrum', () => ({
-  lightTheme: 'light-theme',
+jest.mock('@react-spectrum/theme-light', () => ({
+  theme: 'light-theme',
 }));
 
 jest.mock('@react-spectrum/layout', () => ({
@@ -40,8 +40,13 @@ jest.mock('@react-spectrum/layout', () => ({
 }));
 
 jest.mock('@react-spectrum/radio', () => ({
-  RadioGroup: ({ children, isDisabled, onChange }: any) => (
-    <div role="radiogroup" data-disabled={String(isDisabled)} onClick={() => onChange?.('5')}>
+  RadioGroup: ({ children, isDisabled, isRequired, onChange }: any) => (
+    <div
+      role="radiogroup"
+      data-disabled={String(isDisabled)}
+      data-required={String(isRequired)}
+      onClick={() => onChange?.('5')}
+    >
       {children}
     </div>
   ),
@@ -93,6 +98,25 @@ describe('ALMCourseEffectivenessQuestionComponent', () => {
     );
 
     expect(container.querySelector('label[lang="fr-FR"]')).not.toBeNull();
+  });
+
+  it('render_questionNotRequired_labelStillMandatoryAndRadioGroupStillRequired', () => {
+    const { container } = render(
+      <ALMCourseEffectivenessQuestionComponent
+        {...defaultProps}
+        question={{ ...mockQuestion, required: false }}
+      />
+    );
+
+    expect(container.querySelector('label.feedback_mandatory')).not.toBeNull();
+    expect(screen.getByRole('radiogroup').getAttribute('data-required')).toBe('true');
+  });
+
+  it('render_questionRequired_labelMandatoryAndRadioGroupRequired', () => {
+    const { container } = render(<ALMCourseEffectivenessQuestionComponent {...defaultProps} />);
+
+    expect(container.querySelector('label.feedback_mandatory')).not.toBeNull();
+    expect(screen.getByRole('radiogroup').getAttribute('data-required')).toBe('true');
   });
 
   it('render_order_passedToAriaSpan', () => {

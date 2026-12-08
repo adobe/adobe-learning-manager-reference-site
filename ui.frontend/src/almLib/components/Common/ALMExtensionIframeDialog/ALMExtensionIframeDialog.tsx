@@ -12,15 +12,12 @@ governing permissions and limitations under the License.
 import React, { useEffect, useMemo, useRef } from 'react';
 import { GetTranslation, getPreferredLocalizedMetadata } from '../../../utils/translationService';
 import styles from './ALMExtensionIframeDialog.module.css';
-import {
-  ActionButton,
-  Provider,
-  Dialog,
-  Heading,
-  Divider,
-  Content,
-  DialogContainer,
-} from '@adobe/react-spectrum';
+import { ActionButton } from '@react-spectrum/button';
+import { Provider } from '@react-spectrum/provider';
+import { Dialog, DialogContainer } from '@react-spectrum/dialog';
+import { Heading } from '@react-spectrum/text';
+import { Divider } from '@react-spectrum/divider';
+import { Content } from '@react-spectrum/view';
 import { InvocationType, getParsedJwt } from '../../../utils/native-extensibility';
 import { PrimeExtension } from '../../../models';
 import { useIntl } from 'react-intl';

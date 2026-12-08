@@ -9,9 +9,7 @@ the License is distributed on an "AS IS" BASIS, WITHOUT WARRANTIES OR REPRESENTA
 OF ANY KIND, either express or implied. See the License for the specific language
 governing permissions and limitations under the License.
 */
-jest.mock('@utils/inline_svg', () => ({
-  ARROW_DOWN_SVG: () => null,
-}));
+jest.mock('../../../almLib/utils/icons/ArrowDownSvg', () => ({ ARROW_DOWN_SVG: () => null }));
 
 import { render, screen, fireEvent } from '@testing-library/react';
 import '@testing-library/jest-dom';

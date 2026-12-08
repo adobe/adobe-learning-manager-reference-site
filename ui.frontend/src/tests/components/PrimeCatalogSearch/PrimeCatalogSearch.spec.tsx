@@ -42,11 +42,8 @@ jest.mock('@utils/catalog', () => ({
   debounce: (fn: any) => fn,
 }));
 
-jest.mock('@utils/inline_svg', () => ({
-  SEARCH_ICON_SVG: jest.fn(() => {
-    const React = require('react');
-    return React.createElement('svg', { 'data-testid': 'search-icon' });
-  }),
+jest.mock('../../../almLib/utils/icons/SearchIconSvg', () => ({
+  SEARCH_ICON_SVG: () => require('react').createElement('svg', { 'data-testid': 'search-icon' }),
 }));
 
 jest.mock('@utils/constants', () => ({

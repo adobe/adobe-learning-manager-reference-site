@@ -34,7 +34,6 @@ import { getALMAccount, getALMConfig, getWidgetConfig } from '../../utils/global
 import { IRestAdapterAjaxOptions, QueryParams, RestAdapter } from '../../utils/restAdapter';
 import { CPENEW } from '../../utils/constants';
 import { enrollTraining, getTraining } from '../../utils/lo-utils';
-import { GetTranslation } from '../../utils/translationService';
 import {
   getItemIndexFromList,
   getMaxItemsToFetchForWidget,
@@ -45,6 +44,7 @@ import {
   updateLOBookmark,
 } from '../../components/Widgets/ALMPrimeStrip/ALMPrimeStrip.helper';
 import { DEFUALT_LO_INCLUDE } from '../../common/ALMCustomHooks';
+import { getEnrollmentErrorMessage } from '../../utils/instance';
 
 export interface IJsonApiPaginatee {
   consumeResults(results: JsonApiResponse): void;
@@ -498,7 +498,7 @@ export const usePrimeStrip = (widget: Widget, account: PrimeAccount) => {
         await enrollTraining(loId, loInstanceId, headers);
         return updateLearningObject(loId);
       } catch (error: any) {
-        throw new Error(GetTranslation('alm.enrollment.error'));
+        throw new Error(getEnrollmentErrorMessage(error));
       }
     },
     // eslint-disable-next-line react-hooks/exhaustive-deps

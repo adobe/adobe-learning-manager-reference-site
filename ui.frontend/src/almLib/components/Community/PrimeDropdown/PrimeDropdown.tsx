@@ -11,7 +11,8 @@ governing permissions and limitations under the License.
 */
 import styles from './PrimeDropdown.module.css';
 import { useRef, useState, useEffect } from 'react';
-import { ARROW_DOWN_SVG } from '../../../utils/inline_svg';
+
+import { ARROW_DOWN_SVG } from '../../../utils/icons/ArrowDownSvg';
 
 const PrimeDropdown = (props: any) => {
   const ref = useRef<any>();
@@ -53,7 +54,7 @@ const PrimeDropdown = (props: any) => {
       <div ref={ref} className={styles.primeDropdown}>
         {props.label}
         <span className={styles.primeDropdownValue} onClick={dropdownClickHandler}>
-          : {selectedOption} <span className={styles.primeDropdownIcon}>{ARROW_DOWN_SVG()}</span>
+          : {selectedOption} <span className={styles.primeDropdownIcon}>{<ARROW_DOWN_SVG />}</span>
         </span>
         <div>
           {isExpandDropdown && (

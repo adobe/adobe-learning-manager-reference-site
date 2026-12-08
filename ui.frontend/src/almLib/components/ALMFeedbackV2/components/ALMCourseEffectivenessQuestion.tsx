@@ -19,7 +19,7 @@ import { Text } from '@react-spectrum/text';
 import { useDeviceTypeContext } from '../../../contextProviders/DeviceContextProvider';
 import styles from './index.module.css';
 import { useProvider } from '@react-spectrum/provider';
-import { lightTheme } from '@adobe/react-spectrum';
+import { theme as lightTheme } from '@react-spectrum/theme-light';
 interface CourseEffectivenessQuestionProps extends QuestionRendererProps {
   question: CourseEffectivenessQuestion;
   questionText: string;

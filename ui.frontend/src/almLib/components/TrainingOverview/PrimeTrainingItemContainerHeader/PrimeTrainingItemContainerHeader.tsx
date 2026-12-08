@@ -18,6 +18,7 @@ import {
   COMPLETED,
   COURSE,
   LEARNING_PROGRAM,
+  PERSONALIZED_PATH,
   PREVIEW,
   STARTED,
   TRAINING_CARD_ICON_SIZE_OVERVIEW_PAGE,
@@ -40,7 +41,8 @@ import {
 } from '../../../utils/translationService';
 import CheckmarkCircle from '@spectrum-icons/workflow/CheckmarkCircle';
 import LockClosed from '@spectrum-icons/workflow/LockClosed';
-import { ALTERNATE_COMPLETION_ICON } from '../../../utils/inline_svg';
+
+import { ALTERNATE_COMPLETION_ICON } from '../../../utils/icons/AlternateCompletionIcon';
 import { ALMStarRating } from '../../ALMRatings';
 import {
   arePrerequisitesEnforcedAndCompleted,
@@ -183,6 +185,7 @@ const PrimeTrainingItemContainerHeader: React.FC<{
     if (
       event.target?.id !== 'navigate-to-training' &&
       event.target?.id !== 'complete-prerequisite' &&
+      !event.target?.classList?.contains(styles.card) &&
       !isprerequisiteLO
     ) {
       // Blocking player launch in case of flex lp
@@ -208,6 +211,9 @@ const PrimeTrainingItemContainerHeader: React.FC<{
       } else if (window.location.href.includes(`${COURSE}/`)) {
         parentLoId = splitStringIntoArray(window.location.href, `${COURSE}/`)[1];
         parentLoId = `${COURSE}:${splitStringIntoArray(parentLoId, '/')[0]}`;
+      } else if (window.location.href.includes(`${PERSONALIZED_PATH}/`)) {
+        parentLoId = splitStringIntoArray(window.location.href, `${PERSONALIZED_PATH}/`)[1];
+        parentLoId = `${PERSONALIZED_PATH}:${splitStringIntoArray(parentLoId, '/')[0]}`;
       }
       const parentDetails = parentLoName ? parentLoId + '::' + parentLoName : '';
       pushToBreadcrumbPath(parentDetails, training.id);
@@ -265,7 +271,7 @@ const PrimeTrainingItemContainerHeader: React.FC<{
     const statusIcon = showCompletionMark ? (
       <CheckmarkCircle aria-hidden="true" />
     ) : showAlternateCompletionMark ? (
-      ALTERNATE_COMPLETION_ICON()
+      <ALTERNATE_COMPLETION_ICON />
     ) : null;
 
     return (
@@ -396,14 +402,17 @@ const PrimeTrainingItemContainerHeader: React.FC<{
         )}
       </div>
       <div className={styles.trainingDetailsContainer}>
-        <button
+        {/* Decorative thumbnail: kept out of the a11y tree (no id, tabIndex, or
+            role) so the title button below is the single keyboard/screen-reader
+            nav control. A mouse click bubbles to the container's loClickHandler,
+            which routes styles.card clicks to navigation (same destination as the
+            title) — this restores the click-the-image affordance without a
+            duplicate tab stop or the old duplicate id="navigate-to-training". */}
+        <div
           className={`${styles.card} ${isDefaultTileIcon && styles.defaultCardTiles}`}
           style={{ ...listThumbnailBgStyle }}
-          onClick={loClickHandler}
           data-automationid={`${name}-lo-card`}
-          id={'navigate-to-training'}
-          tabIndex={-1}
-        ></button>
+        ></div>
         <div className={styles.trainingDetials}>
           {/* Change it to button and role="link" */}
           <button

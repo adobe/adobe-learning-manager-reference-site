@@ -9,7 +9,7 @@ the License is distributed on an "AS IS" BASIS, WITHOUT WARRANTIES OR REPRESENTA
 OF ANY KIND, either express or implied. See the License for the specific language
 governing permissions and limitations under the License.
 */
-import { render, screen, fireEvent } from '@testing-library/react';
+import { render, screen, fireEvent, act } from '@testing-library/react';
 import { FormRenderer } from '@components/ALMFeedbackV2/index';
 import { QuestionType, TextQuestion, NpsQuestion } from '@models/FeedbackModel';
 
@@ -32,6 +32,7 @@ jest.mock('@components/ALMFeedbackV2/components/ALMQuestionRenderer', () => ({
   ALMQuestionRenderer: ({ question, onAnswerChange, order }: any) => (
     <div data-testid={`question-${question.id}`}>
       <span data-testid={`order-${question.id}`}>{order}</span>
+      {question.type === 'TEXT' && <textarea data-testid={`textarea-${question.id}`} />}
       <input
         data-testid={`input-${question.id}`}
         onChange={(e) => onAnswerChange(question.id, e.target.value)}
@@ -40,21 +41,45 @@ jest.mock('@components/ALMFeedbackV2/components/ALMQuestionRenderer', () => ({
   ),
 }));
 
-jest.mock('@adobe/react-spectrum', () => ({
+jest.mock('@react-spectrum/provider', () => ({
   Provider: ({ children, locale, theme }: any) => (
     <div data-testid="provider" data-locale={locale} data-theme={theme}>
       {children}
     </div>
   ),
-  Form: ({ children, onSubmit }: any) => (
-    <form data-testid="form" onSubmit={onSubmit}>
-      {children}
-    </form>
-  ),
+}));
+
+jest.mock('@react-spectrum/form', () => {
+  const React = require('react');
+  return {
+    Form: React.forwardRef(({ children, onSubmit }: any, ref: any) => {
+      const innerRef = React.useRef(null);
+      React.useImperativeHandle(ref, () => ({
+        UNSAFE_getDOMNode: () => innerRef.current,
+      }));
+      return (
+        <form data-testid="form" ref={innerRef} onSubmit={onSubmit}>
+          {children}
+        </form>
+      );
+    }),
+  };
+});
+
+jest.mock('@react-spectrum/divider', () => ({
   Divider: () => <hr data-testid="divider" />,
+}));
+
+jest.mock('@react-spectrum/layout', () => ({
   Flex: ({ children }: any) => <div>{children}</div>,
-  darkTheme: 'dark-theme',
-  lightTheme: 'light-theme',
+}));
+
+jest.mock('@react-spectrum/theme-dark', () => ({
+  theme: 'dark-theme',
+}));
+
+jest.mock('@react-spectrum/theme-light', () => ({
+  theme: 'light-theme',
 }));
 
 const q1: TextQuestion = { id: 'q1', type: QuestionType.TEXT, questionText: 'What did you think?', translations: {}, required: true, maxLength: 500 };
@@ -176,5 +201,53 @@ describe('FormRenderer', () => {
 
     expect(container.querySelector('button[type="button"]')).not.toBeNull();
     expect(container.querySelector('button[type="submit"]')).not.toBeNull();
+  });
+
+  describe('focus on first question', () => {
+    const npsFirstForm = { ...twoQuestionForm, questions: [q2, q1] };
+
+    it('firstQuestionText_afterDelay_focusesTextareaNotInput', () => {
+      render(<FormRenderer {...defaultProps} />);
+
+      act(() => {
+        jest.advanceTimersByTime(100);
+      });
+
+      expect(document.activeElement).toBe(screen.getByTestId('textarea-q1'));
+    });
+
+    it('firstQuestionNotText_afterDelay_focusesFirstInput', () => {
+      render(<FormRenderer {...defaultProps} feedbackForm={npsFirstForm} />);
+
+      act(() => {
+        jest.advanceTimersByTime(100);
+      });
+
+      expect(document.activeElement).toBe(screen.getByTestId('input-q2'));
+    });
+
+    it('beforeDelayElapses_nothingFocusedYet', () => {
+      render(<FormRenderer {...defaultProps} />);
+
+      act(() => {
+        jest.advanceTimersByTime(99);
+      });
+
+      expect(document.activeElement).toBe(document.body);
+    });
+
+    it('feedbackFormChangesBeforeDelay_staleFocusCancelledAndFocusedOnce', () => {
+      const focusSpy = jest.spyOn(HTMLElement.prototype, 'focus');
+      const { rerender } = render(<FormRenderer {...defaultProps} />);
+
+      rerender(<FormRenderer {...defaultProps} feedbackForm={npsFirstForm} />);
+      act(() => {
+        jest.advanceTimersByTime(200);
+      });
+
+      expect(focusSpy).toHaveBeenCalledTimes(1);
+      expect(document.activeElement).toBe(screen.getByTestId('input-q2'));
+      focusSpy.mockRestore();
+    });
   });
 });

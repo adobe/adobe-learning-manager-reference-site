@@ -9,7 +9,8 @@ the License is distributed on an "AS IS" BASIS, WITHOUT WARRANTIES OR REPRESENTA
 OF ANY KIND, either express or implied. See the License for the specific language
 governing permissions and limitations under the License.
 */
-import { lightTheme, Provider } from '@adobe/react-spectrum';
+import { Provider } from '@react-spectrum/provider';
+import { theme as lightTheme } from '@react-spectrum/theme-light';
 import { useEffect, useRef, useState } from 'react';
 import { useIntl } from 'react-intl';
 import { ALMErrorBoundary } from '../Common/ALMErrorBoundary';

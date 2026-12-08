@@ -11,7 +11,7 @@ governing permissions and limitations under the License.
 */
 /* eslint-disable no-script-url */
 /* eslint-disable jsx-a11y/anchor-is-valid */
-import { ProgressBar } from '@adobe/react-spectrum';
+import { ProgressBar } from '@react-spectrum/progress';
 import Calendar from '@spectrum-icons/workflow/Calendar';
 import Location from '@spectrum-icons/workflow/Location';
 import Money from '@spectrum-icons/workflow/Money';
@@ -59,6 +59,8 @@ const PrimeInstanceItem = (props: any) => {
     hasCrVcModule,
     waitlistPosition,
     instanceLanguage,
+    isPersonalSeatCount,
+    enrollmentOpensOnText,
   } = props;
   const { formatMessage } = useIntl();
 
@@ -104,7 +106,11 @@ const PrimeInstanceItem = (props: any) => {
     return getPreferredLocalizedMetadata(extension.localizedMetadata, contentLocale);
   }, [extension, contentLocale]);
 
-  const seatsAvailableText = seatLimit ? (
+  // A personal (group-reconciled) seat limit of 0 means no eligible seats, not "no limit"
+  const hasSeatLimit = !!seatLimit || (isPersonalSeatCount && seatLimit === 0);
+  const seatsAvailableText = enrollmentOpensOnText ? (
+    <span className={styles.seatNotAvailable}>{enrollmentOpensOnText}</span>
+  ) : hasSeatLimit ? (
     <>
       {seatsAvailable > 0 ? (
         <span className={styles.label}>
@@ -117,7 +123,9 @@ const PrimeInstanceItem = (props: any) => {
       ) : enrollment && enrollment.state === WAITING ? (
         <span>
           {formatMessage({
-            id: `alm.overview.waitlist.position`,
+            id: isPersonalSeatCount
+              ? `alm.overview.waitlist.position.enrollmentOrder`
+              : `alm.overview.waitlist.position`,
           })}
           {waitlistPosition}
         </span>
@@ -178,7 +186,9 @@ const PrimeInstanceItem = (props: any) => {
             <span className={`${styles.mobileOnly} ${styles.icon}`} aria-hidden="true">
               <User />
             </span>
-            {instructorsName[0]}
+            <span className={styles.instructorName} title={instructorsName[0]}>
+              {instructorsName[0]}
+            </span>
             {instructorsName.length > 1 && (
               <>
                 <span>, </span>

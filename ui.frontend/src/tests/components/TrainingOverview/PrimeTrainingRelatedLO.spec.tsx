@@ -20,16 +20,11 @@ import { PrimeLearningObject } from '@models/PrimeModels';
 
 jest.mock('@utils/translationService', () => ({
   GetTranslation: (key: string) => key,
-  GetTranslationsReplaced: (_key: string, params?: any) => `Bookmark ${params?.relatedLo}`,
+  GetTranslationsReplaced: (key: string) => key,
 }));
 
-jest.mock('@utils/inline_svg', () => {
-  const R = require('react');
-  return {
-    BOOKMARK_ICON: () => R.createElement('span', { 'data-testid': 'bookmark-icon' }),
-    BOOKMARKED_ICON: () => R.createElement('span', { 'data-testid': 'bookmarked-icon' }),
-  };
-});
+jest.mock('../../../almLib/utils/icons/BookmarkIcon', () => ({ BOOKMARK_ICON: () => require('react').createElement('span', { 'data-testid': 'bookmark-icon' }) }));
+jest.mock('../../../almLib/utils/icons/BookmarkedIcon', () => ({ BOOKMARKED_ICON: () => require('react').createElement('span', { 'data-testid': 'bookmarked-icon' }) }));
 
 jest.mock('@utils/global', () => ({
   getALMObject: jest.fn(() => ({
@@ -113,6 +108,15 @@ describe('PrimeTrainingRelatedLO', () => {
       renderComponent();
       expect(screen.getByRole('link', { name: 'Test Course' })).toBeInTheDocument();
     });
+
+    it('loName_enterKey_navigatesByKeyboard', () => {
+      // WCAG 2.1.1 (CPRIME-104947): the name link has role="link" and no href,
+      // so Enter must be wired to navigate — keyboard alone must work.
+      const { getTraining } = require('@utils/lo-utils');
+      renderComponent();
+      fireEvent.keyDown(screen.getByRole('link', { name: 'Test Course' }), { key: 'Enter' });
+      expect(getTraining).toHaveBeenCalledWith('lo123');
+    });
   });
 
   describe('Skill Section', () => {
@@ -167,6 +171,22 @@ describe('PrimeTrainingRelatedLO', () => {
       expect(updateBookMark).toHaveBeenCalledWith(false, 'lo123');
       expect(screen.getByTestId('bookmark-icon')).toBeInTheDocument();
     });
+
+    it('notBookmarked_hasAddToListLabel_noAriaPressed', () => {
+      renderComponent({ relatedLO: makeLO({ isBookmarked: false }) });
+      const button = screen.getByRole('button');
+
+      expect(button.getAttribute('aria-label')).toContain('alm.text.add.to.list');
+      expect(button).not.toHaveAttribute('aria-pressed');
+    });
+
+    it('bookmarked_hasRemoveFromListLabel_noAriaPressed', () => {
+      renderComponent({ relatedLO: makeLO({ isBookmarked: true }) });
+      const button = screen.getByRole('button');
+
+      expect(button.getAttribute('aria-label')).toContain('alm.text.remove.from.list');
+      expect(button).not.toHaveAttribute('aria-pressed');
+    });
   });
 
   describe('Navigation', () => {
@@ -202,6 +222,25 @@ describe('PrimeTrainingRelatedLO', () => {
       fireEvent.click(screen.getByRole('link', { name: 'Test Course' }));
       await act(async () => {});
       expect(loUtils.getTraining).toHaveBeenCalledWith('lo123');
+      expect(handleRedirectionForLoggedIn).not.toHaveBeenCalled();
+      expect(handleRedirectionForNonLoggedIn).not.toHaveBeenCalled();
+    });
+
+    it('nameClick_getTrainingRejects_rethrowsAndDoesNotRedirect', async () => {
+      const loUtils = require('@utils/lo-utils');
+      loUtils.getTraining.mockRejectedValue(new Error('network'));
+      const { handleRedirectionForLoggedIn, handleRedirectionForNonLoggedIn } = require(
+        '@components/Catalog/PrimeTrainingCardV2/PrimeTrainingCardV2.helper'
+      );
+      renderComponent();
+      // The handler is async and its promise is discarded by React's onClick,
+      // so invoke the bound prop directly to observe the rejection.
+      const link = screen.getByRole('link', { name: 'Test Course' });
+      const propsKey = Object.keys(link).find(k => k.startsWith('__reactProps'))!;
+      const onClick = (link as any)[propsKey].onClick as () => Promise<void>;
+
+      await expect(onClick()).rejects.toThrow(Error);
+
       expect(handleRedirectionForLoggedIn).not.toHaveBeenCalled();
       expect(handleRedirectionForNonLoggedIn).not.toHaveBeenCalled();
     });

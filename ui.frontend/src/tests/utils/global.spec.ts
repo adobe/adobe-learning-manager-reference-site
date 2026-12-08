@@ -196,6 +196,7 @@ import {
   isBookmarksEnabled,
   getConfigurableAttributes,
   isUserLoggedIn,
+  isAnonymousES,
   redirectToLoginAndAbort,
   getItemFromStorage,
   setItemToStorage,
@@ -563,6 +564,21 @@ describe('global.ts utility functions', () => {
   // ========== User & Authentication Functions ==========
 
   describe('isUserLoggedIn', () => {
+    it.each([
+      ['aem-es', false, true],
+      ['aem-es', true, false],
+      ['aem-commerce', false, false],
+      ['aem-sites', false, false],
+    ])('identifies anonymous ES for %s with loggedIn=%s', (usageType, loggedIn, expected) => {
+      const previousUsageType = mockConfig.usageType;
+      try {
+        mockConfig.usageType = usageType;
+        mockALM.isPrimeUserLoggedIn = jest.fn(() => loggedIn);
+        expect(isAnonymousES()).toBe(expected);
+      } finally {
+        mockConfig.usageType = previousUsageType;
+      }
+    });
     it('should return true when user is logged in', () => {
       const result = isUserLoggedIn();
       expect(result).toBe(true);

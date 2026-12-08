@@ -97,6 +97,18 @@ describe('translationService', () => {
       expect(result.title).toBe('English Title');
     });
 
+    it('should fall back to English even when English is not the first entry', () => {
+      // ENGLISH_LOCALE is 'en-US' while metadata uses 'en_US'; a broken fallback
+      // would return the first (French) entry instead of English.
+      const nonEnglishFirstMetadata = [
+        { locale: 'fr_FR', title: 'Titre Français' },
+        { locale: 'en_US', title: 'English Title' },
+      ];
+      const result = getPreferredLocalizedMetadata(nonEnglishFirstMetadata, 'ja_JP');
+      expect(result.locale).toBe('en_US');
+      expect(result.title).toBe('English Title');
+    });
+
     it('should return first metadata when English not available', () => {
       const nonEnglishMetadata = [
         { locale: 'fr_FR', title: 'Titre Français' },

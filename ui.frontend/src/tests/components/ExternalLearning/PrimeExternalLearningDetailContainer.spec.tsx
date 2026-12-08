@@ -45,15 +45,23 @@ jest.mock('@react-spectrum/toast', () => ({
 // The container only uses Provider + lightTheme from react-spectrum (all Spectrum
 // UI in children is mocked). Mock Provider to expose the locale prop it receives
 // so we can assert the app locale is forwarded (drives date-field localisation).
-jest.mock('@adobe/react-spectrum', () => ({
+jest.mock('@react-spectrum/provider', () => ({
   __esModule: true,
-  lightTheme: {},
   Provider: ({ children, locale }: any) => (
     <div data-testid="spectrum-provider" data-locale={locale}>
       {children}
     </div>
   ),
-  Checkbox: ({ children }: any) => <label>{children}</label>,
+}));
+
+jest.mock('@react-spectrum/theme-light', () => ({
+  __esModule: true,
+  theme: {},
+}));
+
+jest.mock('@react-spectrum/text', () => ({
+  __esModule: true,
+  Heading: ({ children }: any) => <h1>{children}</h1>,
 }));
 
 jest.mock('@internationalized/date', () => ({

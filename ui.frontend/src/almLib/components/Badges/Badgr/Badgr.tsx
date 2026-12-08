@@ -16,18 +16,14 @@ governing permissions and limitations under the License.
 
 import { useState } from 'react';
 import styles from './Badgr.module.css';
-import {
-  ActionButton,
-  Content,
-  Dialog,
-  DialogTrigger,
-  Heading,
-  Provider,
-  Button,
-  Picker,
-  Item,
-  lightTheme,
-} from '@adobe/react-spectrum';
+import { ActionButton, Button } from '@react-spectrum/button';
+import { Content } from '@react-spectrum/view';
+import { Dialog, DialogTrigger } from '@react-spectrum/dialog';
+import { Heading } from '@react-spectrum/text';
+import { Provider } from '@react-spectrum/provider';
+import { Picker } from '@react-spectrum/picker';
+import { Item } from '@react-stately/collections';
+import { theme as lightTheme } from '@react-spectrum/theme-light';
 import { useIntl } from 'react-intl';
 import icon from '../../../assets/images/badgr.svg';
 import { GetTranslation } from '../../../utils/translationService';

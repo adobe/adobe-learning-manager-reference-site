@@ -10,12 +10,11 @@ OF ANY KIND, either express or implied. See the License for the specific languag
 governing permissions and limitations under the License.
 */
 import React, { useState, useEffect } from 'react';
-import {
-  EMPTY_STAR_SVG,
-  FULL_STAR_SVG,
-  HALF_STAR_SVG,
-  AVG_RATING_STAR,
-} from '../../utils/inline_svg';
+
+import { EMPTY_STAR_SVG } from '../../utils/icons/EmptyStarSvg';
+import { FULL_STAR_SVG } from '../../utils/icons/FullStarSvg';
+import { HALF_STAR_SVG } from '../../utils/icons/HalfStarSvg';
+import { AVG_RATING_STAR } from '../../utils/icons/AvgRatingStar';
 import styles from './ALMStarRating.module.css';
 import { GetTranslation } from '../../utils/translationService';
 import { useIntl } from 'react-intl';
@@ -78,17 +77,17 @@ const ALMRatingsComponent = (props: ratingProps) => {
 
     while (nFullStars > 0) {
       nFullStars--;
-      template.push(FULL_STAR_SVG());
+      template.push(<FULL_STAR_SVG />);
     }
 
     while (nHalfStars > 0) {
       nHalfStars--;
-      template.push(HALF_STAR_SVG());
+      template.push(<HALF_STAR_SVG />);
     }
 
     while (nEmptyStars > 0) {
       nEmptyStars--;
-      template.push(EMPTY_STAR_SVG());
+      template.push(<EMPTY_STAR_SVG />);
     }
     setTemplate(template);
   }, [numFullStars, numHalfStars, numEmptyStars]);
@@ -97,7 +96,7 @@ const ALMRatingsComponent = (props: ratingProps) => {
     if (avgRating !== undefined && avgRating !== null) {
       return (
         <div className={styles.starRating}>
-          {AVG_RATING_STAR()}
+          {<AVG_RATING_STAR />}
           <span className={styles.averageRatingCount}>
             {avgRating}/{5}
           </span>
@@ -178,7 +177,7 @@ const ALMRatingsComponent = (props: ratingProps) => {
               className={styles.givenRatingStars}
               htmlFor={`rating${index}`}
             >
-              {index <= hover ? FULL_STAR_SVG() : EMPTY_STAR_SVG()}
+              {index <= hover ? <FULL_STAR_SVG /> : <EMPTY_STAR_SVG />}
             </label>
           </span>
         );

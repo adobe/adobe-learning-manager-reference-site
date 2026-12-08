@@ -50,12 +50,10 @@ jest.mock('../../../almLib/utils/translationService', () => ({
   GetTranslation: (key: string, fallback: boolean) => mockGetTranslation(key, fallback),
 }));
 
-jest.mock('../../../almLib/utils/inline_svg', () => ({
-  SOCIAL_MORE_OPTIONS_SVG: () => '<svg data-testid="more-options-icon"></svg>',
-  SOCIAL_ACTIVITY_INDEX_HIGH_SVG: () => '<svg data-testid="activity-high-icon"></svg>',
-  SOCIAL_ACTIVITY_INDEX_MEDIUM_SVG: () => '<svg data-testid="activity-medium-icon"></svg>',
-  SOCIAL_ACTIVITY_INDEX_LOW_SVG: () => '<svg data-testid="activity-low-icon"></svg>',
-}));
+jest.mock('../../../almLib/utils/icons/SocialMoreOptionsSvg', () => ({ SOCIAL_MORE_OPTIONS_SVG: () => '<svg data-testid="more-options-icon"></svg>' }));
+jest.mock('../../../almLib/utils/icons/SocialActivityIndexHighSvg', () => ({ SOCIAL_ACTIVITY_INDEX_HIGH_SVG: () => '<svg data-testid="activity-high-icon"></svg>' }));
+jest.mock('../../../almLib/utils/icons/SocialActivityIndexMediumSvg', () => ({ SOCIAL_ACTIVITY_INDEX_MEDIUM_SVG: () => '<svg data-testid="activity-medium-icon"></svg>' }));
+jest.mock('../../../almLib/utils/icons/SocialActivityIndexLowSvg', () => ({ SOCIAL_ACTIVITY_INDEX_LOW_SVG: () => '<svg data-testid="activity-low-icon"></svg>' }));
 
 jest.mock('../../../almLib/components/Community/PrimeCommunityBoardOptions', () => ({
   PrimeCommunityBoardOptions: ({ reportBoardHandler, copyBoardUrlHandler }: any) => (
